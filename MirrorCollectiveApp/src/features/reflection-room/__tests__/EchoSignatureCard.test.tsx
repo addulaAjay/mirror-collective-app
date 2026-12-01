@@ -50,8 +50,8 @@ describe('EchoSignatureCard', () => {
     const { getByText } = render(
       <EchoSignatureCard loop={overwhelmRising} onPress={() => {}} />,
     );
-    // The tone is rendered with a leading space within the heading line.
-    expect(getByText(' - Rising')).toBeTruthy();
+    // Figma Frame 619: name and tone are separate text runs with an 8px gap.
+    expect(getByText('- Rising')).toBeTruthy();
   });
 
   it('renders the reflection line italic body', () => {
@@ -73,7 +73,7 @@ describe('EchoSignatureCard', () => {
       />,
     );
     expect(getByText('SELF-SILENCING')).toBeTruthy();
-    expect(getByText(' - Softening')).toBeTruthy();
+    expect(getByText('- Softening')).toBeTruthy();
   });
 
   it('tap fires onPress with the provided loop', () => {

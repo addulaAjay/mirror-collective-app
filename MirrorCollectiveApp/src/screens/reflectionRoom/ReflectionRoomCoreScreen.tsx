@@ -6,7 +6,14 @@ import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { MotifId } from '@features/reflection-room/types/ids';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { glassGradient, radius, spacing, theme } from '@theme';
+import {
+  fontFamily,
+  fontSize,
+  lineHeight,
+  spacing,
+  textShadow,
+  theme,
+} from '@theme';
 import type { RootStackParamList } from '@types';
 import React from 'react';
 import {
@@ -17,31 +24,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('screen');
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const MOTIF_ROOM_COPY: Record<MotifId, string> = {
-  compass: 'Find your true north. Trust the direction you already know.',
-  mirror: 'See yourself clearly — without distortion, without judgment.',
-  blocks: 'Set steady boundaries that protect your energy and keep you grounded.',
-  spiral: 'Growth isn’t linear. Each return brings deeper understanding.',
-  radiant_burst: 'Clarity is breaking through. Let yourself see what’s emerging.',
-  feather: 'Release what’s been weighing you down. Move forward lighter.',
-  waves: 'Let emotion move. Flow, express, and breathe again.',
-  pyramid: 'Focus your energy. Precision brings calm and control.',
-  water_drop: 'Feel honestly. Emotion isn’t weakness — it’s information.',
-  brick_stack: 'Build one solid step at a time. Self-trust creates stability.',
-  sprout: 'Something new is forming. Growth has already begun.',
-};
+// Figma 7128:10042 / 7938:2883 copy.
+const CORE_SUBHEAD = 'See it. Choose what comes next.';
+const CORE_RESET_NOTE =
+  'Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state.';
+
 
 function motifSvgFor(motifId: MotifId | undefined) {
   if (!motifId) return MOTIF_SVG.spiral;
@@ -53,8 +52,6 @@ const ReflectionRoomCoreScreen: React.FC = () => {
   const { motif } = useJourney();
   const motifId = motif?.motif_id;
   const motifName = motifId ? displayMotifUpper(motifId) : LANDING.eyebrow;
-  const motifCopy =
-    motifId != null ? MOTIF_ROOM_COPY[motifId] : LANDING.subhead;
 
   return (
     <BackgroundWrapper style={styles.bg}>
@@ -64,77 +61,55 @@ const ReflectionRoomCoreScreen: React.FC = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.motifName}>{motifName}</Text>
-          <Text style={styles.title}>REFLECTION ROOM</Text>
-          <Text style={styles.subtitle}>{motifCopy}</Text>
+          {/* Frame 494 (7128:10039): VERTICAL, gap 28, 345w */}
+          <View style={styles.content}>
+            {/* 7128:10041 — Heading M, glow */}
+            <Text style={styles.title} accessibilityRole="header">
+              REFLECTION ROOM
+            </Text>
+            {/* 7128:10042 — Body S, paragraph-2 */}
+            <Text style={styles.subtitle}>{CORE_SUBHEAD}</Text>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('ReflectionRoomEchoSignature' as never)}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="View Signature"
-          >
-            <SvgXml
-              xml={motifSvgFor(motifId)}
-              width={160}
-              height={160}
-              style={styles.motifSvg}
-            />
-          </TouchableOpacity>
-
-          <Text style={styles.tapHint}>
-            Tap on motif to view your current Echo Signature.
-          </Text>
-
-          <View style={styles.buttonsContainer}>
+            {/* 7128:10043 — 160×160 motif, tappable → Echo Signature */}
             <TouchableOpacity
-              onPress={() => navigation.navigate('ReflectionRoomEchoMap' as never)}
+              onPress={() =>
+                navigation.navigate('ReflectionRoomEchoSignature' as never)
+              }
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Open Echo Map"
+              accessibilityLabel={`${motifName}. View Signature`}
             >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>OPEN ECHO MAP</Text>
-              </LinearGradient>
+              <SvgXml xml={motifSvgFor(motifId)} width={160} height={160} />
             </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ReflectionRoomMirrorMoment' as never)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Mirror Moment"
-            >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>MIRROR MOMENT</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+            {/* 7128:10044 — Body M Italic, paragraph-1, 325w */}
+            <Text style={styles.tapHint}>
+              Tap on motif to view your current Echo Signature.
+            </Text>
 
-            <TouchableOpacity
-              onPress={() => navigation.navigate('EnterMirror')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Homepage"
-            >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>HOMEPAGE</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+            {/* Frame 123 (7128:10045): 245w, gap 16 */}
+            <View style={styles.buttonsContainer}>
+              <GlassCta
+                label="OPEN ECHO MAP"
+                accessibilityLabel="Open Echo Map"
+                fullWidth
+                onPress={() =>
+                  navigation.navigate('ReflectionRoomEchoMap' as never)
+                }
+              />
+              <GlassCta
+                label="MIRROR MOMENT"
+                accessibilityLabel="Mirror Moment"
+                fullWidth
+                onPress={() =>
+                  navigation.navigate('ReflectionRoomMirrorMoment' as never)
+                }
+              />
+            </View>
           </View>
+
+          {/* 7938:2883 — Body S Italic, paragraph-2 */}
+          <Text style={styles.resetNote}>{CORE_RESET_NOTE}</Text>
         </ScrollView>
       </SafeAreaView>
     </BackgroundWrapper>
@@ -151,75 +126,63 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
   },
+  // Frame 578 (7128:10037): VERTICAL, gap 40 below the header, 345w column.
   scrollContent: {
     alignItems: 'center',
-    paddingHorizontal: Math.max(20, screenWidth * 0.051),
+    paddingHorizontal: Math.max(20, (screenWidth - 345) / 2),
+    // Figma: 40 below the 52px header; LogoHeader already pads 12 below.
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: Math.max(40, screenHeight * 0.05),
-    flexGrow: 1,
-    justifyContent: 'center',
+    gap: spacing.xxxl,
   },
+  content: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 28,
+  },
+  // Heading M (Cormorant): 2XL 28 / XL 32, paragraph-1, Glow Drop Shadow.
   title: {
+    alignSelf: 'stretch',
     fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['4xl'],
+    fontSize: fontSize['2xl'],
+    lineHeight: lineHeight.xl,
     color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    letterSpacing: 1,
-    marginTop: Math.max(16, screenHeight * 0.02),
-    marginBottom: spacing.xs,
+    textShadowColor: textShadow.glow.color,
+    textShadowOffset: textShadow.glow.offset,
+    textShadowRadius: textShadow.glow.radius,
   },
-  motifName: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['3xl'],
-    color: theme.colors.text.paragraph1,
-    textAlign: 'center',
-    letterSpacing: 2,
-    marginBottom: spacing.xs,
-  },
+  // Body S: 16 / 24, paragraph-2.
   subtitle: {
+    alignSelf: 'stretch',
     fontFamily: theme.typography.fontFamily.body,
-    fontSize: theme.typography.sizes.base,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph2,
     textAlign: 'center',
-    lineHeight: theme.typography.lineHeights.lg,
-    marginBottom: Math.max(28, screenHeight * 0.035),
   },
-  motifSvg: {
-    width: 160,
-    height: 160,
-    aspectRatio: 1,
-    marginBottom: Math.max(20, screenHeight * 0.025),
-  },
+  // Body M Italic: 18 / 24, paragraph-1, 325w.
   tapHint: {
-    fontFamily: theme.typography.fontFamily.body,
-    fontStyle: 'italic',
-    fontSize: theme.typography.sizes.lg,
+    width: 325,
+    maxWidth: '100%',
+    fontFamily: fontFamily.bodyItalic,
+    fontSize: fontSize.m,
+    lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    lineHeight: 26,
-    marginBottom: Math.max(28, screenHeight * 0.035),
-    paddingHorizontal: spacing.m,
   },
   buttonsContainer: {
-    width: '100%',
-    gap: spacing.s,
-    alignItems: 'center',
+    width: 245,
+    gap: spacing.m,
+    alignItems: 'stretch',
   },
-  ctaButton: {
-    width: 270,
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderWidth: 0.5,
-    borderColor: theme.colors.border.subtle,
-    borderRadius: radius.s,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xs,
+  // Body S Italic: 16 / 24, paragraph-2.
+  resetNote: {
     alignSelf: 'stretch',
-  },
-  ctaText: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['2xl'],
-    color: theme.colors.text.paragraph1,
-    letterSpacing: 2,
+    fontFamily: fontFamily.bodyItalic,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: theme.colors.text.paragraph2,
+    textAlign: 'center',
   },
 });

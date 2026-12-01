@@ -59,28 +59,18 @@ describe('ReflectionRoomPracticeCompleteScreen', () => {
     ).toBeTruthy();
   });
 
-  it('renders three §12.10 post-complete CTAs', () => {
-    const { getByText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    expect(getByText('Back to Reflection Room')).toBeTruthy();
-    expect(getByText('Back Home')).toBeTruthy();
-    expect(getByText('View Updated Echo Map')).toBeTruthy();
+  it('renders the single Figma post-complete CTA (7128:8490)', () => {
+    const { getByText, queryByText } = render(
+      <ReflectionRoomPracticeCompleteScreen />,
+    );
+    expect(getByText('Go to Reflection Room')).toBeTruthy();
+    expect(queryByText('Back Home')).toBeNull();
+    expect(queryByText('View Updated Echo Map')).toBeNull();
   });
 
-  it('Back to Reflection Room navigates to ReflectionRoom', () => {
+  it('Go to Reflection Room navigates to the core Reflection Room', () => {
     const { getByLabelText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    fireEvent.press(getByLabelText('Back to Reflection Room'));
-    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoom');
-  });
-
-  it('Back Home navigates to EnterMirror', () => {
-    const { getByLabelText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    fireEvent.press(getByLabelText('Back Home'));
-    expect(mockNavigate).toHaveBeenCalledWith('EnterMirror');
-  });
-
-  it('View Updated Echo Map navigates to ReflectionRoomEchoMap', () => {
-    const { getByLabelText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    fireEvent.press(getByLabelText('View Updated Echo Map'));
-    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomEchoMap');
+    fireEvent.press(getByLabelText('Go to Reflection Room'));
+    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomCore');
   });
 });

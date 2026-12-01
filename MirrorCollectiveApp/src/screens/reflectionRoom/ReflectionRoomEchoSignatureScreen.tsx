@@ -32,7 +32,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
@@ -41,18 +40,16 @@ import { getReflectionRoomClient } from '@features/reflection-room/api';
 import { firePracticeExpand } from '@features/reflection-room/api/telemetry';
 import { ReflectionRoomApiError } from '@features/reflection-room/api/types';
 import type { LoopState } from '@features/reflection-room/api/types';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import EchoSignatureCard from '@features/reflection-room/components/EchoSignatureCard';
 import { ECHO_SIGNATURE, LANDING } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import {
-  borderWidth,
   fontFamily,
   fontSize,
-  glassGradient,
   lineHeight,
   moderateScale,
   palette,
-  radius,
   spacing,
   textShadow,
 } from '@theme';
@@ -200,6 +197,7 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
           {status === 'active' && (
             <GlassCta
               label={LANDING.ctaOpenEchoMap}
+              style={styles.cta}
               onPress={() => navigation.navigate('ReflectionRoomEchoMap')}
             />
           )}
@@ -214,33 +212,6 @@ export default ReflectionRoomEchoSignatureScreen;
 // ---------------------------------------------------------------------------
 // Sub-blocks
 // ---------------------------------------------------------------------------
-
-/**
- * Glass gradient CTA button — matches Figma "Component 5" (transparent
- * white vertical gradient, subtle steel border, asymmetric top-right
- * radius, warm gold text glow).
- */
-const GlassCta: React.FC<{
-  label: string;
-  onPress: () => void;
-  ctaLabel?: string;
-}> = ({ label, onPress, ctaLabel }) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={ctaLabel ?? label}
-    style={({ pressed }) => [styles.ctaWrapper, pressed && styles.pressed]}
-  >
-    <LinearGradient
-      colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={styles.ctaButton}
-    >
-      <Text style={styles.ctaText}>{label}</Text>
-    </LinearGradient>
-  </Pressable>
-);
 
 const LoadingBlock: React.FC = () => (
   <View style={styles.loadingBlock}>
@@ -258,7 +229,7 @@ const EmptyBlock: React.FC<{ onGoHome: () => void }> = ({ onGoHome }) => (
   <View style={styles.stateBlock}>
     <Text style={styles.stateHeader}>{ECHO_SIGNATURE.emptyHeader}</Text>
     <Text style={styles.stateBody}>{ECHO_SIGNATURE.emptyBody}</Text>
-    <GlassCta label="GO HOME" onPress={onGoHome} ctaLabel="Go home" />
+    <GlassCta label="GO HOME" onPress={onGoHome} accessibilityLabel="Go home" />
   </View>
 );
 
@@ -266,7 +237,7 @@ const ErrorBlock: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <View style={styles.stateBlock}>
     <Text style={styles.stateHeader}>{ECHO_SIGNATURE.errorHeader}</Text>
     <Text style={styles.stateBody}>{ECHO_SIGNATURE.errorBody}</Text>
-    <GlassCta label="TRY AGAIN" onPress={onRetry} ctaLabel="Try again" />
+    <GlassCta label="TRY AGAIN" onPress={onRetry} accessibilityLabel="Try again" />
   </View>
 );
 
@@ -274,29 +245,33 @@ const ErrorBlock: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
 // Styles
 // ---------------------------------------------------------------------------
 
-const ICON_BUTTON = moderateScale(40);
+const ICON_BUTTON = moderateScale(24);
 const HEADER_ICON = moderateScale(24);
 
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1 },
+  // Frame 576 (7128:6766): 345w column 40 below the header (LogoHeader pads
+  // 12), sections gap 24.
   scroll: {
-    paddingHorizontal: spacing.l,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: spacing.xxxl,
-    gap: spacing.xxxl,
+    gap: spacing.xl,
   },
   scrollCentered: {
     flexGrow: 1,
     justifyContent: 'center',
   },
+  // Frame 577 (7128:6767): title row + subhead, gap 24.
   headerBlock: {
-    gap: spacing.l,
+    gap: spacing.xl,
   },
+  // Frame 582 (7128:6768): back · Heading M title · info, space-between.
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.s,
   },
   iconButton: {
     width: ICON_BUTTON,
@@ -313,12 +288,12 @@ const styles = StyleSheet.create({
     width: HEADER_ICON,
     height: HEADER_ICON,
   },
+  // Heading M: 2XL 28 / XL 32, Glow Drop Shadow.
   eyebrow: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xxl,
+    lineHeight: lineHeight.xl,
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
     textAlign: 'center',
     textShadowColor: textShadow.glow.color,
     textShadowOffset: textShadow.glow.offset,
@@ -331,8 +306,13 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
+  // Frame 600 (7938:2849): 8px padding, cards gap 12.
   cards: {
+    padding: spacing.xs,
     gap: spacing.s,
+  },
+  cta: {
+    minWidth: 221,
   },
   // Centred single-column state blocks (error / empty).
   stateBlock: {
@@ -372,32 +352,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   spinner: { marginVertical: spacing.s },
-  ctaWrapper: {
-    alignSelf: 'center',
-    minWidth: moderateScale(221),
-  },
-  ctaButton: {
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderTopLeftRadius: radius.s,
-    borderTopRightRadius: radius.m,
-    borderBottomLeftRadius: radius.s,
-    borderBottomRightRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 2,
-    textAlign: 'center',
-    textShadowColor: textShadow.warmGlow.color,
-    textShadowOffset: textShadow.warmGlow.offset,
-    textShadowRadius: textShadow.warmGlow.radius,
-  },
   pressed: { opacity: 0.7 },
 });

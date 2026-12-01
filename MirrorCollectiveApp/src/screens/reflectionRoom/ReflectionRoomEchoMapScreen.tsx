@@ -42,6 +42,7 @@ import {
   CONNECTING_LINES_SVG,
   ECHO_MAP_SVG,
 } from '@assets/reflection-room-ech0-map-assets/ReflectionRoomEchoMapAssets';
+import { ECHO_MAP_NODE_GLYPHS } from '@assets/reflection-room-glyphs/ReflectionRoomGlyphs';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
 import { getReflectionRoomClient } from '@features/reflection-room/api';
@@ -52,9 +53,8 @@ import {
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
-import { loopNodeXml } from '@features/reflection-room/components/loopNodeIcons';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
-import { toneColor } from '@features/reflection-room/components/toneColors';
 import { ECHO_MAP, LANDING, displayLoopName } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { LoopId } from '@features/reflection-room/types/ids';
@@ -63,9 +63,7 @@ import {
   fontFamily,
   fontSize,
   lineHeight,
-  moderateScale,
   palette,
-  radius,
   scale,
   spacing,
   textShadow,
@@ -95,7 +93,6 @@ const RING_LEFT = 37; // Figma "Group 141" x within the 345-wide field.
 const RING_TOP = 66; // Figma "Group 141" y within the 452-tall field.
 
 const NODE_SIZE = 100; // Figma node frame (100 × 100 / 100 × 98).
-const NODE_ICON = 48; // Figma icon glyph box inside a node.
 
 /** Loop_id → fixed top-left offset of its 100 × 100 slot in the field. */
 const NODE_SLOT: Record<LoopId, { left: number; top: number }> = {
@@ -134,6 +131,20 @@ const INFO_PAGES: InfoPage[] = [
     footer: ECHO_MAP.infoOverlay2.footer,
   },
 ];
+
+/** Figma node glyph, absolutely placed inside its 100 × 100 circle. */
+const NodeGlyph: React.FC<{ loopId: LoopId }> = ({ loopId }) => {
+  const g = ECHO_MAP_NODE_GLYPHS[loopId];
+  if (!g) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.glyph, { left: g.left, top: g.top, width: g.width, height: g.height }]}
+    >
+      <SvgXml xml={g.xml} width={g.width} height={g.height} />
+    </View>
+  );
+};
 
 // ---------------------------------------------------------------------------
 // Field — shared ring + connecting-lines backdrop.
@@ -230,18 +241,11 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           <View style={styles.centeredState}>
             <Text style={styles.stateHeader}>{ECHO_MAP.errorHeader}</Text>
             <Text style={styles.stateBody}>{ECHO_MAP.errorBody}</Text>
-            <Pressable
+            <GlassCta
+              label={LANDING.failRetry}
+              style={styles.stateButton}
               onPress={() => void fetchSnapshot()}
-              accessibilityRole="button"
-              accessibilityLabel={LANDING.failRetry}
-              style={({ pressed }) => [
-                styles.button,
-                styles.stateButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.buttonText}>{LANDING.failRetry}</Text>
-            </Pressable>
+            />
           </View>
         </SafeAreaView>
       </BackgroundWrapper>
@@ -276,11 +280,7 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
                       { left: slot.left, top: slot.top },
                     ]}
                   >
-                    <SvgXml
-                      xml={loopNodeXml(loopId)}
-                      width={NODE_ICON}
-                      height={NODE_ICON}
-                    />
+                    <NodeGlyph loopId={loopId} />
                   </View>
                 );
               })}
@@ -302,6 +302,8 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
+          {/* Frame 620 (7128:2739): title row + subhead, gap 16 */}
+          <View style={styles.headerBlock}>
           {/* Title row: back arrow, title, info icon */}
           <View style={styles.titleRow}>
             <Pressable
@@ -340,6 +342,10 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           </View>
 
           <Text style={styles.subhead}>{ECHO_MAP.subhead}</Text>
+          </View>
+
+          {/* Frame 598 (7128:2746): field + footer, gap 16 */}
+          <View style={styles.fieldBlock}>
 
           {status === 'empty' ? (
             <View style={styles.centeredState}>
@@ -352,7 +358,6 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
                 const loop = loopById.get(loopId);
                 if (!loop) return null;
                 const slot = NODE_SLOT[loopId];
-                const glow = toneColor(loop.tone_state);
                 return (
                   <Pressable
                     key={loopId}
@@ -362,22 +367,21 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
                     hitSlop={4}
                     style={({ pressed }) => [
                       styles.node,
-                      {
-                        left: slot.left,
-                        top: slot.top,
-                        borderColor: `${glow}66`, // tone tint on the ring edge
-                        shadowColor: glow,
-                      },
+                      { left: slot.left, top: slot.top },
                       pressed && styles.pressed,
                     ]}
                   >
-                    <SvgXml
-                      xml={loopNodeXml(loop.loop_id)}
-                      width={NODE_ICON}
-                      height={NODE_ICON}
-                    />
-                    <Text style={styles.nodeLabel} numberOfLines={2}>
-                      {displayLoopName(loop.loop_id)}
+                    <NodeGlyph loopId={loop.loop_id} />
+                    <Text
+                      style={[
+                        styles.nodeLabel,
+                        loopId === 'self_silencing' && styles.nodeLabelTight,
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {loopId === 'self_silencing'
+                        ? 'Self-\nsilencing'
+                        : displayLoopName(loop.loop_id)}
                     </Text>
                   </Pressable>
                 );
@@ -385,22 +389,15 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
             </RingField>
           )}
 
-          {/* Footer fixed string */}
+          {/* Footer fixed string — Heading XS Italic */}
           <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
+          </View>
 
           {status === 'active' && (
-            <Pressable
+            <GlassCta
+              label={LANDING.ctaMirrorMoment}
               onPress={() => navigation.navigate('ReflectionRoomMirrorMoment')}
-              accessibilityRole="button"
-              accessibilityLabel={LANDING.ctaMirrorMoment}
-              style={({ pressed }) => [
-                styles.button,
-                styles.bottomCta,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.buttonText}>{LANDING.ctaMirrorMoment}</Text>
-            </Pressable>
+            />
           )}
         </ScrollView>
 
@@ -433,16 +430,24 @@ const ICON_BTN = scale(24);
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1 },
+  // Frame 512 (7128:2738): 40 below the header (LogoHeader pads 12),
+  // sections gap 24.
   scroll: {
     paddingHorizontal: scale(24),
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: verticalScale(40),
-    gap: verticalScale(spacing.m),
+    gap: spacing.xl,
+  },
+  headerBlock: {
+    gap: spacing.m,
+  },
+  fieldBlock: {
+    gap: spacing.m,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: verticalScale(spacing.m),
   },
   iconButton: {
     width: ICON_BTN,
@@ -460,7 +465,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
     textAlign: 'center',
     textShadowColor: textShadow.glow.color,
     textShadowOffset: textShadow.glow.offset,
@@ -495,6 +499,8 @@ const styles = StyleSheet.create({
     left: RING_LEFT,
     top: RING_TOP,
   },
+  // Loop node (e.g. 7128:2773): 100 × 100 circle, Bg/Surface-Inverse fill,
+  // 0.5px Border/Subtle, glyph at 25% behind a Heading XS white label.
   node: {
     position: 'absolute',
     width: NODE_SIZE,
@@ -502,23 +508,28 @@ const styles = StyleSheet.create({
     borderRadius: NODE_SIZE / 2,
     borderWidth: borderWidth.thin,
     borderColor: palette.navy.light,
+    backgroundColor: palette.surface.inverse,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: verticalScale(spacing.xxs),
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 12,
-    shadowOpacity: 0.5,
   },
   nodeLoading: {
     opacity: 0.55,
-    borderColor: `${palette.gold.active}55`,
   },
+  glyph: {
+    position: 'absolute',
+  },
+  // Heading XS (Cormorant): L 20 / XL 24, white.
   nodeLabel: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
+    fontFamily: fontFamily.heading,
+    fontSize: fontSize.l,
+    lineHeight: fontSize.xl,
+    color: palette.neutral.white,
     textAlign: 'center',
+  },
+  // "Self- silencing" (7128:2788): M 18, line-height 0.92.
+  nodeLabelTight: {
+    fontSize: fontSize.m,
+    lineHeight: Math.round(fontSize.m * 0.92),
   },
   // --- Loading -------------------------------------------------------------
   loadingWrap: {
@@ -570,34 +581,13 @@ const styles = StyleSheet.create({
     marginTop: verticalScale(spacing.s),
   },
   // --- Footer + CTA --------------------------------------------------------
+  // Heading XS Italic (Cormorant): L 20 / XL 24, paragraph-2.
   footer: {
-    fontFamily: fontFamily.bodyItalic,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
+    fontFamily: fontFamily.headingItalic,
+    fontSize: fontSize.l,
+    lineHeight: fontSize.xl,
     color: palette.gold.subtlest,
     textAlign: 'center',
-    paddingHorizontal: scale(spacing.s),
-  },
-  button: {
-    minWidth: scale(159),
-    paddingVertical: verticalScale(spacing.s),
-    paddingHorizontal: scale(spacing.xl),
-    borderRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    letterSpacing: moderateScale(2),
-    textAlign: 'center',
-  },
-  bottomCta: {
-    alignSelf: 'center',
   },
   pressed: { opacity: 0.7 },
 });

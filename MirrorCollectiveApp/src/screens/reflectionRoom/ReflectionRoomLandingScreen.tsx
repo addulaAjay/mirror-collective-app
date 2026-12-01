@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import {
   LANDING,
   QUIZ_ENTRY,
@@ -28,7 +29,6 @@ import {
   modalColors,
   palette,
   radius,
-  scale,
   spacing,
   textShadow,
   theme,
@@ -109,16 +109,11 @@ const ReflectionRoomLandingScreen: React.FC = () => {
             {/* Fail body: Inter 16/24 paragraph-2, 345w, centered */}
             <Text style={styles.failBody}>{LANDING.failBody}</Text>
 
-            {/* TRY AGAIN: Component 5 — 159x52, r=12, border=Border/Subtle */}
-            <TouchableOpacity
-              style={styles.retryButton}
+            {/* TRY AGAIN: Component 5 (7128:10372) — 159x52 */}
+            <GlassCta
+              label={LANDING.failRetry}
               onPress={() => setFailState(false)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={LANDING.failRetry}
-            >
-              <Text style={styles.startText}>{LANDING.failRetry}</Text>
-            </TouchableOpacity>
+            />
           </ScrollView>
         </SafeAreaView>
       </BackgroundWrapper>
@@ -183,16 +178,13 @@ const ReflectionRoomLandingScreen: React.FC = () => {
             {QUIZ_ENTRY.body}
           </Text>
 
-          {/* START: Component 2 — 104x52, r=12, border=Border/Subtle 0.5 */}
-          <TouchableOpacity
-            style={styles.startButton}
-            onPress={() => navigation.navigate('ReflectionRoomQuiz')}
-            activeOpacity={0.8}
-            accessibilityRole="button"
+          {/* START: Component 2 (7128:3830) — Radius/M on all corners */}
+          <GlassCta
+            label="START"
             accessibilityLabel="Start reflection"
-          >
-            <Text style={styles.startText}>START</Text>
-          </TouchableOpacity>
+            shape="pill"
+            onPress={() => navigation.navigate('ReflectionRoomQuiz')}
+          />
         </ScrollView>
       </SafeAreaView>
       <Modal
@@ -262,12 +254,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
   },
-  // Frame 527: VERTICAL, gap=40, pa=SPACE_BETWEEN, ca=CENTER
+  // Frame 527 (7128:3809): VERTICAL, gap=36, ca=CENTER; sits 40 below the
+  // 52px header (LogoHeader already pads 12 below itself).
   scrollContent: {
     alignItems: 'center',
     paddingHorizontal: Math.max(20, screenWidth * 0.051),
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: Math.max(40, screenHeight * 0.05),
-    gap: spacing.xxxl,
+    gap: 36,
   },
 
   // Frame 600: 345x64, title centered, info icon absolute right
@@ -355,27 +349,6 @@ const styles = StyleSheet.create({
     width: 317,
   },
 
-  // START: Component 2 — 104x52, r=12 (Radius/S), border=Border/Subtle 0.5
-  startButton: {
-    minWidth: scale(104),
-    minHeight: verticalScale(52),
-    borderRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: theme.colors.border.subtle,
-    backgroundColor: palette.neutral.transparent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.m,
-    paddingVertical: spacing.xs,
-  },
-  // Text button label: Figma Heading S (Cormorant) — XL=24, gold.
-  startText: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['2xl'],
-    fontWeight: theme.typography.weights.regular,
-    color: theme.colors.text.paragraph1,
-    letterSpacing: 1,
-  },
   // Fail state (Figma 7128:10048) --------------------------------------------
   // Title: RESULTS NOT AVAILABLE — Cormorant 2XL=28 / lineHeight 32, gold,
   // full-width (345) centered. (Figma 2XL -> sizes['3xl'].)
@@ -397,19 +370,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: theme.typography.lineHeights.lg,
     width: CONTENT_WIDTH,
-  },
-  // TRY AGAIN: Component 5 — 159x52, same text-button treatment as START.
-  retryButton: {
-    minWidth: scale(159),
-    minHeight: verticalScale(52),
-    borderRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: theme.colors.border.subtle,
-    backgroundColor: palette.neutral.transparent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.m,
-    paddingVertical: spacing.xs,
   },
 
   // Frame 95: 345x32, HORIZONTAL, gap=20, pa=CENTER (items centered together)

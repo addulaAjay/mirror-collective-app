@@ -17,20 +17,20 @@ import type {
 import React from 'react';
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import {
+  MOTIF_TAGLINE,
   QUIZ_ERROR,
   TODAYS_MOTIF,
   displayMotifUpper,
@@ -38,18 +38,13 @@ import {
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { MotifId } from '@features/reflection-room/types/ids';
 import {
-  borderWidth,
   fontFamily,
   fontSize,
-  glassGradient,
   lineHeight,
-  moderateScale,
   palette,
-  radius,
   scale,
   spacing,
   textShadow,
-  verticalScale,
 } from '@theme';
 import type { RootStackParamList } from '@types';
 
@@ -62,32 +57,6 @@ type RouteProps = NativeStackScreenProps<
 
 const ICON_SIZE = scale(24);
 const GLYPH_SIZE = scale(240);
-
-/**
- * Glass CTA — Figma "Component 5": transparent-white vertical gradient over a
- * subtle steel border, radius s (top-right radius m), Heading S gold label.
- */
-const GlassCta: React.FC<{
-  label: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-}> = ({ label, accessibilityLabel, onPress }) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={accessibilityLabel}
-    style={({ pressed }) => [styles.ctaWrap, pressed && styles.pressed]}
-  >
-    <LinearGradient
-      colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={styles.ctaButton}
-    >
-      <Text style={styles.ctaText}>{label}</Text>
-    </LinearGradient>
-  </Pressable>
-);
 
 const ReflectionRoomTodaysMotifScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -121,6 +90,7 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
     MOTIF_SVG[motif.motif_id] ??
     MOTIF_SVG[(motif.motif_id as MotifId).replace('_', '-')] ??
     '';
+  const tagline = MOTIF_TAGLINE[motif.motif_id as MotifId];
 
   return (
     <BackgroundWrapper style={styles.bg}>
@@ -130,7 +100,9 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          {/* Eyebrow row: leading spacer, centered title, info affordance. */}
+          {/* Frame 547 (7128:6077): VERTICAL, 24 between rows */}
+          <View style={styles.content}>
+          {/* Frame 600 (7959:2278): spacer · Heading L title · info, gap 20 */}
           <View style={styles.titleRow}>
             <View style={styles.iconSlot} accessibilityElementsHidden />
             <Text
@@ -149,19 +121,26 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
             </View>
           </View>
 
-          <Text style={styles.motifName} accessibilityLabel={motif.motif_name}>
-            {motifNameUpper}
-          </Text>
+            <Text style={styles.motifName} accessibilityLabel={motif.motif_name}>
+              {motifNameUpper}
+            </Text>
 
-          <View style={styles.glyphContainer} accessibilityElementsHidden>
-            <SvgXml xml={motifSvg} width="100%" height="100%" />
+            <View style={styles.glyphContainer} accessibilityElementsHidden>
+              <SvgXml xml={motifSvg} width="100%" height="100%" />
+            </View>
+
+            {/* 7961:2322 — Body S Bold Italic tagline */}
+            {tagline ? <Text style={styles.tagline}>{tagline}</Text> : null}
+
+            {/* 7128:6081 — Body S why-text */}
+            <Text style={styles.whyText}>{motif.why_text}</Text>
           </View>
 
-          <Text style={styles.whyText}>{motif.why_text}</Text>
-
+          {/* 7128:6082 — Component 5, "Text Button Selected" glow */}
           <GlassCta
             label="VIEW ECHO SIGNATURE"
             accessibilityLabel="View Signature"
+            glow="selected"
             onPress={() => navigation.replace('ReflectionRoomEchoSignature')}
           />
         </ScrollView>
@@ -189,6 +168,7 @@ const ErrorState: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
         </Text>
         <Text style={styles.errorBody}>{QUIZ_ERROR.body}</Text>
         <GlassCta
+          glow="selected"
           label="RETAKE QUIZ"
           accessibilityLabel="Retake Quiz"
           onPress={onRetry}
@@ -201,13 +181,19 @@ const ErrorState: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1 },
+  // Frame 548 (7128:6075): 40 below the header, 40 between content and CTA.
   scroll: {
     alignItems: 'center',
     paddingHorizontal: scale(24),
+    // Figma: 40 below the 52px header; LogoHeader already pads 12 below.
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: spacing.xxxl,
-    gap: verticalScale(40),
-    flexGrow: 1,
-    justifyContent: 'center',
+    gap: spacing.xxxl,
+  },
+  content: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: spacing.xl,
   },
   // §12.6 eyebrow row — leading spacer + centered title + info icon.
   titleRow: {
@@ -235,19 +221,29 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.xxl,
     color: palette.gold.DEFAULT,
     textAlign: 'center',
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
   },
+  // Heading XL (Cormorant) 40 / 1.3, Glow Drop Shadow #F0D4A8 blur 16.
   motifName: {
+    alignSelf: 'stretch',
     fontFamily: fontFamily.heading,
-    fontSize: moderateScale(40),
-    lineHeight: moderateScale(52),
+    fontSize: 40,
+    lineHeight: 52,
     color: palette.gold.DEFAULT,
     textAlign: 'center',
-    textShadowColor: textShadow.glowStrong.color,
-    textShadowOffset: textShadow.glowStrong.offset,
-    textShadowRadius: textShadow.glowStrong.radius,
+    textShadowColor: textShadow.glowHero.color,
+    textShadowOffset: textShadow.glowHero.offset,
+    textShadowRadius: textShadow.glowHero.radius,
+  },
+  // Body S Bold Italic (Inter SemiBold Italic 16 / 24). Inter SemiBold Italic
+  // is not bundled, so Medium Italic is the closest shipped weight.
+  tagline: {
+    alignSelf: 'stretch',
+    fontFamily: fontFamily.bodyMediumItalic,
+    fontWeight: '600',
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: palette.gold.subtlest,
+    textAlign: 'center',
   },
   glyphContainer: {
     width: GLYPH_SIZE,
@@ -256,12 +252,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   whyText: {
+    alignSelf: 'stretch',
     fontFamily: fontFamily.body,
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
-    paddingHorizontal: spacing.s,
   },
   // §12.7 error state.
   errorScroll: {
@@ -290,29 +286,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: spacing.s,
   },
-  // Figma "Component 5" glass CTA.
-  ctaWrap: {
-    borderRadius: radius.s,
-    borderTopRightRadius: radius.m,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    overflow: 'hidden',
-  },
-  ctaButton: {
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  pressed: { opacity: 0.7 },
 });

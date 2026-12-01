@@ -220,8 +220,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: {
     alignItems: 'center',
-    paddingHorizontal: spacing.l,
-    paddingTop: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
+    // Figma 7128:5315: title sits 85px below the 52px header (LogoHeader
+    // already pads 12 below itself).
+    paddingTop: 85 - spacing.s,
     paddingBottom: spacing.xxxl,
     // Figma: 60px between the tuning title and the icon row (node 7128:5622).
     gap: verticalScale(60),
@@ -274,6 +276,5 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest, // text/paragraph-2 (#fdfdf9)
     textAlign: 'center',
-    paddingHorizontal: spacing.s,
   },
 });

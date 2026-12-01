@@ -178,6 +178,20 @@ export const textShadow = {
     offset: { width: 0, height: 0 },
     radius: 9,
   },
+  // Figma "Text Button Selected" effect — X:0 Y:0 Blur:15 #F2E2B1 · 25%.
+  // Used on Reflection Room CTA labels (NEXT, VIEW ECHO SIGNATURE, CONTINUE).
+  buttonSelected: {
+    color: 'rgba(242, 226, 177, 0.25)',   // palette.gold.DEFAULT (#f2e2b1) @ 25%
+    offset: { width: 0, height: 0 },
+    radius: 15,
+  },
+  // Figma "Glow Drop Shadow" (Heading XL variant) — X:0 Y:0 Blur:16 #F0D4A8 · 100%.
+  // Used on the Today's Motif name (e.g. "SPIRAL").
+  glowHero: {
+    color: '#f0d4a8',                      // palette.gold.glow @ 100%
+    offset: { width: 0, height: 0 },
+    radius: 16,
+  },
 } as const;
 
 // ---------------------------------------------------------------------------

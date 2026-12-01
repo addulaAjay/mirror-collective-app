@@ -32,15 +32,14 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 
+import { ECHO_SIGNATURE_GLYPHS } from '@assets/reflection-room-glyphs/ReflectionRoomGlyphs';
 import {
   borderWidth,
   fontFamily,
   fontSize,
   glassGradient,
   lineHeight,
-  moderateScale,
   palette,
-  radius,
   spacing,
   verticalScale,
 } from '@theme';
@@ -59,7 +58,7 @@ interface EchoSignatureCardProps {
   onPress: (loop: LoopState) => void;
 }
 
-const ICON_SIZE = moderateScale(40);
+const ICON_SIZE = 40;
 const CARD_HEIGHT = verticalScale(120);
 const ROLE: AccessibilityRole = 'button';
 
@@ -70,6 +69,11 @@ const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({
   const upper = displayLoopUpper(loop.loop_id);
   const tone = toneSignatureLabel(loop.tone_state); // e.g. "- Rising"
   const reflection = loop.reflection_line ?? '';
+  const glyph = ECHO_SIGNATURE_GLYPHS[loop.loop_id] ?? {
+    xml: loopIconXml(loop.loop_id),
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  };
 
   return (
     <Pressable
@@ -85,18 +89,16 @@ const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({
         end={{ x: 0, y: 1 }}
         style={[styles.card, { borderLeftColor: toneColor(loop.tone_state) }]}
       >
+        {/* Frame 602: icon + "NAME - Tone", centered, gap 16 */}
         <View style={styles.row}>
-          <View style={styles.iconContainer}>
-            <SvgXml
-              xml={loopIconXml(loop.loop_id)}
-              width={ICON_SIZE}
-              height={ICON_SIZE}
-            />
+          <View style={[styles.iconContainer, { width: glyph.width }]}>
+            <SvgXml xml={glyph.xml} width={glyph.width} height={glyph.height} />
           </View>
-          <Text style={styles.heading}>
-            <Text style={styles.headingName}>{upper}</Text>
-            <Text style={styles.headingTone}> {tone}</Text>
-          </Text>
+          {/* Frame 619: Heading S name + tone, gap 8 */}
+          <View style={styles.heading}>
+            <Text style={styles.headingText}>{upper}</Text>
+            <Text style={styles.headingText}>{tone}</Text>
+          </View>
         </View>
         {reflection !== '' && (
           <Text style={styles.reflection} numberOfLines={2}>
@@ -115,6 +117,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   pressed: { opacity: 0.7 },
+  // Figma card (7938:2850): 329 × 120, transparent-white gradient, 2px
+  // tone-coloured left border only, square corners, 12/16 padding, gap 8.
   card: {
     width: '100%',
     height: CARD_HEIGHT,
@@ -123,45 +127,38 @@ const styles = StyleSheet.create({
     borderLeftWidth: borderWidth.thick,
     justifyContent: 'center',
     gap: spacing.xs,
-    // Figma: bottom corners squared, subtle rounding elsewhere is carried by
-    // the accent edge only; keep a small radius so the gradient clips cleanly.
-    borderTopRightRadius: radius.xs,
-    borderBottomRightRadius: radius.xs,
     overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.m,
   },
   iconContainer: {
-    width: ICON_SIZE,
     height: ICON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heading: {
-    flex: 1,
-    color: palette.gold.DEFAULT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: spacing.xs,
   },
-  headingName: {
+  // Heading S (Cormorant): XL 24 / 2XL 28, paragraph-1.
+  headingText: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 1,
-  },
-  headingTone: {
-    fontFamily: fontFamily.headingItalic,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
+    lineHeight: fontSize['2xl'],
     color: palette.gold.DEFAULT,
   },
+  // Body S Italic: 16 / 24, paragraph-2, full width, left-aligned.
   reflection: {
+    alignSelf: 'stretch',
     fontFamily: fontFamily.bodyItalic,
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
-    paddingLeft: ICON_SIZE + spacing.m,
   },
 });

@@ -45,6 +45,7 @@ import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
 import ProgressBar from '@components/ProgressBar';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import {
   borderWidth,
   fontFamily,
@@ -149,7 +150,7 @@ const IconOptions: React.FC<QuestionViewProps> = ({
                 isSelected && styles.iconCircleSelected,
               ]}
             >
-              <SvgXml xml={xml} width={scale(84)} height={scale(84)} />
+              <SvgXml xml={xml} width={64} height={64} />
             </View>
           </Pressable>
         );
@@ -249,26 +250,14 @@ const ReflectionRoomQuizScreen: React.FC = () => {
               />
             </Pressable>
 
-            <Pressable
-              onPress={goNext}
-              disabled={!selectedValue}
-              accessibilityRole="button"
+            {/* Component 5 (7128:4177) — NEXT, "Text Button Selected" glow */}
+            <GlassCta
+              label={isLast ? 'FINISH' : 'NEXT'}
               accessibilityLabel={isLast ? 'Finish quiz' : 'Next question'}
-              accessibilityState={{ disabled: !selectedValue }}
-              style={({ pressed }) => [pressed && styles.pressed]}
-            >
-              <LinearGradient
-                colors={CHIP_GRADIENT}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={[
-                  styles.nextButton,
-                  !selectedValue && styles.nextButtonDisabled,
-                ]}
-              >
-                <Text style={styles.nextText}>{isLast ? 'FINISH' : 'NEXT'}</Text>
-              </LinearGradient>
-            </Pressable>
+              glow="selected"
+              disabled={!selectedValue}
+              onPress={goNext}
+            />
 
             {/* Symmetric spacer mirroring the back box so NEXT stays centered
                 (Figma node 7128:4178 — an equal-weight, contentless box). */}
@@ -288,16 +277,19 @@ const BACK_BOX = scale(44);
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1 },
+  // Frame 530 (7128:4162): 40 below the header (LogoHeader pads 12), 4 top
+  // padding, progress → content gap 40, content rows gap 24.
   scroll: {
     alignItems: 'center',
     paddingHorizontal: spacing.l,
+    paddingTop: spacing.xxxl - spacing.s + spacing.xxs,
     paddingBottom: spacing.xxxl,
     gap: spacing.xl,
   },
   progressWrap: {
     width: '100%',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    marginBottom: spacing.xxxl - spacing.xl,
   },
   prompt: {
     fontFamily: fontFamily.heading,
@@ -305,7 +297,6 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.l,
     color: palette.gold.DEFAULT,
     textAlign: 'center',
-    paddingHorizontal: spacing.s,
     textShadowColor: textShadow.glow.color,
     textShadowOffset: textShadow.glow.offset,
     textShadowRadius: textShadow.glow.radius,
@@ -346,20 +337,22 @@ const styles = StyleSheet.create({
     textShadowColor: textShadow.glowStrong.color,
     textShadowRadius: textShadow.glowStrong.radius,
   },
+  // Frame 535 (7128:4876): 240w, 2 × 100px circles per row, column gap 40,
+  // row gap 24.
   iconGrid: {
+    width: 240,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    rowGap: spacing.l,
-    columnGap: spacing.xxl,
+    justifyContent: 'space-between',
+    rowGap: spacing.xl,
   },
   iconCell: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconCircle: {
-    width: scale(110),
-    height: scale(110),
+    width: 100,
+    height: 100,
     borderRadius: radius.full,
     borderWidth: borderWidth.hairline,
     borderColor: palette.navy.muted,
@@ -370,13 +363,15 @@ const styles = StyleSheet.create({
     borderColor: palette.gold.DEFAULT,
     borderWidth: borderWidth.regular,
   },
+  // Heading XS Italic: L 20 / XL 24, inverse-paragraph-2, 289w.
   footer: {
+    width: 289,
+    maxWidth: '100%',
     fontFamily: fontFamily.headingItalic,
     fontSize: fontSize.l,
-    lineHeight: lineHeight.l,
+    lineHeight: fontSize.xl,
     color: palette.navy.light,
     textAlign: 'center',
-    paddingHorizontal: spacing.l,
   },
   navRow: {
     flexDirection: 'row',
@@ -384,7 +379,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     width: '100%',
     paddingHorizontal: spacing.m,
-    marginTop: spacing.xs,
   },
   backButton: {
     width: BACK_BOX,
@@ -400,32 +394,6 @@ const styles = StyleSheet.create({
     width: scale(20),
     height: scale(20),
     tintColor: palette.navy.light,
-  },
-  nextButton: {
-    minWidth: scale(104),
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderTopLeftRadius: radius.s,
-    borderBottomLeftRadius: radius.s,
-    borderBottomRightRadius: radius.s,
-    borderTopRightRadius: radius.m,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextButtonDisabled: {
-    opacity: 0.5,
-  },
-  nextText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.l,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    textShadowColor: textShadow.warmGlow.color,
-    textShadowOffset: textShadow.warmGlow.offset,
-    textShadowRadius: textShadow.warmGlow.radius,
   },
   navSpacer: {
     width: BACK_BOX,

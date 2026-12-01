@@ -111,6 +111,24 @@ export const TODAYS_MOTIF = {
 // 12.7 — Quiz error state
 // ---------------------------------------------------------------------------
 
+/**
+ * One-line motif taglines (Figma 7961:2322 on Today's Motif — Body S Bold
+ * Italic under the glyph).
+ */
+export const MOTIF_TAGLINE: Record<MotifId, string> = {
+  compass: 'Find your true north. Trust the direction you already know.',
+  mirror: 'See yourself clearly — without distortion, without judgment.',
+  blocks: 'Set steady boundaries that protect your energy and keep you grounded.',
+  spiral: 'Growth isn’t linear. Each return brings deeper understanding.',
+  radiant_burst: 'Clarity is breaking through. Let yourself see what’s emerging.',
+  feather: 'Release what’s been weighing you down. Move forward lighter.',
+  waves: 'Let emotion move. Flow, express, and breathe again.',
+  pyramid: 'Focus your energy. Precision brings calm and control.',
+  water_drop: 'Feel honestly. Emotion isn’t weakness — it’s information.',
+  brick_stack: 'Build one solid step at a time. Self-trust creates stability.',
+  sprout: 'Something new is forming. Growth has already begun.',
+};
+
 export const QUIZ_ERROR = {
   header: 'RESULTS NOT AVAILABLE',
   body: 'We weren’t able to shape your results this time. Let’s try again to uncover your patterns.',
@@ -194,11 +212,8 @@ export const MIRROR_MOMENT = {
     header: 'WHAT HAPPENS AFTER?',
     body: 'Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now.',
   },
-  postCompleteCtas: {
-    backToReflectionRoom: 'Back to Reflection Room',
-    backHome: 'Back Home',
-    viewUpdatedEchoMap: 'View Updated Echo Map',
-  },
+  // Figma 7128:8490 — single post-complete CTA (rendered uppercase).
+  postCompleteCta: 'Go to Reflection Room',
 } as const;
 
 // ---------------------------------------------------------------------------

@@ -54,7 +54,12 @@ import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
+import {
+  MIRROR_MOMENT_DOT_SVG,
+  MIRROR_MOMENT_WAVE_SVG,
+} from '@assets/reflection-room-glyphs/ReflectionRoomGlyphs';
 import BackgroundWrapper from '@components/BackgroundWrapper';
+import GlassCta from '@features/reflection-room/components/GlassCta';
 import LogoHeader from '@components/LogoHeader';
 
 
@@ -68,11 +73,13 @@ const CHOICE_WIDTH = 240;
 // Figma divider width (node 7128:8151 — 227px line).
 const DIVIDER_WIDTH = 227;
 
-// Decorative wave from the existing screen — gold serif gradient SVG.
-// Preserved verbatim from prior implementation; visual reference only.
-const WAVE_SVG = `<svg width="345" height="161" viewBox="0 0 345 161" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M0 138.379C11.8463 139.798 24.4967 139.249 35.2048 130.353C37.9302 128.097 40.5302 125.159 42.7125 121.721C43.6367 120.432 44.4198 118.947 45.1403 117.405C47.26 112.563 48.5287 106.942 50.0166 101.51L61.8316 57.2224C65.9614 42.4436 69.5221 27.3037 75.4949 13.9281C78.6431 7.1172 83.3941 2.22649 88.7091 0.765835C96.5248 -1.58105 105.103 1.43872 110.929 10.2026C123.428 29.1172 126.404 62.5563 131.625 87.5761C133.954 98.695 136.277 110.298 141.55 118.767C145.027 124.347 149.862 126.152 154.707 124.347C155.934 123.977 157.197 123.534 158.518 123.239C162.544 122.164 166.767 124.035 170.109 127.67C174.609 132.315 177.152 140.258 179.12 147.734C180.112 151.024 180.854 154.807 182.801 156.883C186.821 160.289 191.045 149.924 193.123 145.452C201.941 125.553 211.84 87.8879 228.907 84.6958C234.264 83.8506 239.829 86.1482 243.964 91.5231C249.143 97.9811 252.135 107.582 254.652 116.879C257.46 125.61 263.673 129.73 269.322 132.585C274.126 134.899 279.127 136.171 284.108 137.222C304.235 141.399 324.758 140.077 345 138.371C321.61 141.522 282.521 147.545 261.449 131.158C257.915 128.22 254.547 124.117 252.772 118.315C252.187 116.387 251.749 114.59 251.211 112.793C249.175 105.752 246.502 98.9412 242.664 94.0915C238.89 89.1844 233.909 87.2232 229.126 87.9617C216.946 90.3579 208.994 111.767 202.928 126.825C200.27 133.628 197.748 140.594 194.851 147.307C192.084 153.387 187.369 164.449 181.736 159.706C179.324 157.326 178.311 152.846 177.209 149.038C174.614 138.896 171.158 129.869 164.094 126.841C161.108 125.586 158.283 126.529 155.114 127.563C147.909 130.189 141.723 125.783 137.509 116.338C124.76 87.4858 125.558 29.9706 106.664 9.04559C99.7879 1.80798 89.4557 1.20075 82.4074 8.06909C76.1475 14.6338 73.1454 26.1467 69.8823 36.5518C63.7686 57.5014 57.7541 81.6104 51.9693 102.806C49.8235 110.093 47.8813 118.225 43.8455 123.551C42.0077 126.308 39.7366 128.77 37.5438 130.764C26.1883 140.611 12.5825 140.758 0.0156628 138.371L0 138.379Z" fill="${palette.gold.warm}"/>
-</svg>`;
+// Wave (7128:8143) spans the 345 content column at 345 × 160.86.
+const WAVE_W = Math.min(345, screenWidth - 48);
+const WAVE_H = (WAVE_W * 160.86) / 345;
+// Marker (7128:8144) centre relative to the wave box (172.5, 134.5).
+const DOT_CX = 172.5 / 345;
+const DOT_CY = 134.5 / 160.86;
+const DOT_SIZE = 15;
 
 // Circled-i info glyph (Figma node 7869:4467 — gold outline circle + "i").
 // Self-contained SVG so it scales crisply and tints via the gold token.
@@ -201,31 +208,52 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
 
           {status === 'active' && top3.length > 0 && (
             <>
-              {/* Circled-i info button, right-aligned above the wave
-                  (Figma 7128:8144 / 7869:4467). */}
-              <View style={styles.infoRow}>
-                <Pressable
-                  onPress={() => setShowInfo(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="About Mirror Moment"
-                  hitSlop={8}
-                  style={styles.iconButton}
-                >
-                  <SvgXml xml={INFO_ICON_SVG} width={24} height={24} />
-                </Pressable>
-              </View>
+              {/* Frame 610 (7128:8140): info row + wave, gap 2 */}
+              <View style={styles.waveBlock}>
+                <View style={styles.infoRow}>
+                  <Pressable
+                    onPress={() => setShowInfo(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="About Mirror Moment"
+                    hitSlop={8}
+                    style={styles.iconButton}
+                  >
+                    <SvgXml xml={INFO_ICON_SVG} width={24} height={24} />
+                  </Pressable>
+                </View>
 
-              {/* Decorative wave — preserved from prior visual */}
-              <View style={styles.waveContainer} accessibilityElementsHidden>
-                <SvgXml
-                  xml={WAVE_SVG}
-                  width={Math.min(345, screenWidth * 0.88)}
-                  height={160}
-                />
+                {/* 7128:8143 gradient wave + 7128:8144 glowing marker */}
+                <View
+                  style={[styles.wave, { width: WAVE_W, height: WAVE_H }]}
+                  accessibilityElementsHidden
+                >
+                  <SvgXml
+                    xml={MIRROR_MOMENT_WAVE_SVG}
+                    width={WAVE_W}
+                    height={WAVE_H}
+                  />
+                  <View
+                    style={[
+                      styles.dot,
+                      {
+                        left: WAVE_W * DOT_CX - DOT_SIZE / 2,
+                        top: WAVE_H * DOT_CY - DOT_SIZE / 2,
+                      },
+                    ]}
+                  >
+                    <SvgXml
+                      xml={MIRROR_MOMENT_DOT_SVG}
+                      width={DOT_SIZE}
+                      height={DOT_SIZE}
+                    />
+                  </View>
+                </View>
               </View>
 
               <Text style={styles.subhead}>{MIRROR_MOMENT.subhead}</Text>
 
+              {/* Frame 519 (7128:8146): choices · divider · CONTINUE, gap 16 */}
+              <View style={styles.actions}>
               <View style={styles.choices}>
                 {top3.map(loop => {
                   const label = labelFor(loop.loop_id, loop.tone_state);
@@ -258,26 +286,14 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
 
               <View style={styles.divider} />
 
-              <Pressable
-                onPress={() => navigation.navigate('ReflectionRoomCore')}
-                accessibilityRole="button"
+              {/* Component 5 (7128:8152) — CONTINUE */}
+              <GlassCta
+                label="CONTINUE"
                 accessibilityLabel="Continue to Reflection Room"
-                style={({ pressed }) => [pressed && styles.pressed]}
-              >
-                <LinearGradient
-                  colors={[
-                    glassGradient.echoSecondary.start,
-                    glassGradient.echoSecondary.end,
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  style={styles.continueButton}
-                >
-                  <Text style={[styles.ctaText, styles.continueText]}>
-                    CONTINUE
-                  </Text>
-                </LinearGradient>
-              </Pressable>
+                glow="selected"
+                onPress={() => navigation.navigate('ReflectionRoomCore')}
+              />
+              </View>
             </>
           )}
 
@@ -299,24 +315,11 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                 {MIRROR_MOMENT.errorHeader}
               </Text>
               <Text style={styles.stateBody}>{MIRROR_MOMENT.errorBody}</Text>
-              <Pressable
-                onPress={() => void fetchSnapshot()}
-                accessibilityRole="button"
+              <GlassCta
+                label="TRY AGAIN"
                 accessibilityLabel="Try again"
-                style={({ pressed }) => [pressed && styles.pressed]}
-              >
-                <LinearGradient
-                  colors={[
-                    glassGradient.echoSecondary.start,
-                    glassGradient.echoSecondary.end,
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  style={styles.retryButton}
-                >
-                  <Text style={styles.ctaText}>TRY AGAIN</Text>
-                </LinearGradient>
-              </Pressable>
+                onPress={() => void fetchSnapshot()}
+              />
             </View>
           )}
 
@@ -345,17 +348,19 @@ const ICON_BUTTON_SIZE = 24;
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1 },
+  // Frame 512 (7128:8135): 40 below the header (LogoHeader pads 12),
+  // sections gap 34.
   scroll: {
-    paddingHorizontal: spacing.l,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xxxl - spacing.s,
     paddingBottom: spacing.xxxl,
-    gap: spacing.xxxl,
+    gap: 34,
     flexGrow: 1,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.s,
   },
   iconButton: {
     width: ICON_BUTTON_SIZE,
@@ -369,21 +374,35 @@ const styles = StyleSheet.create({
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
     textAlign: 'center',
     flex: 1,
     textShadowColor: textShadow.glow.color,
     textShadowOffset: textShadow.glow.offset,
     textShadowRadius: textShadow.glow.radius,
   },
-  // Info button sits right-aligned just above the wave (Figma 7128:8144).
-  infoRow: {
-    width: '100%',
-    alignItems: 'flex-end',
-    marginBottom: -spacing.s,
-  },
-  waveContainer: {
+  waveBlock: {
+    gap: 2,
     alignItems: 'center',
+  },
+  // Frame 609 (7128:8141): info icon right-aligned above the wave.
+  infoRow: {
+    alignSelf: 'stretch',
+    alignItems: 'flex-end',
+  },
+  wave: {
+    position: 'relative',
+  },
+  // Figma drop shadow: #C59D5F, blur 17, spread 9.
+  dot: {
+    position: 'absolute',
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
+    shadowColor: palette.gold.dark,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 17,
+    elevation: 12,
   },
   subhead: {
     fontFamily: fontFamily.body,
@@ -393,9 +412,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: spacing.s,
   },
+  // Frame 611 (7128:8147): 240w, gap 16, 12 bottom padding; the divider and
+  // CONTINUE follow at 16 apart (Frame 519 gap).
   choices: {
     width: CHOICE_WIDTH,
     alignSelf: 'center',
+    gap: spacing.m,
+    paddingBottom: spacing.s,
+  },
+  actions: {
     gap: spacing.m,
   },
   // Wrapper carries the gold glow drop-shadow (Figma "Text Button Selected"
@@ -418,36 +443,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Heading S (Cormorant): XL 24 / 2XL 28, paragraph-1.
   ctaText: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize.xl,
     lineHeight: fontSize['2xl'],
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
     textAlign: 'center',
   },
   divider: {
     width: DIVIDER_WIDTH,
-    height: StyleSheet.hairlineWidth,
+    height: 0.5,
     alignSelf: 'center',
-    backgroundColor: palette.navy.light,
-  },
-  // Transparent CTA with the tr corner slightly rounder (Figma 7128:8152).
-  continueButton: {
-    alignSelf: 'center',
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderRadius: radius.s,
-    borderTopRightRadius: radius.m,
-    borderWidth: 0.5,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  continueText: {
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: 15,
+    backgroundColor: palette.neutral.white,
   },
   centeredState: {
     flex: 1,
@@ -476,15 +484,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.s,
   },
   sparkleRow: { alignItems: 'center' },
-  retryButton: {
-    alignSelf: 'center',
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.s,
-    borderWidth: 0.5,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pressed: { opacity: 0.7 },
 });
