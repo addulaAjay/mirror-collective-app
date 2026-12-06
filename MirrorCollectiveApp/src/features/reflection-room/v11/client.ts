@@ -26,6 +26,7 @@ import noActive from './__fixtures__/no_active.json';
 import section6 from './__fixtures__/section6_rising_high.json';
 import sixFamilies from './__fixtures__/six_families.json';
 import stale from './__fixtures__/stale.json';
+import { fromQuizBody, toLegacyAnswers } from './legacyQuizBridge';
 import { SnapshotContractError, parseSnapshot } from './parseSnapshot';
 import type {
   CompletePracticeRequestV11,
@@ -135,13 +136,24 @@ export class RealRRClientV11 extends BaseApiService implements RRClientV11 {
     }
   }
 
-  postQuiz(answers: QuizAnswersV11): Promise<QuizResponseV11> {
-    return this.call('POST /reflection/quiz', () =>
-      this.post(EP.QUIZ, { answers }, true, {
+  async postQuiz(answers: QuizAnswersV11): Promise<QuizResponseV11> {
+    const op = 'POST /reflection/quiz';
+    // TEMPORARY: legacyQuizBridge speaks the backend's V1 quiz until it
+    // serves rr-1.1 (PLAN B8). Passes an rr-1.1 response through unchanged.
+    const body = await this.call<unknown>(op, () =>
+      this.post(EP.QUIZ, { answers: toLegacyAnswers(answers) }, true, {
         'X-User-Timezone': getDeviceTimezone(),
         'Idempotency-Key': uuidV4(),
       }),
     );
+    const res = fromQuizBody(body, Date.now());
+    if (res === null) {
+      throw new RRApiErrorV11(
+        'contract_violation',
+        `Unexpected ${op} response`,
+      );
+    }
+    return res;
   }
 
   recommendPractice(
