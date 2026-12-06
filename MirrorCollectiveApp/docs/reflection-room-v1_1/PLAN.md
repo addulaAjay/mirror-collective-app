@@ -77,7 +77,7 @@ Sizes are rough engineering days for one developer with this tooling.
 | B5 | Scorer: pure function for §5 (UTC buckets, latest per day, recency weight, F factor, windows, ±0.10, bands, active/fresh, ranking) | §6 fixture exact (0.75 / 0.50 / +0.25 / rising / high) and first-observation 0.65 / medium / null | 1.5 |
 | B6 | Snapshot service v1.1: immutable versioned snapshots, statuses, first-observed copy, stale handling, no session gate; remove quiz seeding and the vote-delta writer | Contract tests on all fixtures | 2 |
 | B7 | Practice v1.1: recommend by `snapshot_id` + selected family, stale_snapshot, full matrix, agency_low → A2, breath exclusions, family cooldowns, ranking (time-of-day off, 7-day −1), typed unavailable reasons; completion idempotent on `completion_event_id`; feedback PATCH | Acceptance cases in §16 "Content and practices" and "Safety and retries" | 2 |
-| B8 | Quiz: rolling 24h, deterministic tie fallback, remove override, reuse within the window, remove `quiz_to_loop_seeding`, rename motif IDs | Existing quiz tests updated plus new expiry/tie tests | 0.5 |
+| B8 | Quiz: rolling 24h, deterministic tie fallback, remove override, reuse within the window, remove `quiz_to_loop_seeding`, rename motif IDs | Existing quiz tests updated plus new expiry/tie tests | 0.5 — **done** (backend #188, app bridge removed) except removing `quiz_to_loop_seeding`, which moves to B5: the V1 `/echo/snapshot` reads it until the rr-1.1 snapshot replaces it |
 | B9 | Deploy to staging, run migrations (drop V1 loop rows), restricted developer view of scores for the demo | Section 16 steps 1–5 shown on staging | 1 |
 
 ### Frontend (each screen through the `figma-to-rn` skill: Dev-Master states, simulator captures, report)
@@ -109,7 +109,7 @@ Sizes are rough engineering days for one developer with this tooling.
    prove) and B2 table, in parallel with F2 store and F3/F4.
 2. **Week 2:** B3 extractor + eval set, B4 pipeline, B6 snapshot. Frontend F5–F7 against the
    fixture-backed mock.
-3. **Week 3:** B7 practice, B8 quiz, B9 staging deploy. F8–F9, then switch the app to staging.
+3. **Week 3:** B7 practice, B8 quiz, B9 staging deploy (no staging yet as of 2026-12-06: every merge to backend main ships to prod, so test on prod accounts or set staging up first). F8–F9, then switch the app to staging.
 4. **Week 4:** E1 demo, E2 acceptance, bug fixes, TestFlight build for testers.
 
 The frontend never waits on the backend because both build against the same fixtures. The first
