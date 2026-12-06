@@ -26,6 +26,7 @@ import noActive from './__fixtures__/no_active.json';
 import section6 from './__fixtures__/section6_rising_high.json';
 import sixFamilies from './__fixtures__/six_families.json';
 import stale from './__fixtures__/stale.json';
+import { mockPracticeFor } from './mockPractices';
 import { parseQuizResponse } from './parseQuizResponse';
 import { SnapshotContractError, parseSnapshot } from './parseSnapshot';
 import type {
@@ -276,13 +277,7 @@ export class MockRRClientV11 implements RRClientV11 {
       loop_family: req.loop_family,
       trend_state: req.trend_state,
       config_version: 'rr-1.1',
-      practice: {
-        id: 'MOCK1',
-        title: 'Name one thing',
-        type: 'grounding',
-        duration_sec: 60,
-        steps: ['Pause.', 'Name one thing that matters most right now.'],
-      },
+      practice: mockPracticeFor(req.loop_family, req.trend_state),
     };
   }
 

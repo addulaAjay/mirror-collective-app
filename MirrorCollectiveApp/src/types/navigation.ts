@@ -1,9 +1,4 @@
 import type { QuizAnswers as RRQuizAnswers } from '@features/reflection-room/api/types';
-import type {
-  LoopId as RRLoopId,
-  ToneState as RRToneState,
-  PracticeSurface as RRPracticeSurface,
-} from '@features/reflection-room/types/ids';
 
 type ArchetypeRouteParams = {
   archetype: {
@@ -39,11 +34,6 @@ export type RootStackParamList = {
   ReflectionRoomEchoMap: undefined;
   ReflectionRoomMirrorMoment: undefined;
   ReflectionRoomCore: undefined;
-  ReflectionRoomPracticeOverlay: {
-    loopId: RRLoopId;
-    toneState: RRToneState;
-    surface: RRPracticeSurface;
-  };
   ReflectionRoomPracticeComplete: { completionId: string } | undefined;
   MirrorCodeLibrary: undefined;
   TheMirrorPledge: undefined;

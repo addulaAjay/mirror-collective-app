@@ -1,28 +1,34 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-mirror-moment
 /**
- * Reusable Practice Overlay — used by both Echo Signature (§4.2) and
- * Mirror Moment (§6) per UI handoff. **Build ONCE per the spec.**
+ * The one shared practice overlay (handoff V1.1 §9, §12) — Dev-Master
+ * "2 min practice" (7128:8861):
  *
- * Responsibilities:
- *  - On mount, call POST /echo/recommend-practice with the (loop, tone,
- *    surface) provided by the caller.
- *  - Render the canonical TWO MINUTE PRACTICE header + practice.title +
- *    each practice.step as a numbered list.
- *  - Show a countdown timer for breath/somatic practice types.
- *  - Provide a "Done" button that fires the supplied onComplete callback
- *    with the data needed to POST /practice/complete.
- *  - Provide a "Try again" recovery affordance on recommend-fetch error.
+ *   ┌ frame: Bg/Surface-Overlay, 1pt Heading gold, r16, 12 pad, 16 gap ─┐
+ *   │ ┌ card: gold gradient, r13, 16 pad, 8 gap, warm glow ─────────┐  │
+ *   │ │ YOUR PRACTICE                 Heading S 24/28 navy           │  │
+ *   │ │ <practice title>              Heading S 24/28 navy           │  │
+ *   │ │ <steps, one line each>        Body S Italic 16/24 navy       │  │
+ *   │ │                         family icon at 10% behind            │  │
+ *   │ └──────────────────────────────────────────────────────────────┘  │
+ *   │ Was this helpful? Yes · Not really (optional)                     │
+ *   │ DONE                                                              │
+ *   └───────────────────────────────────────────────────────────────────┘
  *
- * Privacy / accessibility considerations:
- *  - private_mode reveal layer: deferred to Phase 9.
- *  - reduced_motion: timer falls back to a static seconds counter (no
- *    animated ring) — already the default rendering here.
- *  - Each step is a separate Text node so screen readers iterate.
+ * Presentational: the screen owns the recommendation and the completion.
+ * Done is a voluntary confirmation, never a timer gate (§12), so there is no
+ * countdown. Close (×, Android back) leaves without completing. Helpful is
+ * optional and sent with the completion. While saving, Done and Helpful are
+ * disabled; after a failed save Helpful stays locked, because the retry
+ * resends the request the user first confirmed.
+ *
+ * Figma differences (handoff wins): the header makes no "two minute" claim
+ * (§12 durations are estimates), the title is the practice title, and Close
+ * and Helpful have no Figma frame yet.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-  ActivityIndicator,
+  BackHandler,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,285 +36,112 @@ import {
   View,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { SvgXml } from 'react-native-svg';
 
+import Button from '@components/Button';
 import {
   borderWidth,
   fontFamily,
   fontSize,
-  glassGradient,
   lineHeight,
+  modalColors,
+  moderateScale,
   palette,
   radius,
   spacing,
   textShadow,
 } from '@theme';
 
-import { getReflectionRoomClient } from '../api';
-import {
-  ReflectionRoomApiError,
-  type PatternInfo,
-  type PracticePayload,
-} from '../api/types';
 import { MIRROR_MOMENT } from '../copy/strings';
-import { useReflectionRoomPrefs } from '../state/useReflectionRoomPrefs';
-import type { LoopId, PracticeSurface, ToneState } from '../types/ids';
+import type { LoopFamily, PracticeV11 } from '../v11/types';
 
-// Figma "Component 9" glass CTA fill — Transparent White Gradient (4% → 1%).
-const GLASS_GRADIENT = [glassGradient.button.start, glassGradient.button.end];
+import { loopIconXml } from './loopIcons';
 
 export interface PracticeOverlayProps {
-  sessionId: string;
-  loopId: LoopId;
-  toneState: ToneState;
-  surface: PracticeSurface;
-  /** Fired when the user taps Done. Parent owns POST /practice/complete. */
-  onDone: (data: {
-    practice: PracticePayload;
-    pattern: PatternInfo;
-    ruleId: string;
-  }) => Promise<void> | void;
-  /** Fired when the user dismisses (X close). */
-  onDismiss: () => void;
+  family: LoopFamily;
+  practice: PracticeV11;
+  helpful: boolean | null;
+  onHelpful: (value: boolean | null) => void;
+  saving: boolean;
+  /** The last completion attempt failed; Done retries it. */
+  failed: boolean;
+  onDone: () => void;
+  onClose: () => void;
 }
 
-type Status =
-  | { kind: 'loading' }
-  | {
-      kind: 'ready';
-      practice: PracticePayload;
-      pattern: PatternInfo;
-      ruleId: string;
-    }
-  | {
-      kind: 'submitting';
-      practice: PracticePayload;
-      pattern: PatternInfo;
-      ruleId: string;
-    }
-  | { kind: 'error'; retryAfterSec: number | null };
+/** "About 90 seconds" / "About 1 minute" — catalog estimates (§12). */
+export function durationLabel(sec: number): string {
+  if (sec > 0 && sec % 60 === 0) {
+    const min = sec / 60;
+    return `About ${min} minute${min === 1 ? '' : 's'}`;
+  }
+  return `About ${sec} seconds`;
+}
+
+const CARD_GRADIENT = [palette.gold.glow, palette.gold.amber];
 
 const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
-  sessionId,
-  loopId,
-  toneState: _toneState,
-  surface,
+  family,
+  practice,
+  helpful,
+  onHelpful,
+  saving,
+  failed,
   onDone,
-  onDismiss,
+  onClose,
 }) => {
-  const [status, setStatus] = useState<Status>({ kind: 'loading' });
-  const { no_breathwork, private_mode } = useReflectionRoomPrefs();
-  // Private-mode blanket-blur defaults to obscured; user taps "Reveal"
-  // before the practice content is shown (UI handoff §7.1).
-  const [revealed, setRevealed] = useState(!private_mode);
-  const fetchedRef = useRef(false);
-
-  const fetchPractice = useCallback(async () => {
-    setStatus({ kind: 'loading' });
-    try {
-      const response = await getReflectionRoomClient().recommendPractice({
-        session_id: sessionId,
-        selected_loop: loopId,
-        surface,
-      });
-      // Defensive: backend should already filter breath types when the
-      // user has no_breathwork=true. If one slips through, log a bug
-      // (UI handoff §10) and still render — never crash the user.
-      if (no_breathwork && response.practice.type === 'breath' && __DEV__) {
-        console.warn(
-          '[ReflectionRoom] breath practice returned for user with no_breathwork=true',
-          { practice_id: response.practice.id, rule_id: response.rule_id },
-        );
-      }
-      setStatus({
-        kind: 'ready',
-        practice: response.practice,
-        pattern: response.pattern,
-        ruleId: response.rule_id,
-      });
-    } catch (err) {
-      const retryAfterSec =
-        err instanceof ReflectionRoomApiError ? err.retryAfterSec : null;
-      setStatus({ kind: 'error', retryAfterSec });
-    }
-  }, [loopId, no_breathwork, sessionId, surface]);
-
   useEffect(() => {
-    if (fetchedRef.current) return;
-    fetchedRef.current = true;
-    void fetchPractice();
-  }, [fetchPractice]);
-
-  const onDoneTap = async () => {
-    if (status.kind !== 'ready') return;
-    const { practice, pattern, ruleId } = status;
-    setStatus({ kind: 'submitting', practice, pattern, ruleId });
-    try {
-      await onDone({ practice, pattern, ruleId });
-    } catch {
-      // Parent owns the failure path; revert UI to ready so the user can
-      // tap Done again or X out.
-      setStatus({ kind: 'ready', practice, pattern, ruleId });
-    }
-  };
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text
-          style={styles.eyebrow}
-          accessibilityRole="header"
-          accessibilityLabel={MIRROR_MOMENT.practiceHeader}
-        >
-          {MIRROR_MOMENT.practiceHeader}
-        </Text>
-        <Pressable
-          onPress={onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Close practice"
-          hitSlop={12}
-          style={styles.closeButton}
-        >
-          <Text style={styles.closeText} allowFontScaling={false}>
-            ×
-          </Text>
-        </Pressable>
-      </View>
-
+    <View style={styles.scrim} accessibilityViewIsModal testID="rr-practice">
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {status.kind === 'loading' && (
-          <View style={styles.center}>
-            <Text style={styles.loadingHeader}>
-              {MIRROR_MOMENT.loadingHeader}
+        <View style={styles.frame}>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={MIRROR_MOMENT.closePractice}
+            hitSlop={12}
+            style={styles.close}
+            testID="rr-practice-close"
+          >
+            <Text style={styles.closeGlyph} allowFontScaling={false}>
+              ×
             </Text>
-            <ActivityIndicator
-              size="large"
-              color={palette.gold.DEFAULT}
-              style={styles.spinner}
-            />
-            <Text style={styles.bodyMuted}>{MIRROR_MOMENT.loadingBody}</Text>
-          </View>
-        )}
+          </Pressable>
 
-        {status.kind === 'error' && (
-          <View style={styles.center}>
-            <Text style={styles.failHeader}>{MIRROR_MOMENT.failHeader}</Text>
-            <Text style={styles.bodyMuted}>{MIRROR_MOMENT.failBody}</Text>
-            {status.retryAfterSec != null && (
-              <Text style={styles.bodyMuted}>
-                Try again in {Math.round(status.retryAfterSec / 60)} min.
-              </Text>
-            )}
-            <Pressable
-              onPress={() => void fetchPractice()}
-              accessibilityRole="button"
-              accessibilityLabel="Try again"
-              style={({ pressed }) => [
-                styles.button,
-                pressed && styles.pressed,
-              ]}
-            >
-              <LinearGradient
-                colors={GLASS_GRADIENT}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
-                style={StyleSheet.absoluteFill}
-                pointerEvents="none"
-              />
-              <Text style={styles.buttonText}>TRY AGAIN</Text>
-            </Pressable>
-          </View>
-        )}
+          <PracticeCard family={family} practice={practice} />
 
-        {(status.kind === 'ready' || status.kind === 'submitting') && (
-          <View style={styles.practiceBlock}>
-            {/* Private-mode reveal gate */}
-            {!revealed ? (
-              <View style={styles.privateGate} accessibilityLiveRegion="polite">
-                <Text style={styles.privateGateLabel}>
-                  Practice content is private.
-                </Text>
-                <Pressable
-                  onPress={() => setRevealed(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Reveal practice content"
-                  style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <LinearGradient
-                    colors={GLASS_GRADIENT}
-                    start={{ x: 0.5, y: 0 }}
-                    end={{ x: 0.5, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                    pointerEvents="none"
-                  />
-                  <Text style={styles.buttonText}>REVEAL</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <>
-                <Text
-                  style={styles.title}
-                  accessibilityRole="header"
-                  accessibilityLabel={status.practice.title}
-                >
-                  {status.practice.title}
-                </Text>
+          <HelpfulControl
+            value={helpful}
+            disabled={saving || failed}
+            onChange={onHelpful}
+          />
 
-                {status.practice.duration_sec > 0 && (
-                  <Timer
-                    durationSec={status.practice.duration_sec}
-                    disabled={status.kind === 'submitting'}
-                  />
-                )}
+          {failed && !saving && (
+            <Text style={styles.error} accessibilityLiveRegion="polite">
+              {MIRROR_MOMENT.completeFailed}
+            </Text>
+          )}
 
-                <View style={styles.steps}>
-                  {status.practice.steps.map((step, i) => (
-                    <View key={i} style={styles.stepRow}>
-                      <Text style={styles.stepNumber}>{i + 1}.</Text>
-                      <Text style={styles.stepText}>{step}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                <Pressable
-                  onPress={onDoneTap}
-                  disabled={status.kind === 'submitting'}
-                  accessibilityRole="button"
-                  accessibilityLabel="Done"
-                  accessibilityState={{
-                    disabled: status.kind === 'submitting',
-                  }}
-                  style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.pressed,
-                    status.kind === 'submitting' && styles.buttonDisabled,
-                  ]}
-                >
-                  <LinearGradient
-                    colors={GLASS_GRADIENT}
-                    start={{ x: 0.5, y: 0 }}
-                    end={{ x: 0.5, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                    pointerEvents="none"
-                  />
-                  {status.kind === 'submitting' ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={palette.gold.DEFAULT}
-                    />
-                  ) : (
-                    <Text style={styles.buttonText}>DONE</Text>
-                  )}
-                </Pressable>
-              </>
-            )}
-          </View>
-        )}
+          <Button
+            variant="primary"
+            size="L"
+            title={saving ? MIRROR_MOMENT.saving : MIRROR_MOMENT.done}
+            accessibilityLabel="Done"
+            disabled={saving}
+            onPress={onDone}
+            testID="rr-practice-done"
+          />
+        </View>
       </ScrollView>
     </View>
   );
@@ -317,205 +150,224 @@ const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
 export default PracticeOverlay;
 
 // ---------------------------------------------------------------------------
-// Timer — counts down from durationSec. Pure visual; no callback on finish.
-// ---------------------------------------------------------------------------
 
-const Timer: React.FC<{ durationSec: number; disabled?: boolean }> = ({
-  durationSec,
+const PracticeCard: React.FC<{ family: LoopFamily; practice: PracticeV11 }> = ({
+  family,
+  practice,
+}) => (
+  <View style={styles.cardGlow}>
+    <View style={styles.card}>
+      <LinearGradient
+        colors={CARD_GRADIENT}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      <View
+        style={styles.icon}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <SvgXml
+          xml={loopIconXml(family)}
+          width={ICON_SIZE}
+          height={ICON_SIZE}
+        />
+      </View>
+      <Text style={styles.heading} accessibilityRole="header">
+        {MIRROR_MOMENT.practiceHeader}
+      </Text>
+      <Text style={styles.heading}>{practice.title}</Text>
+      <Text style={styles.duration}>
+        {durationLabel(practice.duration_sec)}
+      </Text>
+      <View style={styles.steps}>
+        {practice.steps.map((step, i) => (
+          <Text key={`${i}-${step}`} style={styles.step}>
+            {step}
+          </Text>
+        ))}
+      </View>
+    </View>
+  </View>
+);
+
+interface HelpfulControlProps {
+  value: boolean | null;
+  disabled: boolean;
+  onChange: (value: boolean | null) => void;
+}
+
+/** Optional; tapping the chosen answer again clears it (null). */
+const HelpfulControl: React.FC<HelpfulControlProps> = ({
+  value,
   disabled,
+  onChange,
 }) => {
-  const [remaining, setRemaining] = useState(durationSec);
-
-  useEffect(() => {
-    if (disabled) return;
-    if (remaining <= 0) return;
-    const id = setInterval(() => {
-      setRemaining(r => Math.max(0, r - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [disabled, remaining]);
-
-  const minutes = Math.floor(remaining / 60);
-  const seconds = remaining % 60;
-  const display = `${minutes}:${String(seconds).padStart(2, '0')}`;
-
+  const option = (label: string, v: boolean) => {
+    const selected = value === v;
+    return (
+      <Pressable
+        onPress={() => {
+          if (!disabled) onChange(selected ? null : v);
+        }}
+        disabled={disabled}
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        accessibilityState={{ selected, disabled }}
+        testID={`rr-practice-helpful-${v ? 'yes' : 'no'}`}
+        style={[styles.chip, selected && styles.chipSelected]}
+      >
+        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
   return (
-    <Text
-      style={styles.timer}
-      accessibilityLabel={`${minutes} minutes ${seconds} seconds remaining`}
-      accessibilityLiveRegion="polite"
-    >
-      {display}
-    </Text>
+    <View style={styles.helpful} accessibilityRole="radiogroup">
+      <Text style={styles.helpfulQuestion}>
+        {MIRROR_MOMENT.helpfulQuestion}
+      </Text>
+      <View style={styles.helpfulRow}>
+        {option(MIRROR_MOMENT.helpfulYes, true)}
+        {option(MIRROR_MOMENT.helpfulNo, false)}
+      </View>
+    </View>
   );
 };
 
 // ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
+
+const FRAME_WIDTH = moderateScale(329);
+const ICON_SIZE = moderateScale(120);
+const ICON_OPACITY = 0.1;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    paddingHorizontal: spacing.l,
+  scrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: modalColors.backdrop,
+    zIndex: 50,
   },
-  headerRow: {
-    flexDirection: 'row',
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.s,
+    paddingVertical: spacing.xxxl,
   },
-  eyebrow: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 2,
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
+  // Figma 7128:8861: Bg/Surface-Overlay over a 60 background blur, 1pt
+  // #c59d5f, r16, 12 pad, 16 gap. RN has no backdrop blur here, so the
+  // modal card fill stands in for blur + overlay (accepted difference).
+  frame: {
+    width: FRAME_WIDTH,
+    backgroundColor: modalColors.card,
+    borderWidth: borderWidth.regular,
+    borderColor: palette.gold.dark,
+    borderRadius: radius.m,
+    padding: spacing.s,
+    gap: spacing.m,
+    alignItems: 'center',
   },
-  closeButton: {
-    width: 32,
-    height: 32,
+  close: {
+    alignSelf: 'flex-end',
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: -spacing.xs,
   },
-  closeText: {
+  closeGlyph: {
     color: palette.gold.DEFAULT,
     fontSize: fontSize.xl,
-    lineHeight: lineHeight.xl,
+    lineHeight: fontSize['2xl'],
     fontFamily: fontFamily.body,
   },
-  scroll: {
-    flexGrow: 1,
-    paddingVertical: spacing.l,
-    gap: spacing.l,
+  // Figma 7128:8862: drop shadow #f2e2b1 @ 30%, blur 15.
+  cardGlow: {
+    alignSelf: 'stretch',
+    borderRadius: 13,
+    shadowColor: palette.gold.DEFAULT,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 6,
   },
-  center: {
+  card: {
+    borderRadius: 13,
+    padding: spacing.m,
+    gap: spacing.xs,
     alignItems: 'center',
-    gap: spacing.m,
-    paddingVertical: spacing.xxl,
+    overflow: 'hidden',
   },
-  spinner: { marginVertical: spacing.s },
-  loadingHeader: {
+  icon: {
+    position: 'absolute',
+    right: spacing.xs,
+    top: spacing.m,
+    opacity: ICON_OPACITY,
+  },
+  heading: {
     fontFamily: fontFamily.heading,
-    fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    letterSpacing: 1,
-  },
-  failHeader: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    letterSpacing: 1,
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  bodyMuted: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
+    fontSize: fontSize.xl,
+    lineHeight: fontSize['2xl'],
+    color: palette.navy.DEFAULT,
     textAlign: 'center',
   },
-  practiceBlock: {
-    alignItems: 'center',
-    gap: spacing.l,
-    paddingVertical: spacing.l,
+  duration: {
+    fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.s,
+    color: palette.navy.DEFAULT,
+    textAlign: 'center',
   },
-  privateGate: {
-    alignItems: 'center',
-    gap: spacing.m,
-    paddingVertical: spacing.xxl,
-  },
-  privateGateLabel: {
+  steps: { alignSelf: 'stretch', gap: 0 },
+  step: {
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
+    color: palette.navy.DEFAULT,
     textAlign: 'center',
   },
-  title: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['3xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    letterSpacing: 2,
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  timer: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['4xl'],
-    lineHeight: lineHeight.xxl,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    letterSpacing: 4,
-  },
-  steps: {
-    width: '100%',
-    gap: spacing.s,
-    paddingHorizontal: spacing.s,
-  },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
-  stepNumber: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.l,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    minWidth: 24,
-  },
-  stepText: {
-    flex: 1,
+  helpful: { alignItems: 'center', gap: spacing.xs },
+  helpfulQuestion: {
     fontFamily: fontFamily.body,
-    fontSize: fontSize.m,
-    lineHeight: lineHeight.l,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.s,
     color: palette.gold.subtlest,
+    textAlign: 'center',
   },
-  // Figma "Component 9" glass CTA — Radius/M (16), 0.5px Border/Subtle
-  // (#a3b3cc), Transparent White Gradient fill, warm glow shadow. Matches the
-  // Practice Complete screen's CTAs so the practice flow reads as one system.
-  button: {
-    minWidth: 200,
-    paddingVertical: spacing.s, // Figma: Spacing/S (12)
-    paddingHorizontal: spacing.m, // Figma: Spacing/M (16)
-    borderRadius: radius.m, // Figma: Radius/M (16)
-    borderWidth: borderWidth.thin, // Figma: 0.5px
-    borderColor: palette.navy.light, // Figma: Border/Subtle (#a3b3cc)
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52, // Figma: Component 9 height
-    overflow: 'hidden',
-    shadowColor: palette.gold.warm,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25, // Figma: shadow rgba(242,226,177,0.25) blur 16
-    shadowRadius: 16,
-    elevation: 6,
+  helpfulRow: { flexDirection: 'row', gap: spacing.s },
+  chip: {
+    paddingVertical: spacing.xxs,
+    paddingHorizontal: spacing.s,
+    borderRadius: radius.s,
+    borderWidth: borderWidth.thin,
+    borderColor: palette.navy.light,
   },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl, // Figma: font/size/XL (24)
-    lineHeight: fontSize['2xl'], // Figma: lineHeight 28
+  chipSelected: {
+    borderColor: palette.gold.DEFAULT,
+    backgroundColor: palette.surface.active,
+  },
+  chipText: {
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.s,
+    color: palette.navy.light,
+  },
+  chipTextSelected: {
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
     textShadowColor: textShadow.warmGlow.color,
     textShadowOffset: textShadow.warmGlow.offset,
     textShadowRadius: textShadow.warmGlow.radius,
   },
-  pressed: { opacity: 0.7 },
+  error: {
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.s,
+    color: palette.gold.subtlest,
+    textAlign: 'center',
+  },
 });

@@ -1,163 +1,95 @@
 /**
- * Tests for the reusable PracticeOverlay component.
- * Asserts:
- *  - On mount, calls recommendPractice with the right params.
- *  - Renders TWO MINUTE PRACTICE eyebrow + practice.title + each step.
- *  - Done tap fires onDone with the practice payload + rule_id.
- *  - On recommend error, shows §12.10 PRACTICE UNAVAILABLE + retry.
- *  - X close fires onDismiss.
+ * Shared practice overlay (handoff V1.1 §9, §12): title, instructions,
+ * Done / Close, optional Helpful. Done is voluntary — no timer, no "two
+ * minute" claim — and saving disables Done and Helpful.
  */
 
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
   'Pressable';
+(jest.requireMock('react-native-svg') as Record<string, unknown>).SvgXml =
+  'SvgXml';
 
-const mockRecommend = jest.fn();
-jest.mock('@features/reflection-room/api', () => ({
-  __esModule: true,
-  getReflectionRoomClient: () => ({
-    recommendPractice: mockRecommend,
-  }),
-}));
+import PracticeOverlay, {
+  durationLabel,
+  type PracticeOverlayProps,
+} from '../components/PracticeOverlay';
+import { mockPracticeFor } from '../v11/mockPractices';
 
-import PracticeOverlay from '../components/PracticeOverlay';
-import { ReflectionRoomApiError } from '../api/types';
+function renderOverlay(over: Partial<PracticeOverlayProps> = {}) {
+  const props: PracticeOverlayProps = {
+    family: 'pressure',
+    practice: mockPracticeFor('pressure', 'rising'),
+    helpful: null,
+    onHelpful: jest.fn(),
+    saving: false,
+    failed: false,
+    onDone: jest.fn(),
+    onClose: jest.fn(),
+    ...over,
+  };
+  render(<PracticeOverlay {...props} />);
+  return props;
+}
 
-const mockPractice = {
-  id: 'breath_4_6',
-  title: 'Ease Pressure',
-  type: 'breath' as const,
-  duration_sec: 90,
-  steps: [
-    'Inhale for 4.',
-    'Exhale for 6.',
-    'Repeat three more times.',
-  ],
-};
-
-const mockPattern = {
-  loop_id: 'pressure' as const,
-  strength: 0.74,
-  trend: 'rising' as const,
-  last_seen: '2026-05-04T00:00:00Z',
-};
-
-describe('PracticeOverlay', () => {
-  beforeEach(() => {
-    mockRecommend.mockReset();
-  });
-
-  function renderOverlay(overrides: Partial<React.ComponentProps<typeof PracticeOverlay>> = {}) {
-    const onDone = overrides.onDone ?? jest.fn();
-    const onDismiss = overrides.onDismiss ?? jest.fn();
-    const props: React.ComponentProps<typeof PracticeOverlay> = {
-      sessionId: 'sess-1',
-      loopId: 'pressure',
-      toneState: 'rising',
-      surface: 'echo_signature',
-      onDone,
-      onDismiss,
-      ...overrides,
-    };
-    return { ...render(<PracticeOverlay {...props} />), onDone, onDismiss };
-  }
-
-  it('calls recommendPractice with the supplied params on mount', async () => {
-    mockRecommend.mockResolvedValue({
-      practice: mockPractice,
-      pattern: mockPattern,
-      rule_id: 'pressure_loop_v1',
-    });
+describe('PracticeOverlay (rr-1.1)', () => {
+  it('shows the practice title, every step and an estimate, with no timer', () => {
     renderOverlay();
-    await waitFor(() => {
-      expect(mockRecommend).toHaveBeenCalledWith({
-        session_id: 'sess-1',
-        selected_loop: 'pressure',
-        surface: 'echo_signature',
-      });
-    });
+    expect(screen.getByText('YOUR PRACTICE')).toBeTruthy();
+    expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
+    expect(screen.getByText('Inhale for 4')).toBeTruthy();
+    expect(screen.getByText('Exhale for 6')).toBeTruthy();
+    expect(screen.getByText('Repeat three times')).toBeTruthy();
+    expect(screen.getByText('About 90 seconds')).toBeTruthy();
+    expect(screen.queryByText(/^\d+:\d\d$/)).toBeNull();
+    expect(screen.queryByText(/TWO MINUTE/)).toBeNull();
   });
 
-  it('renders TWO MINUTE PRACTICE header and the practice title + steps', async () => {
-    mockRecommend.mockResolvedValue({
-      practice: mockPractice,
-      pattern: mockPattern,
-      rule_id: 'pressure_loop_v1',
-    });
-    const { getByText } = renderOverlay();
-    await waitFor(() => {
-      expect(getByText('TWO MINUTE PRACTICE')).toBeTruthy();
-      expect(getByText('Ease Pressure')).toBeTruthy();
-      expect(getByText('Inhale for 4.')).toBeTruthy();
-      expect(getByText('Exhale for 6.')).toBeTruthy();
-      expect(getByText('Repeat three more times.')).toBeTruthy();
-    });
+  it('Done and Close call back', () => {
+    const props = renderOverlay();
+    fireEvent.press(screen.getByTestId('rr-practice-done'));
+    fireEvent.press(screen.getByTestId('rr-practice-close'));
+    expect(props.onDone).toHaveBeenCalledTimes(1);
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('Done tap fires onDone with the practice payload + rule_id', async () => {
-    mockRecommend.mockResolvedValue({
-      practice: mockPractice,
-      pattern: mockPattern,
-      rule_id: 'pressure_loop_v1',
-    });
-    const onDone = jest.fn().mockResolvedValue(undefined);
-    const { getByLabelText } = renderOverlay({ onDone });
-    await waitFor(() => getByLabelText('Done'));
-    fireEvent.press(getByLabelText('Done'));
-    await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith({
-        practice: mockPractice,
-        pattern: mockPattern,
-        ruleId: 'pressure_loop_v1',
-      });
-    });
+  it('Helpful is optional; tapping the chosen answer again clears it', () => {
+    const props = renderOverlay({ helpful: true });
+    const yes = screen.getByTestId('rr-practice-helpful-yes');
+    expect(yes.props.accessibilityState.selected).toBe(true);
+    fireEvent.press(yes);
+    fireEvent.press(screen.getByTestId('rr-practice-helpful-no'));
+    expect(props.onHelpful).toHaveBeenNthCalledWith(1, null);
+    expect(props.onHelpful).toHaveBeenNthCalledWith(2, false);
   });
 
-  it('renders §12.10 PRACTICE UNAVAILABLE on recommend error', async () => {
-    mockRecommend.mockRejectedValue(
-      new ReflectionRoomApiError('FALLBACK_ON_COOLDOWN', 'cooldown', 409, 3600),
-    );
-    const { getByText } = renderOverlay();
-    await waitFor(() => {
-      expect(getByText('PRACTICE UNAVAILABLE')).toBeTruthy();
-      expect(
-        getByText(
-          'We weren’t able to finish your practice. Would you like to try again?',
-        ),
-      ).toBeTruthy();
-    });
+  it('while saving, Done and Helpful are disabled', () => {
+    const props = renderOverlay({ saving: true });
+    expect(screen.getByText('Saving…')).toBeTruthy();
+    expect(
+      screen.getByTestId('rr-practice-done').props.accessibilityState.disabled,
+    ).toBe(true);
+    fireEvent.press(screen.getByTestId('rr-practice-helpful-yes'));
+    expect(props.onHelpful).not.toHaveBeenCalled();
   });
 
-  it('TRY AGAIN refetches on error', async () => {
-    mockRecommend
-      .mockRejectedValueOnce(
-        new ReflectionRoomApiError('UNKNOWN', 'oops', 500),
-      )
-      .mockResolvedValueOnce({
-        practice: mockPractice,
-        pattern: mockPattern,
-        rule_id: 'pressure_loop_v1',
-      });
-    const { getByLabelText, getByText } = renderOverlay();
-    await waitFor(() => getByLabelText('Try again'));
-    fireEvent.press(getByLabelText('Try again'));
-    await waitFor(() => {
-      expect(getByText('Ease Pressure')).toBeTruthy();
-    });
-    expect(mockRecommend).toHaveBeenCalledTimes(2);
+  it('a failed save says so, locks Helpful, and Done retries', () => {
+    const props = renderOverlay({ failed: true, helpful: true });
+    expect(screen.getByText(/couldn’t save your practice/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('rr-practice-helpful-no'));
+    expect(props.onHelpful).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('rr-practice-done'));
+    expect(props.onDone).toHaveBeenCalled();
   });
+});
 
-  it('X close fires onDismiss', async () => {
-    mockRecommend.mockResolvedValue({
-      practice: mockPractice,
-      pattern: mockPattern,
-      rule_id: 'pressure_loop_v1',
-    });
-    const onDismiss = jest.fn();
-    const { getByLabelText } = renderOverlay({ onDismiss });
-    fireEvent.press(getByLabelText('Close practice'));
-    expect(onDismiss).toHaveBeenCalled();
+describe('durationLabel', () => {
+  it('reads catalog seconds as an estimate', () => {
+    expect(durationLabel(45)).toBe('About 45 seconds');
+    expect(durationLabel(60)).toBe('About 1 minute');
+    expect(durationLabel(90)).toBe('About 90 seconds');
+    expect(durationLabel(120)).toBe('About 2 minutes');
   });
 });

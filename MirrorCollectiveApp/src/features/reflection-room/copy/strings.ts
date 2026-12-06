@@ -200,22 +200,41 @@ export const ECHO_MAP = {
 export const MIRROR_MOMENT = {
   eyebrow: 'MIRROR MOMENT',
   subhead: 'Choose one small shift.',
-  backNav: 'My Reflection Room',
-  practiceHeader: 'TWO MINUTE PRACTICE',
+  backNav: 'Back',
+  continue: 'CONTINUE',
   loadingHeader: 'YOUR MIRROR MOMENT IS LOADING...',
   loadingBody: 'Please wait.',
-  emptyBody: 'Nothing pressing right now — that’s its own kind of moment.',
   errorHeader: 'RESULTS NOT AVAILABLE',
   errorBody: 'We couldn’t load your Mirror Moment right now.',
+  tryAgain: 'TRY AGAIN',
+  refreshFailed: 'We couldn’t refresh your Mirror Moment.',
+  // rr-1.1 practice outcomes (handoff V1.1 §11, §13, §14). No Figma frames
+  // yet (designer list in docs/visual-qa/reflection-room-mirror-moment.md).
+  cooldown: (when: string | null): string =>
+    when === null
+      ? 'This practice is resting for now. You can choose another shift.'
+      : `This practice is resting until ${when}. You can choose another shift.`,
+  noPractice:
+    'There’s no practice for this pattern right now. You can choose another shift.',
+  staleSnapshot: 'Your patterns just updated. Choose again, then tap Continue.',
+  recommendError: 'We couldn’t load that practice. Tap Continue to try again.',
+  // Practice overlay (Dev-Master 7128:8861). §12: durations are estimates,
+  // so the header makes no "two minute" claim.
+  practiceHeader: 'YOUR PRACTICE',
+  practiceLoading: 'Finding your practice…',
+  helpfulQuestion: 'Was this helpful? (optional)',
+  helpfulYes: 'Yes',
+  helpfulNo: 'Not really',
+  done: 'DONE',
+  closePractice: 'Close practice',
+  saving: 'Saving…',
+  completeFailed: 'We couldn’t save your practice. Tap Done to try again.',
+  // Completion (handoff §9, §14 "Practice completion language").
   completeHeader: 'PRACTICE COMPLETE',
-  completeBody:
-    'Nice. You noticed it. You shifted it. The more you notice, the easier it gets to choose differently.',
-  failHeader: 'PRACTICE UNAVAILABLE',
-  failBody:
-    'We weren’t able to finish your practice. Would you like to try again?',
+  completeBody: 'Practice saved. One small step taken.',
   infoOverlay1: {
     header: 'WHAT IS A MIRROR MOMENT?',
-    body: 'A Mirror Moment is a 2-minute reset that turns awareness into action. After you see your patterns, this is where you shift them. You’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting. Small moments like this are what create real change.',
+    body: 'A Mirror Moment is a short reset that turns awareness into action. After you see your patterns, this is where you respond to them. You’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting. Small moments like this add up.',
   },
   infoOverlay2: {
     header: 'WHEN SHOULD I USE IT?',
@@ -223,12 +242,11 @@ export const MIRROR_MOMENT = {
   },
   infoOverlay3: {
     header: 'WHAT HAPPENS AFTER?',
-    body: 'Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now.',
+    body: 'Your practice is saved. Your patterns change only from what you share in your own words, so finishing a practice never changes them by itself.',
   },
   postCompleteCtas: {
     backToReflectionRoom: 'Back to Reflection Room',
     backHome: 'Back Home',
-    viewUpdatedEchoMap: 'View Updated Echo Map',
   },
 } as const;
 
