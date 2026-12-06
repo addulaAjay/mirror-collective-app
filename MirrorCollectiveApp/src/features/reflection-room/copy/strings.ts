@@ -131,13 +131,26 @@ export const ECHO_SIGNATURE = {
   subhead: 'Recognize and implement any changes in your life.',
   loadingHeader: 'YOUR ECHO SIGNATURE IS LOADING...',
   loadingBody: 'Your reflection is taking shape.',
-  emptyHeader: 'NO LOOPS FOUND',
-  emptyBody: 'All quiet for now.',
   errorHeader: 'RESULTS NOT AVAILABLE',
   errorBody: 'We couldn’t load your Echo Signature right now.',
-  practiceCta: 'Try a 2-min practice',
-  backToReflectionRoom: 'Back to Reflection Room',
-  openEchoMap: 'Open Echo Map',
+  tryAgain: 'TRY AGAIN',
+  openEchoMap: 'OPEN ECHO MAP',
+  // rr-1.1 states (handoff V1.1 §7, §14). Bodies are the handoff's exact copy;
+  // the headers have no Figma frame yet (designer list in the QA report).
+  noEvidenceHeader: 'NO PATTERNS YET',
+  noEvidenceBody:
+    'Your map is taking shape. Share a reflection to begin noticing patterns.',
+  staleHeader: 'NO RECENT REFLECTIONS',
+  staleBody: 'Share a new reflection to refresh your map.',
+  noActiveHeader: 'NO LOOPS FOUND',
+  noActiveBody: 'No strong patterns to show from your recent reflections.',
+  openMirrorChat: 'OPEN MIRROR CHAT',
+  // Notices over a kept snapshot (§14: pending/failed analysis, failed refresh).
+  analysisPending: 'We’re still reading your latest reflection.',
+  analysisError: 'We couldn’t read your latest reflection yet.',
+  refreshFailed: 'We couldn’t refresh your Echo Signature.',
+  asOfPrefix: 'Showing patterns as of',
+  retry: 'Retry',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -265,6 +278,16 @@ const TONE_DISPLAY: Record<ToneState, string> = {
 /** Echo Signature card tone label — prepends "- " per §12.8 + §12.11. */
 export function toneSignatureLabel(tone: ToneState): string {
   return `- ${TONE_DISPLAY[tone]}`;
+}
+
+export const BUILDING_HISTORY = 'Building history';
+
+/**
+ * rr-1.1 Echo Signature card trend label. A null trend is the first-observed
+ * display state, "Building history" (handoff V1.1 §7) — never a fourth trend.
+ */
+export function trendSignatureLabel(trend: ToneState | null): string {
+  return trend === null ? `- ${BUILDING_HISTORY}` : toneSignatureLabel(trend);
 }
 
 /** Echo Map overlay tone label — bare title-case per §12.9 + §12.11. */

@@ -1,89 +1,106 @@
 /**
- * Tests for EchoSignatureCard.
- * Asserts:
- *  - Renders LOOP_NAME (uppercase) + " - Tone" + reflection line.
- *  - Tap fires onPress with the LoopState.
- *  - Accessible label includes "Try a 2-min practice" + the loop name.
+ * EchoSignatureCard (rr-1.1): the one recognition card (handoff V1.1 §9).
+ *  - family + trend (or Building history) + the snapshot's reflection line
+ *  - no practice CTA: the card is not a button (§9 "July correction")
+ *  - trend sets the accent colour; Building history is neutral grey
+ *  - accessible text announces family, trend/Building history and intensity (§14)
  */
 
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import React from 'react';
 
-(jest.requireMock('react-native') as Record<string, unknown>).Pressable =
-  'Pressable';
 (jest.requireMock('react-native-svg') as Record<string, unknown>).SvgXml =
   'SvgXml';
 
 import EchoSignatureCard from '../components/EchoSignatureCard';
-import type { LoopState } from '../api/types';
+import { trendColor } from '../components/trendColors';
+import firstObservation from '../v11/__fixtures__/first_observation.json';
+import fourMixed from '../v11/__fixtures__/four_mixed.json';
+import { parseSnapshot } from '../v11/parseSnapshot';
+import type { LoopV11 } from '../v11/types';
 
-const overwhelmRising: LoopState = {
-  loop_id: 'overwhelm',
-  tone_state: 'rising',
-  intensity_score: 0.82,
-  intensity_label: 'High',
-  last_seen: '2026-05-03T00:00:00Z',
-  recently_changed: false,
-  narrative_stage: null,
-  icon: '🌊',
-  reflection_line: 'Everything feels like too much at once — start with one breath.',
-};
+const [griefSoftening, overwhelmRising, pressureSteady] =
+  parseSnapshot(fourMixed).loops;
+const firstObserved = parseSnapshot(firstObservation).loops[0];
 
-const selfSilencingSoftening: LoopState = {
-  ...overwhelmRising,
-  loop_id: 'self_silencing',
-  tone_state: 'softening',
-  intensity_score: 0.4,
-  intensity_label: 'Medium',
-  reflection_line: 'Your voice is finding its way back.',
-};
+function accent(loop: LoopV11): unknown {
+  const { getByTestId } = render(<EchoSignatureCard loop={loop} />);
+  // StyleSheet.flatten is an identity mock in jest.setup; merge by hand.
+  const style = [getByTestId('rr-signature-card').props.style].flat(Infinity);
+  return Object.assign({}, ...style).borderLeftColor;
+}
 
-describe('EchoSignatureCard', () => {
-  it('renders LOOP_NAME in uppercase', () => {
-    const { getByText } = render(
-      <EchoSignatureCard loop={overwhelmRising} onPress={() => {}} />,
-    );
+describe('EchoSignatureCard (rr-1.1)', () => {
+  it('renders the family in uppercase and the trend with a "- " prefix', () => {
+    const { getByText } = render(<EchoSignatureCard loop={overwhelmRising} />);
     expect(getByText('OVERWHELM')).toBeTruthy();
+    expect(getByText('- Rising')).toBeTruthy();
   });
 
-  it('renders "- Tone" with leading dash + space and capitalized state', () => {
-    const { getByText } = render(
-      <EchoSignatureCard loop={overwhelmRising} onPress={() => {}} />,
-    );
-    // The tone is rendered with a leading space within the heading line.
-    expect(getByText(' - Rising')).toBeTruthy();
+  it('renders the reflection line from the snapshot, not local copy', () => {
+    const custom: LoopV11 = {
+      ...pressureSteady,
+      reflection_line: 'A line only the backend knows.',
+    };
+    const { getByText } = render(<EchoSignatureCard loop={custom} />);
+    expect(getByText('A line only the backend knows.')).toBeTruthy();
   });
 
-  it('renders the reflection line italic body', () => {
-    const { getByText } = render(
-      <EchoSignatureCard loop={overwhelmRising} onPress={() => {}} />,
+  it('shows Building history (never a trend) when trend_state is null', () => {
+    const { getByText, queryByText } = render(
+      <EchoSignatureCard loop={firstObserved} />,
     );
-    expect(
-      getByText(
-        'Everything feels like too much at once — start with one breath.',
-      ),
-    ).toBeTruthy();
+    expect(getByText('- Building history')).toBeTruthy();
+    expect(queryByText(/Steady|Rising|Softening/)).toBeNull();
+    expect(getByText(firstObserved.reflection_line)).toBeTruthy();
   });
 
-  it('renders Self-silencing as SELF-SILENCING (no space after hyphen)', () => {
-    const { getByText } = render(
-      <EchoSignatureCard
-        loop={selfSilencingSoftening}
-        onPress={() => {}}
-      />,
-    );
+  it('renders SELF-SILENCING with the canonical hyphen', () => {
+    const loop: LoopV11 = { ...pressureSteady, loop_family: 'self_silencing' };
+    const { getByText } = render(<EchoSignatureCard loop={loop} />);
     expect(getByText('SELF-SILENCING')).toBeTruthy();
-    expect(getByText(' - Softening')).toBeTruthy();
   });
 
-  it('tap fires onPress with the provided loop', () => {
-    const onPress = jest.fn();
-    const { getByLabelText } = render(
-      <EchoSignatureCard loop={overwhelmRising} onPress={onPress} />,
+  it('is not a button and offers no practice', () => {
+    const { getByTestId, queryByText, queryByRole } = render(
+      <EchoSignatureCard loop={overwhelmRising} />,
     );
-    fireEvent.press(
-      getByLabelText('Try a 2-min practice for OVERWHELM, - Rising'),
+    expect(getByTestId('rr-signature-card').props.accessibilityRole).not.toBe(
+      'button',
     );
-    expect(onPress).toHaveBeenCalledWith(overwhelmRising);
+    expect(queryByRole('button')).toBeNull();
+    expect(queryByText(/practice/i)).toBeNull();
+    // The Mirror Moment action label belongs to Moment, not the card.
+    expect(queryByText(overwhelmRising.action_label)).toBeNull();
+  });
+
+  it('announces family, trend and intensity in its accessibility label', () => {
+    const { getByTestId } = render(
+      <EchoSignatureCard loop={overwhelmRising} />,
+    );
+    expect(getByTestId('rr-signature-card').props.accessibilityLabel).toBe(
+      'Overwhelm, Rising, high intensity. Everything feels like too much at once—start with one breath.',
+    );
+  });
+
+  it('announces Building history for a first-observed pattern', () => {
+    const { getByTestId } = render(<EchoSignatureCard loop={firstObserved} />);
+    expect(getByTestId('rr-signature-card').props.accessibilityLabel).toMatch(
+      /^Overwhelm, Building history, medium intensity\. /,
+    );
+  });
+
+  it('colours the accent by trend, and neutral grey for Building history', () => {
+    expect(accent(overwhelmRising)).toBe(trendColor('rising'));
+    expect(accent(pressureSteady)).toBe(trendColor('steady'));
+    expect(accent(griefSoftening)).toBe(trendColor('softening'));
+    expect(accent(firstObserved)).toBe(trendColor(null));
+    const all = new Set([
+      trendColor('rising'),
+      trendColor('steady'),
+      trendColor('softening'),
+      trendColor(null),
+    ]);
+    expect(all.size).toBe(4);
   });
 });
