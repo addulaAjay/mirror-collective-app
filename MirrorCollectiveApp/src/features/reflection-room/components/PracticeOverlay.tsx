@@ -17,8 +17,8 @@
  * Presentational: the screen owns the recommendation and the completion.
  * Done is a voluntary confirmation, never a timer gate (§12), so there is no
  * countdown. Close (×, Android back) leaves without completing. Helpful is
- * optional and sent with the completion. While saving, Done and Helpful are
- * disabled; after a failed save Helpful stays locked, because the retry
+ * optional and sent with the completion. While saving, Done, Helpful and
+ * Close are disabled (Close is dimmed, so the lock is visible); after a failed save Helpful stays locked, because the retry
  * resends the request the user first confirmed.
  *
  * Figma differences (handoff wins): the header makes no "two minute" claim
@@ -106,11 +106,15 @@ const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
       >
         <View style={styles.frame}>
           <Pressable
-            onPress={onClose}
+            onPress={() => {
+              if (!saving) onClose();
+            }}
+            disabled={saving}
             accessibilityRole="button"
             accessibilityLabel={MIRROR_MOMENT.closePractice}
+            accessibilityState={{ disabled: saving }}
             hitSlop={12}
-            style={styles.close}
+            style={[styles.close, saving && styles.closeDisabled]}
             testID="rr-practice-close"
           >
             <Text style={styles.closeGlyph} allowFontScaling={false}>
@@ -244,6 +248,8 @@ const HelpfulControl: React.FC<HelpfulControlProps> = ({
 const FRAME_WIDTH = moderateScale(329);
 const ICON_SIZE = moderateScale(120);
 const ICON_OPACITY = 0.1;
+/** Close is locked while a completion is saving (it cannot be abandoned). */
+const CLOSE_DISABLED_OPACITY = 0.4;
 
 const styles = StyleSheet.create({
   scrim: {
@@ -278,6 +284,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: -spacing.xs,
   },
+  closeDisabled: { opacity: CLOSE_DISABLED_OPACITY },
   closeGlyph: {
     color: palette.gold.DEFAULT,
     fontSize: fontSize.xl,

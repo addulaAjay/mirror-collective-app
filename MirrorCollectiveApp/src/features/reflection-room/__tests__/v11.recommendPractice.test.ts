@@ -91,6 +91,16 @@ describe('requestPractice', () => {
     ).resolves.toEqual({ kind: 'error' });
   });
 
+  it('maps a contract_violation (malformed practice) to a retryable error', async () => {
+    await expect(
+      requestPractice(
+        clientRejecting(new RRApiErrorV11('contract_violation', 'bad')),
+        REQ,
+        'k',
+      ),
+    ).resolves.toEqual({ kind: 'error' });
+  });
+
   it('rejects a recommendation for a different family as an error', async () => {
     const client = {
       recommendPractice: jest

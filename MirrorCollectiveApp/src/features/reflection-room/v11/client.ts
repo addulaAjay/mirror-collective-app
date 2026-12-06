@@ -27,6 +27,7 @@ import section6 from './__fixtures__/section6_rising_high.json';
 import sixFamilies from './__fixtures__/six_families.json';
 import stale from './__fixtures__/stale.json';
 import { mockPracticeFor } from './mockPractices';
+import { parseCompleteResponse, parseRecommendResponse } from './parsePractice';
 import { parseQuizResponse } from './parseQuizResponse';
 import { SnapshotContractError, parseSnapshot } from './parseSnapshot';
 import type {
@@ -75,20 +76,68 @@ export class RRApiErrorV11 extends Error {
 }
 
 interface ErrorEnvelope {
+  success?: unknown;
   error?: unknown;
+  errorCode?: unknown;
+  code?: unknown;
   message?: unknown;
   next_eligible_at?: unknown;
+  details?: unknown;
 }
 
-function fromEnvelope(body: ErrorEnvelope): RRApiErrorV11 {
-  const raw = String(body.error);
-  const code = (KNOWN_CODES as readonly string[]).includes(raw)
+type Obj = Record<string, unknown>;
+
+function asObj(v: unknown): Obj | null {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+    ? (v as Obj)
+    : null;
+}
+
+function firstString(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === 'string' && v.length > 0) return v;
+  }
+  return null;
+}
+
+function knownCode(raw: string | null): RRErrorCodeV11 | null {
+  return raw !== null && (KNOWN_CODES as readonly string[]).includes(raw)
     ? (raw as RRErrorCodeV11)
-    : 'unknown';
-  const message = typeof body.message === 'string' ? body.message : raw;
-  const next =
-    typeof body.next_eligible_at === 'string' ? body.next_eligible_at : null;
+    : null;
+}
+
+/**
+ * Reads the backend error envelope. Accepted forms (see the shared
+ * __fixtures__/error_*.json):
+ *  - `{ success: false, error: <message>, errorCode: <code>, next_eligible_at }`
+ *    (the backend's BaseAPIException envelope);
+ *  - `{ error: { code, message, next_eligible_at } }`;
+ *  - `{ error: <code>, message, next_eligible_at }`.
+ * `next_eligible_at` may also sit in `details`.
+ */
+function fromEnvelope(body: ErrorEnvelope): RRApiErrorV11 {
+  const nested = asObj(body.error);
+  const details = asObj(body.details);
+  const errorText = typeof body.error === 'string' ? body.error : null;
+  const code =
+    knownCode(firstString(body.errorCode, body.code, nested?.code)) ??
+    knownCode(errorText) ??
+    'unknown';
+  const message =
+    firstString(body.message, nested?.message, errorText) ??
+    `rr-1.1 error ${code}`;
+  const next = firstString(
+    body.next_eligible_at,
+    nested?.next_eligible_at,
+    details?.next_eligible_at,
+  );
   return new RRApiErrorV11(code, message, next);
+}
+
+function isErrorEnvelope(env: ErrorEnvelope): boolean {
+  if (typeof env.error === 'string' && env.error.length > 0) return true;
+  if (asObj(env.error) !== null) return true;
+  return env.success === false;
 }
 
 function toRRError(err: unknown, op: string): RRApiErrorV11 {
@@ -102,13 +151,20 @@ function toRRError(err: unknown, op: string): RRApiErrorV11 {
   return new RRApiErrorV11(network ? 'network_error' : 'unknown', message);
 }
 
+/** §14: reject the invalid payload and log a contract fault. */
+function contractFault(op: string): RRApiErrorV11 {
+  if (__DEV__) {
+    console.warn(`[rr-1.1] contract fault: unexpected ${op} response`);
+  }
+  return new RRApiErrorV11('contract_violation', `Unexpected ${op} response`);
+}
+
 /** BaseApiService returns 4xx bodies instead of throwing; detect the envelope. */
 function unwrap<T>(body: unknown, op: string): T {
   if (body == null)
     throw new RRApiErrorV11('unknown', `Empty response for ${op}`);
   const env = body as ErrorEnvelope;
-  if (typeof env.error === 'string' && env.error.length > 0)
-    throw fromEnvelope(env);
+  if (isErrorEnvelope(env)) throw fromEnvelope(env);
   return body as T;
 }
 
@@ -146,34 +202,38 @@ export class RealRRClientV11 extends BaseApiService implements RRClientV11 {
       }),
     );
     const res = parseQuizResponse(body);
-    if (res === null) {
-      throw new RRApiErrorV11(
-        'contract_violation',
-        `Unexpected ${op} response`,
-      );
-    }
+    if (res === null) throw contractFault(op);
     return res;
   }
 
-  recommendPractice(
+  async recommendPractice(
     req: RecommendPracticeRequestV11,
     idempotencyKey: string,
   ): Promise<RecommendPracticeResponseV11> {
-    return this.call('POST /echo/recommend-practice', () =>
+    const op = 'POST /echo/recommend-practice';
+    const body = await this.call<unknown>(op, () =>
       this.post(EP.RECOMMEND_PRACTICE, req, true, {
         'Idempotency-Key': idempotencyKey,
       }),
     );
+    const res = parseRecommendResponse(body);
+    if (res === null) throw contractFault(op);
+    return res;
   }
 
-  completePractice(
+  async completePractice(
     req: CompletePracticeRequestV11,
   ): Promise<CompletePracticeResponseV11> {
-    return this.call('POST /practice/complete', () =>
+    const op = 'POST /practice/complete';
+    const body = await this.call<unknown>(op, () =>
       this.post(EP.PRACTICE_COMPLETE, req, true, {
         'Idempotency-Key': req.completion_event_id,
       }),
     );
+    // No completion_id → not confirmed as recorded; never report success.
+    const res = parseCompleteResponse(body);
+    if (res === null) throw contractFault(op);
+    return res;
   }
 
   async setFeedback(
@@ -271,14 +331,21 @@ export class MockRRClientV11 implements RRClientV11 {
   ): Promise<RecommendPracticeResponseV11> {
     await this.wait();
     this.maybeFail();
-    return {
-      recommendation_id: `rec_mock_${req.loop_family}`,
-      snapshot_id: req.snapshot_id,
-      loop_family: req.loop_family,
-      trend_state: req.trend_state,
-      config_version: 'rr-1.1',
-      practice: mockPracticeFor(req.loop_family, req.trend_state),
-    };
+    // Same wire shape as the shared fixture, read by the same parser as the
+    // real client, so the mock cannot drift from the contract.
+    const res = parseRecommendResponse({
+      success: true,
+      data: {
+        recommendation_id: `rec_mock_${req.loop_family}`,
+        snapshot_id: req.snapshot_id,
+        loop_family: req.loop_family,
+        trend_state: req.trend_state,
+        config_version: 'rr-1.1',
+        practice: mockPracticeFor(req.loop_family, req.trend_state),
+      },
+    });
+    if (res === null) throw contractFault('mock recommend-practice');
+    return res;
   }
 
   async completePractice(
@@ -286,10 +353,15 @@ export class MockRRClientV11 implements RRClientV11 {
   ): Promise<CompletePracticeResponseV11> {
     await this.wait();
     this.maybeFail();
-    return {
-      completion_id: `cmp_${req.completion_event_id}`,
-      completed_at: new Date().toISOString(),
-    };
+    const res = parseCompleteResponse({
+      success: true,
+      data: {
+        completion_id: `cmp_${req.completion_event_id}`,
+        completed_at: new Date().toISOString(),
+      },
+    });
+    if (res === null) throw contractFault('mock practice/complete');
+    return res;
   }
 
   async setFeedback(

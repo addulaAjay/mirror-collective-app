@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "error": "This practice is cooling down.",
+  "errorCode": "cooldown_active",
+  "next_eligible_at": "2026-12-07T09:30:00Z",
+  "requestId": "req_example",
+  "timestamp": "2026-12-06T18:04:12Z"
+}

@@ -156,81 +156,87 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader showHomeButton />
+        {/* Header and content are hidden from VoiceOver and TalkBack together
+            while an overlay is open (accessibilityViewIsModal is iOS-only). */}
         <View
           style={styles.flex}
           accessibilityElementsHidden={overlayOpen}
           importantForAccessibility={
             overlayOpen ? 'no-hide-descendants' : 'auto'
           }
+          testID="rr-moment-background"
         >
-          {view.kind === 'cards' ? (
-            <OptionsState
-              loops={view.loops}
-              moment={moment}
-              notice={
-                view.notice && (
-                  <SignatureNoticeBanner
-                    notice={view.notice}
-                    onRetry={retry}
-                    refreshFailedMessage={MIRROR_MOMENT.refreshFailed}
-                  />
-                )
-              }
-              onBack={() => navigation.goBack()}
-              onInfo={() => setShowInfo(true)}
-            />
-          ) : (
-            <ScrollView
-              contentContainerStyle={styles.stateScroll}
-              showsVerticalScrollIndicator={false}
-            >
-              {view.kind === 'loading' && <MomentLoadingBlock />}
-              {view.kind === 'error' && (
-                <MomentStateBlock
-                  header={MIRROR_MOMENT.errorHeader}
-                  body={MIRROR_MOMENT.errorBody}
-                  cta={MIRROR_MOMENT.tryAgain}
-                  ctaLabel="Try again"
-                  onPress={retry}
-                />
-              )}
-              {view.kind === 'message' &&
-                view.message === 'analysis_pending' && (
-                  <MomentLoadingBlock
-                    body={ECHO_SIGNATURE.analysisPending}
-                    onRetry={retry}
-                    retryLabel={ECHO_SIGNATURE.retry}
-                  />
-                )}
-              {view.kind === 'message' && view.message === 'analysis_error' && (
-                <MomentStateBlock
-                  header={MIRROR_MOMENT.errorHeader}
-                  body={ECHO_SIGNATURE.analysisError}
-                  cta={MIRROR_MOMENT.tryAgain}
-                  ctaLabel="Try again"
-                  onPress={retry}
-                />
-              )}
-              {view.kind === 'message' && isEvidenceMessage(view.message) && (
-                <>
-                  {view.notice && (
+          <LogoHeader showHomeButton />
+          <View style={styles.flex}>
+            {view.kind === 'cards' ? (
+              <OptionsState
+                loops={view.loops}
+                moment={moment}
+                notice={
+                  view.notice && (
                     <SignatureNoticeBanner
                       notice={view.notice}
                       onRetry={retry}
                       refreshFailedMessage={MIRROR_MOMENT.refreshFailed}
                     />
-                  )}
+                  )
+                }
+                onBack={() => navigation.goBack()}
+                onInfo={() => setShowInfo(true)}
+              />
+            ) : (
+              <ScrollView
+                contentContainerStyle={styles.stateScroll}
+                showsVerticalScrollIndicator={false}
+              >
+                {view.kind === 'loading' && <MomentLoadingBlock />}
+                {view.kind === 'error' && (
                   <MomentStateBlock
-                    {...MESSAGE_COPY[view.message]}
-                    cta={ECHO_SIGNATURE.openMirrorChat}
-                    ctaLabel="Open Mirror Chat"
-                    onPress={openChat}
+                    header={MIRROR_MOMENT.errorHeader}
+                    body={MIRROR_MOMENT.errorBody}
+                    cta={MIRROR_MOMENT.tryAgain}
+                    ctaLabel="Try again"
+                    onPress={retry}
                   />
-                </>
-              )}
-            </ScrollView>
-          )}
+                )}
+                {view.kind === 'message' &&
+                  view.message === 'analysis_pending' && (
+                    <MomentLoadingBlock
+                      body={ECHO_SIGNATURE.analysisPending}
+                      onRetry={retry}
+                      retryLabel={ECHO_SIGNATURE.retry}
+                    />
+                  )}
+                {view.kind === 'message' &&
+                  view.message === 'analysis_error' && (
+                    <MomentStateBlock
+                      header={MIRROR_MOMENT.errorHeader}
+                      body={ECHO_SIGNATURE.analysisError}
+                      cta={MIRROR_MOMENT.tryAgain}
+                      ctaLabel="Try again"
+                      onPress={retry}
+                    />
+                  )}
+                {view.kind === 'message' && isEvidenceMessage(view.message) && (
+                  <>
+                    {view.notice && (
+                      <SignatureNoticeBanner
+                        notice={view.notice}
+                        onRetry={retry}
+                        refreshFailedMessage={MIRROR_MOMENT.refreshFailed}
+                      />
+                    )}
+                    <MomentStateBlock
+                      {...MESSAGE_COPY[view.message]}
+                      cta={ECHO_SIGNATURE.openMirrorChat}
+                      ctaLabel="Open Mirror Chat"
+                      onPress={openChat}
+                    />
+                  </>
+                )}
+              </ScrollView>
+            )}
+          </View>
         </View>
 
         {moment.phase.kind === 'practice' && (

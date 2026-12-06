@@ -182,6 +182,27 @@ describe('Mirror Moment — selection', () => {
   });
 });
 
+describe('Mirror Moment — accessibility', () => {
+  it('hides the header and content from screen readers while the practice is open', async () => {
+    const fake = useClient(sixFamilies);
+    const bg = () =>
+      screen.getByTestId('rr-moment-background', {
+        includeHiddenElements: true,
+      });
+    await renderScreen();
+    expect(bg().props.importantForAccessibility).toBe('auto');
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(fake.recommendPractice).toHaveBeenCalled();
+    expect(bg().props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(bg().props.accessibilityElementsHidden).toBe(true);
+    expect(
+      screen.getByTestId('logo-header', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('logo-header')).toBeNull();
+  });
+});
+
 describe('Mirror Moment — recommendation', () => {
   it('requests the selected family with its trend and the shown snapshot_id', async () => {
     const fake = useClient(sixFamilies);
@@ -312,6 +333,71 @@ describe('Mirror Moment — practice and completion', () => {
       'Ease Overwhelm',
       'Ease Pressure',
     ]);
+  });
+
+  it('a failed post-completion refresh never re-submits the saved completion (§13)', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    fake.getSnapshot.mockRejectedValue(new RRApiErrorV11('network_error', 'x'));
+    await tapDone();
+    await act(async () => {});
+
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(fake.completePractice).toHaveBeenCalledTimes(1);
+    expect(
+      mockNavigate.mock.calls.filter(
+        c => c[0] === 'ReflectionRoomPracticeComplete',
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    // The last good snapshot stays on screen.
+    expect(options()).toHaveLength(3);
+  });
+
+  it('after a failed save Helpful is locked: the retry resends the original answer', async () => {
+    const fake = useClient(sixFamilies);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('network_error', 'offline'),
+    );
+    await openPractice(fake);
+    await press({ id: 'rr-practice-helpful-yes' });
+    await tapDone();
+    expect(screen.getByText(/couldn’t save your practice/)).toBeTruthy();
+
+    await press({ id: 'rr-practice-helpful-no' });
+    expect(
+      screen.getByTestId('rr-practice-helpful-yes').props.accessibilityState
+        .selected,
+    ).toBe(true);
+    expect(
+      screen.getByTestId('rr-practice-helpful-no').props.accessibilityState
+        .selected,
+    ).toBe(false);
+
+    await tapDone();
+    expect(fake.completePractice).toHaveBeenCalledTimes(2);
+    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
+    expect(b.helpful).toBe(true);
+    expect(b).toEqual(a);
+  });
+
+  it('Close is disabled while the completion is saving', async () => {
+    const fake = useClient(sixFamilies);
+    let accept!: (v: unknown) => void;
+    fake.completePractice.mockReturnValueOnce(
+      new Promise(res => {
+        accept = res;
+      }),
+    );
+    await openPractice(fake);
+    await tapDone();
+    const close = screen.getByTestId('rr-practice-close');
+    expect(close.props.accessibilityState.disabled).toBe(true);
+    await press({ id: 'rr-practice-close' });
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    await act(async () => {
+      accept({ completion_id: 'cmp_1', completed_at: '2026-12-06T10:00:00Z' });
+    });
   });
 
   it('a duplicate Done tap submits one completion and navigates once', async () => {

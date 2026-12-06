@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": "No practice is available for this pattern right now.",
+  "errorCode": "no_eligible_practice",
+  "requestId": "req_example",
+  "timestamp": "2026-12-06T18:04:12Z"
+}

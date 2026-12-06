@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": "Your Reflection Room has updated. Refresh and try again.",
+  "errorCode": "stale_snapshot",
+  "requestId": "req_example",
+  "timestamp": "2026-12-06T18:04:12Z"
+}

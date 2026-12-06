@@ -34,6 +34,11 @@ export type RootStackParamList = {
   ReflectionRoomEchoMap: undefined;
   ReflectionRoomMirrorMoment: undefined;
   ReflectionRoomCore: undefined;
+  /**
+   * `completionId` is not read yet: it is reserved for a later Helpful update
+   * on the Practice Complete screen (PATCH
+   * /practice/completions/{completion_id}/feedback, `RRClientV11.setFeedback`).
+   */
   ReflectionRoomPracticeComplete: { completionId: string } | undefined;
   MirrorCodeLibrary: undefined;
   TheMirrorPledge: undefined;

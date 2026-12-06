@@ -65,6 +65,21 @@ describe('PracticeOverlay (rr-1.1)', () => {
     expect(props.onHelpful).toHaveBeenNthCalledWith(2, false);
   });
 
+  it('while saving, Close is disabled and says so', () => {
+    const props = renderOverlay({ saving: true });
+    const close = screen.getByTestId('rr-practice-close');
+    expect(close.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(close);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('Close is enabled when not saving, even after a failed save', () => {
+    renderOverlay({ failed: true });
+    expect(
+      screen.getByTestId('rr-practice-close').props.accessibilityState.disabled,
+    ).toBe(false);
+  });
+
   it('while saving, Done and Helpful are disabled', () => {
     const props = renderOverlay({ saving: true });
     expect(screen.getByText('Saving…')).toBeTruthy();
