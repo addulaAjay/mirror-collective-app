@@ -22,10 +22,7 @@ jest.mock('@services/authEvents', () => ({
   authEvents: { emitSessionExpired: jest.fn() },
 }));
 
-import {
-  RealReflectionRoomClient,
-  __test__,
-} from '../api/realClient';
+import { RealReflectionRoomClient, __test__ } from '../api/realClient';
 import { ReflectionRoomApiError } from '../api/types';
 
 type FetchMock = jest.Mock<Promise<Response>, [RequestInfo, RequestInit?]>;
@@ -85,7 +82,11 @@ describe('RealReflectionRoomClient', () => {
       expect(init?.method).toBe('POST');
       const headers = (init?.headers ?? {}) as Record<string, string>;
       expect(headers.Authorization).toBe('Bearer fake.jwt.token');
-      expect(headers['X-User-Timezone']).toMatch(/^[A-Za-z_]+\/[A-Za-z_]+/);
+      // Whatever IANA zone the runtime reports — "UTC" on CI runners, a
+      // Region/City zone on dev machines.
+      expect(headers['X-User-Timezone']).toBe(
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      );
       expect(headers['Content-Type']).toBe('application/json');
       // Body round-trips snake_case.
       const body = JSON.parse(init?.body as string);
@@ -99,12 +100,20 @@ describe('RealReflectionRoomClient', () => {
     it('translates a 400 INVALID_QUIZ_ANSWER into ReflectionRoomApiError', async () => {
       mockFetch({
         status: 400,
-        body: { error: 'INVALID_QUIZ_ANSWER', message: 'INVALID_QUIZ_ANSWER: bad q1' },
+        body: {
+          error: 'INVALID_QUIZ_ANSWER',
+          message: 'INVALID_QUIZ_ANSWER: bad q1',
+        },
       });
 
       await expect(
         client.postQuiz({
-          answers: { q1: 'curious' as any, q2: 'clarity', q3: 'spiral', q4: 'insight' },
+          answers: {
+            q1: 'curious' as any,
+            q2: 'clarity',
+            q3: 'spiral',
+            q4: 'insight',
+          },
           session_id: null,
           user_override_tag: null,
         }),
@@ -165,8 +174,19 @@ describe('RealReflectionRoomClient', () => {
       const fetchMock = mockFetch({
         status: 200,
         body: {
-          pattern: { loop_id: 'pressure', strength: 0.7, trend: 'rising', last_seen: 't' },
-          practice: { id: 'p', title: 't', type: 'breath', duration_sec: 60, steps: ['x'] },
+          pattern: {
+            loop_id: 'pressure',
+            strength: 0.7,
+            trend: 'rising',
+            last_seen: 't',
+          },
+          practice: {
+            id: 'p',
+            title: 't',
+            type: 'breath',
+            duration_sec: 60,
+            steps: ['x'],
+          },
           rule_id: 'pressure_loop_v1',
         },
       });
@@ -189,7 +209,10 @@ describe('RealReflectionRoomClient', () => {
     it('translates 409 FALLBACK_ON_COOLDOWN to the right code', async () => {
       mockFetch({
         status: 409,
-        body: { error: 'FALLBACK_ON_COOLDOWN', message: 'FALLBACK_ON_COOLDOWN — try later' },
+        body: {
+          error: 'FALLBACK_ON_COOLDOWN',
+          message: 'FALLBACK_ON_COOLDOWN — try later',
+        },
       });
 
       try {
@@ -200,7 +223,9 @@ describe('RealReflectionRoomClient', () => {
         });
         fail('expected throw');
       } catch (err) {
-        expect((err as ReflectionRoomApiError).code).toBe('FALLBACK_ON_COOLDOWN');
+        expect((err as ReflectionRoomApiError).code).toBe(
+          'FALLBACK_ON_COOLDOWN',
+        );
       }
     });
 
@@ -283,7 +308,9 @@ describe('RealReflectionRoomClient', () => {
 
     it('falls back to NETWORK_ERROR when status is 0/undefined', () => {
       expect(mapApiErrorToCode('connection refused', 0)).toBe('NETWORK_ERROR');
-      expect(mapApiErrorToCode('socket hang up', undefined)).toBe('NETWORK_ERROR');
+      expect(mapApiErrorToCode('socket hang up', undefined)).toBe(
+        'NETWORK_ERROR',
+      );
     });
 
     it('falls back to SESSION_NOT_FOUND on a bare 404', () => {
