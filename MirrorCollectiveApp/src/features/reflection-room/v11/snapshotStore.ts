@@ -1,0 +1,107 @@
+/**
+ * The one snapshot store shared by Echo Signature, Echo Map and Mirror Moment
+ * (handoff §9, §13, §14).
+ *
+ *  - Every refresh gets a sequence number; a response is applied only if no
+ *    later request has already been applied, and never if its generated_at is
+ *    older than the snapshot we hold. Late responses are ignored.
+ *  - A failed or invalid response keeps the last good snapshot and the time it
+ *    was received, so the screens can show "as of …" instead of going blank.
+ *  - Payloads go through parseSnapshot; invalid data becomes an error.
+ */
+
+import { parseSnapshot } from './parseSnapshot';
+import type { SnapshotV11 } from './types';
+
+export interface SnapshotStoreState {
+  snapshot: SnapshotV11 | null;
+  /** Device time (ms) the held snapshot was received. */
+  receivedAt: number | null;
+  loading: boolean;
+  /** Error from the latest finished refresh, if it failed. */
+  error: Error | null;
+}
+
+type Listener = (state: SnapshotStoreState) => void;
+
+const INITIAL: SnapshotStoreState = {
+  snapshot: null,
+  receivedAt: null,
+  loading: false,
+  error: null,
+};
+
+function isOlder(candidate: SnapshotV11, held: SnapshotV11 | null): boolean {
+  if (held === null) return false;
+  return Date.parse(candidate.generated_at) < Date.parse(held.generated_at);
+}
+
+export class SnapshotStore {
+  private state: SnapshotStoreState = INITIAL;
+  private listeners = new Set<Listener>();
+  private requested = 0;
+  private applied = 0;
+
+  constructor(
+    private readonly fetchSnapshot: () => Promise<unknown>,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  getState(): SnapshotStoreState {
+    return this.state;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Fetch a fresh snapshot. Resolves when this request has been handled. */
+  async refresh(): Promise<void> {
+    const seq = ++this.requested;
+    this.set({ ...this.state, loading: true });
+    try {
+      const snapshot = parseSnapshot(await this.fetchSnapshot());
+      if (seq < this.applied || isOlder(snapshot, this.state.snapshot)) {
+        this.finish(seq);
+        return;
+      }
+      this.applied = seq;
+      this.set({
+        snapshot,
+        receivedAt: this.now(),
+        loading: seq !== this.requested,
+        error: null,
+      });
+    } catch (err) {
+      if (seq < this.applied) {
+        this.finish(seq);
+        return;
+      }
+      this.set({
+        ...this.state,
+        loading: seq !== this.requested,
+        error: err instanceof Error ? err : new Error(String(err)),
+      });
+    }
+  }
+
+  /** Drop everything (sign-out, account switch). */
+  clear(): void {
+    this.applied = this.requested;
+    this.set(INITIAL);
+  }
+
+  private finish(seq: number): void {
+    if (seq === this.requested && this.state.loading) {
+      this.set({ ...this.state, loading: false });
+    }
+  }
+
+  private set(next: SnapshotStoreState): void {
+    this.state = next;
+    this.listeners.forEach(l => l(next));
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "snapshot_id": "snap_six_families",
+  "config_version": "rr-1.1",
+  "generated_at": "2026-09-28T12:00:02Z",
+  "observed_through": "2026-09-28T12:00:00Z",
+  "status": "ready",
+  "analysis_status": "complete",
+  "motif_session": {
+    "id": "motif_demo_01",
+    "motif_id": "pyramid",
+    "expires_at": "2026-09-29T11:55:00Z"
+  },
+  "loops": [
+    {
+      "loop_family": "grief",
+      "trend_state": "softening",
+      "trend_status": "available",
+      "intensity_score": 0.75,
+      "intensity_label": "high",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "candle",
+      "reflection_line": "Something heavy is finally beginning to ease.",
+      "action_label": "Soften Grief",
+      "pattern_tags": [],
+      "scoring_context": null
+    },
+    {
+      "loop_family": "overwhelm",
+      "trend_state": "rising",
+      "trend_status": "available",
+      "intensity_score": 0.75,
+      "intensity_label": "high",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "water_droplet",
+      "reflection_line": "Everything feels like too much at once—start with one breath.",
+      "action_label": "Ease Overwhelm",
+      "pattern_tags": [],
+      "scoring_context": null
+    },
+    {
+      "loop_family": "pressure",
+      "trend_state": "rising",
+      "trend_status": "available",
+      "intensity_score": 0.7,
+      "intensity_label": "high",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "fire",
+      "reflection_line": "You’re pushing toward perfection again—breathe before the next move.",
+      "action_label": "Ease Pressure",
+      "pattern_tags": [],
+      "scoring_context": null
+    },
+    {
+      "loop_family": "self_silencing",
+      "trend_state": "steady",
+      "trend_status": "available",
+      "intensity_score": 0.47,
+      "intensity_label": "medium",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "feather",
+      "reflection_line": "You’ve stayed quiet to keep the peace.",
+      "action_label": "Reclaim Voice",
+      "pattern_tags": [],
+      "scoring_context": null
+    },
+    {
+      "loop_family": "transition",
+      "trend_state": "softening",
+      "trend_status": "available",
+      "intensity_score": 0.47,
+      "intensity_label": "medium",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "spiral",
+      "reflection_line": "You’ve already started to cross—trust the motion.",
+      "action_label": "Soften Change",
+      "pattern_tags": [],
+      "scoring_context": null
+    },
+    {
+      "loop_family": "agency",
+      "trend_state": null,
+      "trend_status": "insufficient_history",
+      "intensity_score": 0.43,
+      "intensity_label": "medium",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "zigzag_line",
+      "reflection_line": "This pattern is showing up in what you shared. More reflections will help show how it changes.",
+      "action_label": "Choose a Small Step",
+      "pattern_tags": [],
+      "scoring_context": null
+    }
+  ]
+}

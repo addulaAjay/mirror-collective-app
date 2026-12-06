@@ -1,0 +1,31 @@
+{
+  "snapshot_id": "snap_agency_low",
+  "config_version": "rr-1.1",
+  "generated_at": "2026-09-28T12:00:02Z",
+  "observed_through": "2026-09-28T12:00:00Z",
+  "status": "ready",
+  "analysis_status": "complete",
+  "motif_session": {
+    "id": "motif_demo_01",
+    "motif_id": "pyramid",
+    "expires_at": "2026-09-29T11:55:00Z"
+  },
+  "loops": [
+    {
+      "loop_family": "agency",
+      "trend_state": null,
+      "trend_status": "insufficient_history",
+      "intensity_score": 0.0,
+      "intensity_label": "low",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "zigzag_line",
+      "reflection_line": "This pattern is showing up in what you shared. More reflections will help show how it changes.",
+      "action_label": "Choose a Small Step",
+      "pattern_tags": [
+        "agency_low"
+      ],
+      "scoring_context": null
+    }
+  ]
+}
