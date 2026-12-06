@@ -1,0 +1,7 @@
+{
+  "name": "eslint-plugin-mc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mirror Collective local ESLint rules (Figma → RN render pitfalls)",
+  "main": "index.js"
+}

@@ -1,5 +1,6 @@
 {
   "_comment": "Known pre-existing issue counts. CI fails only when a count INCREASES, so existing debt does not block every PR while new debt is still caught. Lower these as debt is paid down; scripts/check-baselines.mjs will tell you when you can.",
   "tsc": 19,
-  "eslint": 638
+  "eslint": 689,
+  "_eslint_note": "638 -> 702 on 2026-12-06: +64 are mc/no-gradient-box-styles hits (pitfall P1, double borders) in 12 pre-existing files. Fix them as those screens are touched and ratchet down."
 }

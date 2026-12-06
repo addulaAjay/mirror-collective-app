@@ -2,6 +2,13 @@
 
 exports[`Button structural snapshots auth · - · 24px-icon 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": false,
+    }
+  }
   activeOpacity={0.8}
   onPress={[Function]}
   style={
@@ -163,6 +170,13 @@ exports[`Button structural snapshots auth · - · 24px-icon 1`] = `
 
 exports[`Button structural snapshots auth · - · default 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": false,
+    }
+  }
   activeOpacity={0.8}
   onPress={[Function]}
   style={
@@ -324,6 +338,13 @@ exports[`Button structural snapshots auth · - · default 1`] = `
 
 exports[`Button structural snapshots auth · - · disabled 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": true,
+    }
+  }
   activeOpacity={0.8}
   disabled={true}
   onPress={[Function]}
@@ -488,6 +509,13 @@ exports[`Button structural snapshots auth · - · disabled 1`] = `
 
 exports[`Button structural snapshots link · L · default 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": false,
+    }
+  }
   activeOpacity={0.7}
   onPress={[Function]}
   style={
@@ -539,6 +567,13 @@ exports[`Button structural snapshots link · L · default 1`] = `
 
 exports[`Button structural snapshots link · L · disabled 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": true,
+    }
+  }
   activeOpacity={0.7}
   disabled={true}
   onPress={[Function]}
@@ -593,6 +628,13 @@ exports[`Button structural snapshots link · L · disabled 1`] = `
 
 exports[`Button structural snapshots link · S · default 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": false,
+    }
+  }
   activeOpacity={0.7}
   onPress={[Function]}
   style={
@@ -644,6 +686,13 @@ exports[`Button structural snapshots link · S · default 1`] = `
 
 exports[`Button structural snapshots link · S · disabled 1`] = `
 <TouchableOpacity
+  accessibilityLabel="TEXT"
+  accessibilityRole="button"
+  accessibilityState={
+    {
+      "disabled": true,
+    }
+  }
   activeOpacity={0.7}
   disabled={true}
   onPress={[Function]}
@@ -726,6 +775,13 @@ exports[`Button structural snapshots primary · L · active 1`] = `
     }
   />
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -792,6 +848,13 @@ exports[`Button structural snapshots primary · L · default 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -860,6 +923,13 @@ exports[`Button structural snapshots primary · L · disabled 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": true,
+      }
+    }
     activeOpacity={0.85}
     disabled={true}
     onPress={[Function]}
@@ -944,6 +1014,13 @@ exports[`Button structural snapshots primary · S · active 1`] = `
     }
   />
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1010,6 +1087,13 @@ exports[`Button structural snapshots primary · S · default 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1078,6 +1162,13 @@ exports[`Button structural snapshots primary · S · disabled 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": true,
+      }
+    }
     activeOpacity={0.85}
     disabled={true}
     onPress={[Function]}
@@ -1162,6 +1253,13 @@ exports[`Button structural snapshots secondary · L · active 1`] = `
     }
   />
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1246,6 +1344,13 @@ exports[`Button structural snapshots secondary · L · default 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1332,6 +1437,13 @@ exports[`Button structural snapshots secondary · L · disabled 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": true,
+      }
+    }
     activeOpacity={0.85}
     disabled={true}
     onPress={[Function]}
@@ -1434,6 +1546,13 @@ exports[`Button structural snapshots secondary · S · active 1`] = `
     }
   />
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1518,6 +1637,13 @@ exports[`Button structural snapshots secondary · S · default 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": false,
+      }
+    }
     activeOpacity={0.85}
     onPress={[Function]}
     style={
@@ -1604,6 +1730,13 @@ exports[`Button structural snapshots secondary · S · disabled 1`] = `
   }
 >
   <TouchableOpacity
+    accessibilityLabel="TEXT"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "disabled": true,
+      }
+    }
     activeOpacity={0.85}
     disabled={true}
     onPress={[Function]}

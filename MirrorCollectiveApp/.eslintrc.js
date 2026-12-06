@@ -1,7 +1,7 @@
 module.exports = {
   root: true,
   extends: '@react-native',
-  plugins: ['import'],
+  plugins: ['import', 'mc'],
   settings: {
     'import/resolver': {
       typescript: {
@@ -19,13 +19,18 @@ module.exports = {
     },
   ],
   rules: {
+    // Figma → RN render pitfalls (see .claude/skills/figma-to-rn/references/pitfalls.md).
+    // P1: border/padding on LinearGradient double-renders under the New Architecture.
+    'mc/no-gradient-box-styles': 'error',
+
     // Block raw hex color literals outside the theme directory.
     // All colors must reference palette.* or theme.colors.* from '@theme'.
     'no-restricted-syntax': [
       'error',
       {
-        selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
-        message: "Avoid hardcoded hex colors. Use palette.* or theme.colors.* from '@theme' instead.",
+        selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+        message:
+          "Avoid hardcoded hex colors. Use palette.* or theme.colors.* from '@theme' instead.",
       },
     ],
     'no-restricted-imports': [
@@ -34,7 +39,8 @@ module.exports = {
         patterns: [
           {
             group: ['../../*'],
-            message: 'Usage of deep relative imports is forbidden. Please use path aliases (e.g., @components, @utils).',
+            message:
+              'Usage of deep relative imports is forbidden. Please use path aliases (e.g., @components, @utils).',
           },
         ],
       },
@@ -42,7 +48,14 @@ module.exports = {
     'import/order': [
       'error',
       {
-        groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
+        groups: [
+          'builtin',
+          'external',
+          'internal',
+          'parent',
+          'sibling',
+          'index',
+        ],
         'newlines-between': 'always',
         alphabetize: { order: 'asc', caseInsensitive: true },
         pathGroups: [

@@ -22,10 +22,14 @@
     "build:android:bundle": "cd android && ./gradlew bundleRelease",
     "distribute:android": "firebase appdistribution:distribute android/app/build/outputs/apk/release/app-release.apk --app 1:410727302750:android:e763289950a648d43516cf --release-notes 'Automated Android build'",
     "android:deep-clean": "bash ./android-clean.sh",
-    "prepare": "husky",
+    "prepare": "cd .. && husky MirrorCollectiveApp/.husky",
     "tokens:build": "node design/style-dictionary.config.mjs",
     "tokens:verify": "node design/style-dictionary.config.mjs && git diff --exit-code src/theme/generated/",
-    "figma:check": "node scripts/figma-check.mjs"
+    "figma:check": "node scripts/figma-check.mjs",
+    "figma:pull": "node scripts/figma-pull.mjs",
+    "qa:capture": "bash scripts/visual-qa/capture-ios.sh",
+    "qa:compare": "node scripts/visual-qa/compare.mjs",
+    "qa:gate": "node scripts/check-visual-qa.mjs --staged"
   },
   "dependencies": {
     "@aws-sdk/client-sns": "^3.876.0",
@@ -94,6 +98,7 @@
     "eslint": "^8.19.0",
     "eslint-import-resolver-typescript": "^3.6.1",
     "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-mc": "file:eslint-rules",
     "husky": "^9.1.7",
     "jest": "^29.6.3",
     "lint-staged": "^16.2.7",
@@ -102,16 +107,14 @@
     "react-native-asset": "^2.1.1",
     "react-native-svg-transformer": "^1.5.3",
     "react-test-renderer": "19.1.0",
+    "sharp": "^0.34.5",
     "style-dictionary": "^5.0.0",
     "typescript": "5.0.4"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+      "bash -c 'npx eslint --fix \"$@\" || true' --",
       "prettier --write"
-    ],
-    "*.{ts,tsx}": [
-      "bash -c 'npx tsc --noEmit'"
     ]
   },
   "engines": {

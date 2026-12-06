@@ -1,5 +1,6 @@
+// @visual-qa reflection-room-quiz
 /**
- * Reflection Room — Quiz (4 questions, Figma nodes 7128:3856 (Q1),
+ * Reflection Room — Quiz (4 questions, Dev-Master-File nodes 7128:3856 (Q1),
  * 7128:4201 (Q2), 7128:4545 (Q3), 7128:4971 (Q4)).
  *
  * Source: 03_UI_DEVELOPER_HANDOFF.md §12.4 (canonical prompts + footer
@@ -15,15 +16,15 @@
  *  - Final NEXT/FINISH navigates to ReflectionRoomLoading with the full
  *    QuizAnswers payload as a route param. Loading owns the API call.
  *
- * Presentation matches Figma:
- *  - Word chips: 305-wide glass buttons (transparent-white gradient,
- *    0.25px border/bold, radius 12), Inter Light body text (S) with a
- *    gold glow. Selected chips take the gold "Text Button Selected"
- *    treatment (gold rim + stronger glow).
- *  - Prompt: Cormorant Heading XL / lineHeight 2XL, gold, glow shadow.
- *  - Footer: Cormorant Italic L / lineHeight XL, inverse-paragraph-2.
- *  - Nav row: bordered back box (flipped arrow) · centered NEXT glass
- *    button (asymmetric top-right radius) · symmetric spacer for centering.
+ * Presentation (verified on device — docs/visual-qa/reflection-room-quiz.md):
+ *  - Word chips reuse OptionsButton (library chip 248:2655) at the Figma
+ *    305×55 size; selected look is the same as the archetype quiz.
+ *  - NEXT/FINISH reuses the library Button (primary, L), disabled until a
+ *    choice is made — same as the archetype quiz.
+ *  - Progress = currentIndex / (total − 1): Q1 0%, Q2 ⅓, Q3 ⅔, Q4 100%
+ *    (read from the Component 7 variant on each Dev-Master frame).
+ *  - Q3 motif grid: 100pt circles, 40 column gap, 24 row gap.
+ *  - Header shows the home icon (Dev-Master header 7128:1707).
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -38,18 +39,25 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 
 import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
+import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
+import OptionButton from '@components/OptionsButton';
 import ProgressBar from '@components/ProgressBar';
+import type { QuizAnswers } from '@features/reflection-room/api/types';
+import {
+  QUIZ_QUESTIONS,
+  isCompleteAnswers,
+  type AnyQuestion,
+  type PartialQuizAnswers,
+} from '@features/reflection-room/data/quizQuestions';
 import {
   borderWidth,
   fontFamily,
   fontSize,
-  glassGradient,
   lineHeight,
   palette,
   radius,
@@ -60,18 +68,7 @@ import {
 } from '@theme';
 import type { RootStackParamList } from '@types';
 
-import {
-  QUIZ_QUESTIONS,
-  isCompleteAnswers,
-  type AnyQuestion,
-  type PartialQuizAnswers,
-} from '@features/reflection-room/data/quizQuestions';
-import type { QuizAnswers } from '@features/reflection-room/api/types';
-
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-// Figma "Transparent White Gradient" — top → bottom, near-transparent white.
-const CHIP_GRADIENT = [glassGradient.echoSecondary.start, glassGradient.echoSecondary.end];
 
 interface QuestionViewProps {
   question: AnyQuestion;
@@ -87,35 +84,16 @@ const WordOptions: React.FC<QuestionViewProps> = ({
   if (question.type !== 'word') return null;
   return (
     <View style={styles.wordList} accessibilityRole="radiogroup">
-      {question.options.map(option => {
-        const isSelected = selectedValue === option.value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onSelect(option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={option.label}
-            style={({ pressed }) => [pressed && styles.pressed]}
-          >
-            <LinearGradient
-              colors={CHIP_GRADIENT}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
-              style={[styles.wordChip, isSelected && styles.wordChipSelected]}
-            >
-              <Text
-                style={[
-                  styles.wordChipText,
-                  isSelected && styles.wordChipTextSelected,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </LinearGradient>
-          </Pressable>
-        );
-      })}
+      {question.options.map(option => (
+        <OptionButton
+          key={option.value}
+          label={option.label}
+          selected={selectedValue === option.value}
+          onPress={() => onSelect(option.value)}
+          style={styles.wordChip}
+          buttonStyle={styles.wordChipButton}
+        />
+      ))}
     </View>
   );
 };
@@ -141,7 +119,10 @@ const IconOptions: React.FC<QuestionViewProps> = ({
             accessibilityRole="radio"
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={option.label}
-            style={({ pressed }) => [styles.iconCell, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.iconCell,
+              pressed && styles.pressed,
+            ]}
           >
             <View
               style={[
@@ -193,12 +174,14 @@ const ReflectionRoomQuizScreen: React.FC = () => {
     setCurrentIndex(idx => idx + 1);
   };
 
-  const progress = (currentIndex + 1) / QUIZ_QUESTIONS.length;
+  // Figma: Q1 starts empty, the last question is full.
+  const progress =
+    QUIZ_QUESTIONS.length > 1 ? currentIndex / (QUIZ_QUESTIONS.length - 1) : 1;
 
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader />
+        <LogoHeader showHomeButton />
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
@@ -249,26 +232,15 @@ const ReflectionRoomQuizScreen: React.FC = () => {
               />
             </Pressable>
 
-            <Pressable
+            <Button
+              variant="primary"
+              size="L"
+              active={!!selectedValue}
+              title={isLast ? 'FINISH' : 'NEXT'}
+              accessibilityLabel={isLast ? 'Finish quiz' : 'Next question'}
               onPress={goNext}
               disabled={!selectedValue}
-              accessibilityRole="button"
-              accessibilityLabel={isLast ? 'Finish quiz' : 'Next question'}
-              accessibilityState={{ disabled: !selectedValue }}
-              style={({ pressed }) => [pressed && styles.pressed]}
-            >
-              <LinearGradient
-                colors={CHIP_GRADIENT}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={[
-                  styles.nextButton,
-                  !selectedValue && styles.nextButtonDisabled,
-                ]}
-              >
-                <Text style={styles.nextText}>{isLast ? 'FINISH' : 'NEXT'}</Text>
-              </LinearGradient>
-            </Pressable>
+            />
 
             {/* Symmetric spacer mirroring the back box so NEXT stays centered
                 (Figma node 7128:4178 — an equal-weight, contentless box). */}
@@ -283,6 +255,8 @@ const ReflectionRoomQuizScreen: React.FC = () => {
 export default ReflectionRoomQuizScreen;
 
 const CHIP_WIDTH = scale(305);
+const CHIP_HEIGHT = verticalScale(55);
+const MOTIF_CIRCLE = scale(100);
 const BACK_BOX = scale(44);
 
 const styles = StyleSheet.create({
@@ -319,47 +293,24 @@ const styles = StyleSheet.create({
   wordChip: {
     width: CHIP_WIDTH,
     maxWidth: '100%',
-    height: verticalScale(55),
-    borderRadius: radius.s,
-    borderWidth: borderWidth.hairline,
-    borderColor: palette.navy.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
   },
-  wordChipSelected: {
-    borderColor: palette.gold.DEFAULT,
-    borderWidth: borderWidth.thin,
-  },
-  wordChipText: {
-    fontFamily: fontFamily.bodyLight,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
-    textAlign: 'center',
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  wordChipTextSelected: {
-    color: palette.gold.DEFAULT,
-    textShadowColor: textShadow.glowStrong.color,
-    textShadowRadius: textShadow.glowStrong.radius,
+  wordChipButton: {
+    minHeight: CHIP_HEIGHT,
   },
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    rowGap: spacing.l,
-    columnGap: spacing.xxl,
+    rowGap: spacing.xl, // Figma 24
+    columnGap: scale(40), // Figma 40 (no spacing token at 40)
   },
   iconCell: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconCircle: {
-    width: scale(110),
-    height: scale(110),
+    width: MOTIF_CIRCLE,
+    height: MOTIF_CIRCLE,
     borderRadius: radius.full,
     borderWidth: borderWidth.hairline,
     borderColor: palette.navy.muted,
@@ -372,8 +323,11 @@ const styles = StyleSheet.create({
   },
   footer: {
     fontFamily: fontFamily.headingItalic,
+    // iOS draws the PostScript italic upright without an explicit style.
+    fontStyle: 'italic',
     fontSize: fontSize.l,
-    lineHeight: lineHeight.l,
+    lineHeight: lineHeight.m, // Figma 24
+    maxWidth: scale(289),
     color: palette.navy.light,
     textAlign: 'center',
     paddingHorizontal: spacing.l,
@@ -400,32 +354,6 @@ const styles = StyleSheet.create({
     width: scale(20),
     height: scale(20),
     tintColor: palette.navy.light,
-  },
-  nextButton: {
-    minWidth: scale(104),
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderTopLeftRadius: radius.s,
-    borderBottomLeftRadius: radius.s,
-    borderBottomRightRadius: radius.s,
-    borderTopRightRadius: radius.m,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextButtonDisabled: {
-    opacity: 0.5,
-  },
-  nextText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.l,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    textShadowColor: textShadow.warmGlow.color,
-    textShadowOffset: textShadow.warmGlow.offset,
-    textShadowRadius: textShadow.warmGlow.radius,
   },
   navSpacer: {
     width: BACK_BOX,
