@@ -14,7 +14,8 @@
       "src/theme/*": "@theme/*"
     },
     "documentUrlSubstitutions": {
-      "DESIGN_MASTER": "https://www.figma.com/design/CKupz8fZOJEx3IQyUsm4ia/Design-Master-File"
+      "DESIGN_MASTER": "https://www.figma.com/design/CKupz8fZOJEx3IQyUsm4ia/Design-Master-File",
+      "DEV_MASTER": "https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File"
     }
   }
 }

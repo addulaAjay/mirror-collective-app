@@ -91,7 +91,11 @@ npm run figma:check -- "https://www.figma.com/design/CKupz8fZOJEx3IQyUsm4ia/Desi
 
 ## The "before any visual change" checklist
 
-When working on a screen or component sourced from Figma, run through this in order. Claude Code: follow it as a hard sequence.
+> **Superseded (2026-12-06) by the `figma-to-rn` skill** — [`.claude/skills/figma-to-rn/SKILL.md`](../.claude/skills/figma-to-rn/SKILL.md).
+> This checklist let the Reflection Room quiz ship with double borders, a clipped NEXT and wrong progress because
+> step 7 (device capture) was optional and only one frame was pulled. The skill makes device verification and
+> every-state pulls mandatory, and `scripts/check-visual-qa.mjs` gates commits/PRs on it.
+> Screens source of truth is now **Dev-Master-File** (`xn6MdQV0gGGeedaFtHWWCo`). Kept below for history.
 
 1. **Pull the node spec** — `npm run figma:check -- <node-url> --name=<slug>` (or use the Dev Mode MCP `get_design_context` tool). Read `docs/visual-qa/<slug>.md`.
 2. **Rename + relocate assets** — MCP writes assets with hash-named filenames (`c8d28672776d9b14ace323f6fefe0e65784a7b6c.png`). Move them into `src/assets/<slug>/` with meaningful names (`user-avatar.png`, `oval-mirror-fill.png`). **No hash-named filenames in source code, ever.** If MCP refused to write to your target directory, use an allowlisted directory for the initial export and move them yourself.

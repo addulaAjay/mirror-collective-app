@@ -4,7 +4,13 @@
 
 ## Figma → React Native workflow (REQUIRED)
 
-For any work driven by a Figma design, **follow the 7-step checklist** in [`docs/FIGMA_WORKFLOW.md`](./docs/FIGMA_WORKFLOW.md). The non-negotiables:
+For any work driven by a Figma design — or any report of a visual mismatch — **use the `figma-to-rn` skill** ([`.claude/skills/figma-to-rn/SKILL.md`](./.claude/skills/figma-to-rn/SKILL.md)). Background on the tooling is in [`docs/FIGMA_WORKFLOW.md`](./docs/FIGMA_WORKFLOW.md). The non-negotiables:
+
+- **Source of truth for screens: Dev-Master-File** (`xn6MdQV0gGGeedaFtHWWCo`). Links to other files → ask for the Dev-Master link.
+- **Pull every state** (each step, selected, disabled…), not one frame.
+- **Reuse existing components** before building; add Code Connect if missing.
+- **Not done until verified on the simulator:** `npm run qa:capture` + `npm run qa:compare`, every spec row checked. Never mark a change done from code reading alone.
+- Read [`pitfalls.md`](./.claude/skills/figma-to-rn/references/pitfalls.md) before implementing; ESLint `mc/no-gradient-box-styles` enforces P1.
 
 ### Asset rule
 
@@ -18,7 +24,7 @@ The Figma Dev Mode MCP exports image assets with hash-named filenames (`c8d28672
 4. Reference the renamed assets in code via `require('@assets/<slug>/<name>.png')`.
 5. The hash-named originals must not remain in `src/assets/pledge/` (or anywhere else) after the import — they're either renamed or deleted.
 
-If the target asset directory isn't on Figma Dev Mode's allowlist, MCP will refuse to write. In that case, use an allowlisted directory (e.g. `src/assets/pledge/`) for the initial export, then move + rename per the rule above. Document the allowlist gap in the screen's `docs/visual-qa/<slug>.md`.
+MCP asset exports go to `design/.figma-export/` only (gitignored; `npm run figma:pull` does this). **Never export into `src/`** — the MCP overwrites same-named tracked files there (pitfall P4). If Figma refuses to write, add `design/.figma-export` to Dev Mode → MCP → Allowed directories, then copy the assets you need into `src/assets/<slug>/` per the rule above.
 
 ### Bordered ring rule
 
@@ -40,11 +46,11 @@ Every component sourced from a Figma node should have a `<Component>.figma.tsx` 
 
 ### MCP rule
 
-Use **only** the official Figma Dev Mode MCP at `http://127.0.0.1:3845/mcp` (configured at user level via the Figma desktop app). Do not add a project-level `.mcp.json` — it's gitignored. The third-party `figma-developer-mcp` is deprecated for this repo.
+Prefer the official **remote** Figma MCP (`plugin:figma:figma`, `https://mcp.figma.com/mcp`, sign in once via `/mcp`): it takes `fileKey` + `nodeId`, needs no desktop app, and returns assets as download URLs (no folder allowlist). The local Dev Mode MCP at `http://127.0.0.1:3845/mcp` is the fallback (`npm run figma:pull`). Do not add a project-level `.mcp.json` — it's gitignored. The third-party `figma-developer-mcp` is deprecated for this repo.
 
 ### Visual-QA rule
 
-Every Figma-driven change writes a `docs/visual-qa/<slug>.md` report and stores the Figma reference render at `docs/visual-qa/<slug>/<slug>-figma.png`. Use `npm run figma:check -- <node-url> --name=<slug>` to bootstrap the report (requires `FIGMA_ACCESS_TOKEN`).
+Every touched UI file carries `// @visual-qa <slug>` (or `// @visual-qa none: <reason>`). The report `docs/visual-qa/<slug>.md` (template in the skill) holds a `<state>-figma.png` and a simulator `<state>-rn.png` per state. `scripts/check-visual-qa.mjs` enforces this in pre-commit and CI, and requires a fresh `-rn.png` whenever styling changed.
 
 ## Stack quick-reference
 
@@ -60,7 +66,11 @@ Every Figma-driven change writes a `docs/visual-qa/<slug>.md` report and stores 
 ```bash
 npm run tokens:build       # rebuild tokens.ts from figma-tokens/tokens.json
 npm run tokens:verify      # rebuild and fail if generated file drifted
-npm run figma:check -- <node-url> --name=<slug>   # spec-sheet from Figma
+npm run figma:pull -- "<dev-master url>" --slug=<slug> --state=<state>  # render + spec via local MCP
+npm run qa:capture -- <slug> <state>   # simulator screenshot → <state>-rn.png
+npm run qa:compare -- <slug>           # Figma | App | overlay | diff sheets
+npm run qa:gate                        # run the visual-QA gate on staged files
+npm run figma:check -- <node-url> --name=<slug>   # spec-sheet via REST (needs FIGMA_ACCESS_TOKEN)
 npx figma connect parse    # validate Code Connect mappings
 npx figma connect publish  # publish mappings to Figma (requires token)
 npm test                   # jest

@@ -29,6 +29,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # visual-qa gate diffs against the PR base
 
       - uses: actions/setup-node@v4
         with:
@@ -51,3 +53,10 @@ jobs:
       # means someone hand-edited the generated file.
       - name: Design tokens in sync
         run: npm run tokens:verify
+
+      # UI changes must carry a Figma-vs-device report (docs/visual-qa/<slug>)
+      # and a fresh simulator capture when styling changed. Skip only with the
+      # `visual-qa-skip` PR label. See .claude/skills/figma-to-rn/SKILL.md.
+      - name: Visual QA (Figma vs device)
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-visual-qa.mjs --base=origin/${{ github.base_ref }}

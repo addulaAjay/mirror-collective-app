@@ -1,4 +1,19 @@
+# Hooks run from the git root (mirror_collective_app/); the app lives one level down.
+cd MirrorCollectiveApp || exit 1
+
 npx lint-staged
+
+# Guard: tsc + eslint ratchet (same check as CI, see scripts/check-baselines.mjs).
+# lint-staged auto-fixes but does not fail on pre-existing debt; this fails only
+# if the commit INCREASES the tsc or eslint error count (~10s, JS/TS commits only).
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '\.(js|jsx|ts|tsx|mjs)$'; then
+  node scripts/check-baselines.mjs || {
+    echo ""
+    echo "✗ Commit adds new tsc/eslint errors. Fix them (npx tsc --noEmit / npx eslint <file>)."
+    echo ""
+    exit 1
+  }
+fi
 
 # Guard: performance budgets on staged files (see scripts/check-perf-budgets.mjs)
 # — hard-fails a newly added image over 500KB, advises on <ScrollView>+.map().
@@ -30,3 +45,8 @@ if [ -n "$STAGED_SOURCE" ]; then
     exit 1
   }
 fi
+
+# Guard: Figma visual-QA (see .claude/skills/figma-to-rn/SKILL.md)
+# UI files touched in this commit need a docs/visual-qa report with Figma +
+# device captures, and a fresh capture when styling changed.
+node scripts/check-visual-qa.mjs --staged
