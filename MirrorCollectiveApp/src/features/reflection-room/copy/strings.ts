@@ -29,12 +29,13 @@ export const WELCOME_OVERLAYS = [
   {
     eyebrow: 'ONE SMALL STEP, EVERY DAY',
     headline: 'Your emotional snapshot — right now.',
-    body: "Your pattern, in real time. What’s rising. What’s steady. One small step to shift it.",
+    body: 'Your pattern, in real time. What’s rising. What’s steady. One small step to shift it.',
     tagline: 'See it. Shift it.',
   },
   {
     eyebrow: 'SEE YOUR PATTERNS CLEARLY',
-    headline: 'Your Echo Map shows what’s strongest — and what’s ready to shift.',
+    headline:
+      'Your Echo Map shows what’s strongest — and what’s ready to shift.',
     body: 'Your Echo Map shows what’s strongest, what’s softening, and what keeps repeating. Your Mirror Moment gives you one small action to shift it.',
     tagline: 'You can’t change what you can’t see.',
   },
@@ -58,6 +59,11 @@ export const LANDING = {
   failHeader: 'RESULTS NOT AVAILABLE',
   failBody: 'We couldn’t load your reflection room right now.',
   failRetry: 'TRY AGAIN',
+  // Figma 7938:2883 (hub footer).
+  resetNote:
+    'Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state.',
+  // Handoff V1.1 §8 voluntary retake. No Figma frame yet (designer list).
+  recalibrate: 'RECALIBRATE',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -154,13 +160,15 @@ export const ECHO_MAP = {
   infoOverlay1: {
     header: 'WHAT IS THE ECHO MAP?',
     body: 'The Echo Map shows how your inner patterns move over time — stress, clarity, grief, confidence, pressure. The closer a pattern is to you, the more it’s influencing your mood, energy, and decisions right now. As it softens, it moves outward. This isn’t a score. It’s awareness — made visible.',
-    footer: 'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
+    footer:
+      'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
   },
   infoOverlay2: {
     header: 'HOW TO READ YOUR ECHO MAP',
     subhead: 'Distance = influence',
     body: 'Near YOU: Actively shaping how you feel, think, or react right now.\nMiddle orbit: Still present, but no longer in control.\nOuter orbit: Easing. Less pull. Integration happening.',
-    footer: 'Patterns move as you do. Small shifts add up. This map isn’t you — it reflects what you’re working through.',
+    footer:
+      'Patterns move as you do. Small shifts add up. This map isn’t you — it reflects what you’re working through.',
   },
 } as const;
 
@@ -179,9 +187,11 @@ export const MIRROR_MOMENT = {
   errorHeader: 'RESULTS NOT AVAILABLE',
   errorBody: 'We couldn’t load your Mirror Moment right now.',
   completeHeader: 'PRACTICE COMPLETE',
-  completeBody: 'Nice. You noticed it. You shifted it. The more you notice, the easier it gets to choose differently.',
+  completeBody:
+    'Nice. You noticed it. You shifted it. The more you notice, the easier it gets to choose differently.',
   failHeader: 'PRACTICE UNAVAILABLE',
-  failBody: 'We weren’t able to finish your practice. Would you like to try again?',
+  failBody:
+    'We weren’t able to finish your practice. Would you like to try again?',
   infoOverlay1: {
     header: 'WHAT IS A MIRROR MOMENT?',
     body: 'A Mirror Moment is a 2-minute reset that turns awareness into action. After you see your patterns, this is where you shift them. You’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting. Small moments like this are what create real change.',
@@ -230,11 +240,11 @@ const MOTIF_DISPLAY: Record<MotifId, string> = {
   blocks: 'Blocks',
   spiral: 'Spiral',
   feather: 'Feather',
-  radiant_burst: 'Radiant Burst',
+  burst: 'Radiant Burst',
   waves: 'Waves',
   pyramid: 'Pyramid',
-  water_drop: 'Water Drop',
-  brick_stack: 'Brick Stack',
+  tear: 'Water Drop',
+  brick: 'Brick Stack',
   sprout: 'Sprout',
 };
 

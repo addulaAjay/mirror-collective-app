@@ -1,3 +1,4 @@
+// @visual-qa reflection-room-entry
 /**
  * Reflection Room — Tuning state (§12.5, Figma node 4654-3272 frame 6).
  *
@@ -36,6 +37,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import type { QuizAnswers } from '@features/reflection-room/api/types';
+import { QUIZ_TUNING } from '@features/reflection-room/copy/strings';
+import { useJourney } from '@features/reflection-room/state/JourneyContext';
+import { useReflectionRoomPrefs } from '@features/reflection-room/state/useReflectionRoomPrefs';
+import { getRRClientV11 } from '@features/reflection-room/v11';
+import {
+  submitQuiz,
+  toJourneyMotif,
+} from '@features/reflection-room/v11/roomEntry';
 import {
   fontFamily,
   fontSize,
@@ -47,13 +57,6 @@ import {
   verticalScale,
 } from '@theme';
 import type { RootStackParamList } from '@types';
-
-import { getReflectionRoomClient } from '@features/reflection-room/api';
-import { ReflectionRoomApiError } from '@features/reflection-room/api/types';
-import type { QuizAnswers } from '@features/reflection-room/api/types';
-import { QUIZ_TUNING } from '@features/reflection-room/copy/strings';
-import { useJourney } from '@features/reflection-room/state/JourneyContext';
-import { useReflectionRoomPrefs } from '@features/reflection-room/state/useReflectionRoomPrefs';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -131,37 +134,26 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
     const startedAt = Date.now();
 
     void (async () => {
-      try {
-        const response = await getReflectionRoomClient().postQuiz({
-          answers,
-          session_id: null,
-          user_override_tag: null,
-        });
+      // rr-1.1: the session is saved only on success, so a failed
+      // Recalibrate keeps the previous motif (handoff §8).
+      const result = await submitQuiz(getRRClientV11(), answers);
+      if (cancelled) return;
+      const wait = Math.max(0, MIN_DISPLAY_MS - (Date.now() - startedAt));
+      setTimeout(() => {
         if (cancelled) return;
-        const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, MIN_DISPLAY_MS - elapsed);
-        setTimeout(() => {
-          if (cancelled) return;
+        if (result.ok) {
           journey.setSession({
-            sessionId: response.session_id,
-            motif: response.motif,
+            sessionId: result.session.id,
+            motif: toJourneyMotif(result.session),
           });
           navigation.replace('ReflectionRoomTodaysMotif');
-        }, wait);
-      } catch (err) {
-        if (cancelled) return;
-        const elapsed = Date.now() - startedAt;
-        const wait = Math.max(0, MIN_DISPLAY_MS - elapsed);
-        const code =
-          err instanceof ReflectionRoomApiError ? err.code : 'UNKNOWN';
-        setTimeout(() => {
-          if (cancelled) return;
+        } else {
           navigation.replace('ReflectionRoomTodaysMotif', {
             error: true,
-            errorCode: code,
+            errorCode: result.code,
           });
-        }, wait);
-      }
+        }
+      }, wait);
     })();
 
     return () => {

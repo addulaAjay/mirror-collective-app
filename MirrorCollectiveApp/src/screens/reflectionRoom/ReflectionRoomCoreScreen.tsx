@@ -1,139 +1,113 @@
-import {
-  displayMotifUpper,
-  LANDING,
-} from '@features/reflection-room/copy/strings';
-import { useJourney } from '@features/reflection-room/state/JourneyContext';
-import type { MotifId } from '@features/reflection-room/types/ids';
+// @visual-qa reflection-room-entry
+/**
+ * Reflection Room hub — Dev-Master "Reflection Room CTA" (7128:9712).
+ *
+ * Where a user with a valid motif session lands (handoff V1.1 §9). The motif
+ * opens Echo Signature; the two CTAs open Echo Map and Mirror Moment.
+ * Recalibrate is the §8 voluntary retake: it opens the quiz, and the current
+ * session stays until the retake succeeds.
+ */
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { glassGradient, radius, spacing, theme } from '@theme';
-import type { RootStackParamList } from '@types';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import {
-  Dimensions,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
 import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
+import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
-
-const { width: screenWidth, height: screenHeight } = Dimensions.get('screen');
+import { LANDING } from '@features/reflection-room/copy/strings';
+import { useJourney } from '@features/reflection-room/state/JourneyContext';
+import type { MotifId } from '@features/reflection-room/types/ids';
+import {
+  fontFamily,
+  fontSize,
+  lineHeight,
+  scale,
+  spacing,
+  textShadow,
+  theme,
+} from '@theme';
+import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const MOTIF_ROOM_COPY: Record<MotifId, string> = {
-  compass: 'Find your true north. Trust the direction you already know.',
-  mirror: 'See yourself clearly — without distortion, without judgment.',
-  blocks: 'Set steady boundaries that protect your energy and keep you grounded.',
-  spiral: 'Growth isn’t linear. Each return brings deeper understanding.',
-  radiant_burst: 'Clarity is breaking through. Let yourself see what’s emerging.',
-  feather: 'Release what’s been weighing you down. Move forward lighter.',
-  waves: 'Let emotion move. Flow, express, and breathe again.',
-  pyramid: 'Focus your energy. Precision brings calm and control.',
-  water_drop: 'Feel honestly. Emotion isn’t weakness — it’s information.',
-  brick_stack: 'Build one solid step at a time. Self-trust creates stability.',
-  sprout: 'Something new is forming. Growth has already begun.',
-};
+const MOTIF_SIZE = 160; // Figma 7128:10043
+const CONTENT_WIDTH = scale(345);
+const CTA_WIDTH = scale(245);
 
-function motifSvgFor(motifId: MotifId | undefined) {
-  if (!motifId) return MOTIF_SVG.spiral;
-  return MOTIF_SVG[motifId] ?? MOTIF_SVG[motifId.replace('_', '-')] ?? MOTIF_SVG.spiral;
+function motifSvgFor(motifId: MotifId | undefined): string {
+  return (motifId && MOTIF_SVG[motifId]) || MOTIF_SVG.spiral;
 }
 
 const ReflectionRoomCoreScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { motif } = useJourney();
-  const motifId = motif?.motif_id;
-  const motifName = motifId ? displayMotifUpper(motifId) : LANDING.eyebrow;
-  const motifCopy =
-    motifId != null ? MOTIF_ROOM_COPY[motifId] : LANDING.subhead;
 
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader />
+        <LogoHeader showHomeButton />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.motifName}>{motifName}</Text>
-          <Text style={styles.title}>REFLECTION ROOM</Text>
-          <Text style={styles.subtitle}>{motifCopy}</Text>
+          <View style={styles.content}>
+            <Text style={styles.title} accessibilityRole="header">
+              {LANDING.eyebrow}
+            </Text>
+            <Text style={styles.subtitle}>{LANDING.subhead}</Text>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('ReflectionRoomEchoSignature' as never)}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="View Signature"
-          >
-            <SvgXml
-              xml={motifSvgFor(motifId)}
-              width={160}
-              height={160}
-              style={styles.motifSvg}
+            <Pressable
+              onPress={() => navigation.navigate('ReflectionRoomEchoSignature')}
+              accessibilityRole="button"
+              accessibilityLabel={`${
+                motif?.motif_name ?? 'Motif'
+              }. View Echo Signature`}
+              testID="rr-hub-motif"
+            >
+              <SvgXml
+                xml={motifSvgFor(motif?.motif_id)}
+                width={MOTIF_SIZE}
+                height={MOTIF_SIZE}
+              />
+            </Pressable>
+
+            <Text style={styles.tapHint}>{LANDING.motifTapHint}</Text>
+
+            <View style={styles.ctas}>
+              <Button
+                variant="primary"
+                size="L"
+                title={LANDING.ctaOpenEchoMap}
+                onPress={() => navigation.navigate('ReflectionRoomEchoMap')}
+                style={styles.cta}
+                testID="rr-hub-echo-map"
+              />
+              <Button
+                variant="primary"
+                size="L"
+                title={LANDING.ctaMirrorMoment}
+                onPress={() =>
+                  navigation.navigate('ReflectionRoomMirrorMoment')
+                }
+                style={styles.cta}
+                testID="rr-hub-mirror-moment"
+              />
+            </View>
+
+            <Text style={styles.resetNote}>{LANDING.resetNote}</Text>
+
+            <Button
+              variant="link"
+              size="S"
+              title={LANDING.recalibrate}
+              accessibilityLabel="Recalibrate: retake the Reflection Room quiz"
+              onPress={() => navigation.navigate('ReflectionRoomQuiz')}
+              testID="rr-hub-recalibrate"
             />
-          </TouchableOpacity>
-
-          <Text style={styles.tapHint}>
-            Tap on motif to view your current Echo Signature.
-          </Text>
-
-          <View style={styles.buttonsContainer}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ReflectionRoomEchoMap' as never)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Open Echo Map"
-            >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>OPEN ECHO MAP</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ReflectionRoomMirrorMoment' as never)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Mirror Moment"
-            >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>MIRROR MOMENT</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => navigation.navigate('EnterMirror')}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Homepage"
-            >
-              <LinearGradient
-                colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={styles.ctaButton}
-              >
-                <Text style={styles.ctaText}>HOMEPAGE</Text>
-              </LinearGradient>
-            </TouchableOpacity>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -144,82 +118,57 @@ const ReflectionRoomCoreScreen: React.FC = () => {
 export default ReflectionRoomCoreScreen;
 
 const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
-  },
-  safe: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
+  bg: { flex: 1 },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   scrollContent: {
     alignItems: 'center',
-    paddingHorizontal: Math.max(20, screenWidth * 0.051),
-    paddingBottom: Math.max(40, screenHeight * 0.05),
-    flexGrow: 1,
-    justifyContent: 'center',
+    paddingTop: spacing.xxxl, // Figma: 40 gap below the header
+    paddingBottom: spacing.xxxl,
+  },
+  // Figma 7128:10039 — 345 wide column, 28 gap.
+  content: {
+    width: CONTENT_WIDTH,
+    alignItems: 'center',
+    gap: spacing.xl + spacing.xxs, // Figma 28 (no single token)
   },
   title: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['4xl'],
+    fontFamily: fontFamily.heading,
+    fontSize: fontSize['2xl'],
+    lineHeight: lineHeight.xl,
     color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    letterSpacing: 1,
-    marginTop: Math.max(16, screenHeight * 0.02),
-    marginBottom: spacing.xs,
-  },
-  motifName: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['3xl'],
-    color: theme.colors.text.paragraph1,
-    textAlign: 'center',
-    letterSpacing: 2,
-    marginBottom: spacing.xs,
+    textShadowColor: textShadow.glow.color,
+    textShadowOffset: textShadow.glow.offset,
+    textShadowRadius: textShadow.glow.radius,
   },
   subtitle: {
-    fontFamily: theme.typography.fontFamily.body,
-    fontSize: theme.typography.sizes.base,
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph2,
     textAlign: 'center',
-    lineHeight: theme.typography.lineHeights.lg,
-    marginBottom: Math.max(28, screenHeight * 0.035),
-  },
-  motifSvg: {
-    width: 160,
-    height: 160,
-    aspectRatio: 1,
-    marginBottom: Math.max(20, screenHeight * 0.025),
   },
   tapHint: {
-    fontFamily: theme.typography.fontFamily.body,
+    fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
-    fontSize: theme.typography.sizes.lg,
+    fontSize: fontSize.m,
+    lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    lineHeight: 26,
-    marginBottom: Math.max(28, screenHeight * 0.035),
-    paddingHorizontal: spacing.m,
+    width: scale(325),
   },
-  buttonsContainer: {
-    width: '100%',
-    gap: spacing.s,
-    alignItems: 'center',
+  // Figma 7128:10045 — 245 wide, 16 gap.
+  ctas: {
+    width: CTA_WIDTH,
+    gap: spacing.m,
   },
-  ctaButton: {
-    width: 270,
-    paddingVertical: spacing.s,
-    paddingHorizontal: spacing.m,
-    borderWidth: 0.5,
-    borderColor: theme.colors.border.subtle,
-    borderRadius: radius.s,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xs,
-    alignSelf: 'stretch',
-  },
-  ctaText: {
-    fontFamily: theme.typography.fontFamily.heading,
-    fontSize: theme.typography.sizes['2xl'],
-    color: theme.colors.text.paragraph1,
-    letterSpacing: 2,
+  cta: { alignSelf: 'stretch' },
+  resetNote: {
+    fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: theme.colors.text.paragraph2,
+    textAlign: 'center',
   },
 });

@@ -21,13 +21,9 @@
  */
 
 import { displayMotifName, displayMotifUpper } from '../copy/strings';
-import type {
-  IntensityLabel,
-  LoopId,
-  MotifId,
-  ToneState,
-} from '../types/ids';
+import type { IntensityLabel, LoopId, MotifId, ToneState } from '../types/ids';
 import { LOOP_IDS, TONE_STATES } from '../types/ids';
+
 import type { ReflectionRoomClient } from './client';
 import type {
   CompletePracticeRequest,
@@ -94,7 +90,8 @@ const MOTIF_META: Record<MotifId, MotifMeta> = {
     icon: '🧭',
     element: 'Air',
     tone_tag: 'Direction / Orientation',
-    why_text: 'You’re finding your bearings. Trust the small course-corrections.',
+    why_text:
+      'You’re finding your bearings. Trust the small course-corrections.',
     room_skin: 'Compass Room',
   },
   mirror: {
@@ -110,7 +107,8 @@ const MOTIF_META: Record<MotifId, MotifMeta> = {
     icon: '🧱',
     element: 'Earth',
     tone_tag: 'Foundation / Boundary',
-    why_text: 'You’re building something steady. Let one block sit before adding the next.',
+    why_text:
+      'You’re building something steady. Let one block sit before adding the next.',
     room_skin: 'Blocks Room',
   },
   spiral: {
@@ -129,8 +127,8 @@ const MOTIF_META: Record<MotifId, MotifMeta> = {
     why_text: 'Something heavy is ready to ease. Let it.',
     room_skin: 'Feather Room',
   },
-  radiant_burst: {
-    motif_id: 'radiant_burst',
+  burst: {
+    motif_id: 'burst',
     icon: '✨',
     element: 'Fire',
     tone_tag: 'Illumination / Vitality',
@@ -150,19 +148,20 @@ const MOTIF_META: Record<MotifId, MotifMeta> = {
     icon: '🔺',
     element: 'Earth',
     tone_tag: 'Stability / Aspiration',
-    why_text: 'You’re building toward something. The base matters as much as the peak.',
+    why_text:
+      'You’re building toward something. The base matters as much as the peak.',
     room_skin: 'Pyramid Room',
   },
-  water_drop: {
-    motif_id: 'water_drop',
+  tear: {
+    motif_id: 'tear',
     icon: '💧',
     element: 'Water',
     tone_tag: 'Stillness / Presence',
     why_text: 'A single, clear moment can change the day. Find one.',
     room_skin: 'Water Drop Room',
   },
-  brick_stack: {
-    motif_id: 'brick_stack',
+  brick: {
+    motif_id: 'brick',
     icon: '🧱',
     element: 'Earth',
     tone_tag: 'Patience / Accumulation',
@@ -174,7 +173,8 @@ const MOTIF_META: Record<MotifId, MotifMeta> = {
     icon: '🌱',
     element: 'Earth',
     tone_tag: 'Beginning / Growth',
-    why_text: 'You’re at the start of something. Be gentle with what’s emerging.',
+    why_text:
+      'You’re at the start of something. Be gentle with what’s emerging.',
     room_skin: 'Sprout Room',
   },
 };
@@ -204,9 +204,11 @@ function buildMotifPayload(
 // Real lines come from the echo_signature_tone_library (Tier 3 #18).
 const TONE_LINE: Record<LoopId, Record<ToneState, string>> = {
   pressure: {
-    rising: 'Pressure is climbing. You don’t have to meet every demand at full force.',
+    rising:
+      'Pressure is climbing. You don’t have to meet every demand at full force.',
     steady: 'Pressure is steady. Choose the one thing that needs you most.',
-    softening: 'Something in the pressure is loosening. Notice the gap that opens.',
+    softening:
+      'Something in the pressure is loosening. Notice the gap that opens.',
   },
   overwhelm: {
     rising: 'Everything feels like too much at once — start with one breath.',
@@ -271,11 +273,11 @@ const Q3_TO_TAG: Record<MotifId, string[]> = {
   blocks: ['stability'],
   spiral: ['evolution'],
   feather: ['lightness'],
-  radiant_burst: ['illumination'],
+  burst: ['illumination'],
   waves: ['rhythm'],
   pyramid: ['stability'],
-  water_drop: ['stillness'],
-  brick_stack: ['stability'],
+  tear: ['stillness'],
+  brick: ['stability'],
   sprout: ['beginning'],
 };
 
@@ -293,9 +295,9 @@ const TAG_TO_MOTIF: Record<string, MotifId> = {
   stability: 'blocks',
   evolution: 'spiral',
   lightness: 'feather',
-  illumination: 'radiant_burst',
+  illumination: 'burst',
   rhythm: 'waves',
-  stillness: 'water_drop',
+  stillness: 'tear',
   beginning: 'sprout',
 };
 
@@ -348,7 +350,9 @@ function pickMotifFromScores(
   if (override && !tiedTags.includes(override)) {
     throw new ReflectionRoomApiError(
       'OVERRIDE_TAG_NOT_IN_TIE',
-      `Override tag "${override}" is not in the tied set [${tiedTags.join(', ')}]`,
+      `Override tag "${override}" is not in the tied set [${tiedTags.join(
+        ', ',
+      )}]`,
       409,
     );
   }
@@ -365,7 +369,10 @@ function pickMotifFromScores(
 interface SessionState {
   session_id: string;
   motif_id: MotifId;
-  loops: Record<LoopId, { intensity: number; tone: ToneState; lastSeen: number }>;
+  loops: Record<
+    LoopId,
+    { intensity: number; tone: ToneState; lastSeen: number }
+  >;
 }
 
 function buildInitialLoops(sessionId: string): SessionState['loops'] {
@@ -429,22 +436,14 @@ const PRACTICES: Record<string, PracticeRecipe> = {
     title: 'Ease Pressure',
     type: 'breath',
     duration_sec: 90,
-    steps: [
-      'Inhale for 4.',
-      'Exhale for 6.',
-      'Repeat three more times.',
-    ],
+    steps: ['Inhale for 4.', 'Exhale for 6.', 'Repeat three more times.'],
   },
   box_breath: {
     id: 'box_breath',
     title: 'Ease Overwhelm',
     type: 'breath',
     duration_sec: 90,
-    steps: [
-      'Inhale 4 — Hold 4',
-      'Exhale 4 — Hold 4',
-      'Repeat twice',
-    ],
+    steps: ['Inhale 4 — Hold 4', 'Exhale 4 — Hold 4', 'Repeat twice'],
   },
   hand_to_heart: {
     id: 'hand_to_heart',
@@ -532,7 +531,12 @@ export class MockReflectionRoomClient implements ReflectionRoomClient {
       state.motif_id = motifId;
     }
 
-    const motif = buildMotifPayload(motifId, scores, explanation, overrideAllowed);
+    const motif = buildMotifPayload(
+      motifId,
+      scores,
+      explanation,
+      overrideAllowed,
+    );
     const tied_motifs = overrideAllowed
       ? tiedTags.map(tag =>
           buildMotifPayload(
@@ -625,7 +629,9 @@ export class MockReflectionRoomClient implements ReflectionRoomClient {
     }
 
     this.completionCounter += 1;
-    const completionId = `${new Date().toISOString()}#mock-${this.completionCounter}`;
+    const completionId = `${new Date().toISOString()}#mock-${
+      this.completionCounter
+    }`;
 
     return {
       completion_id: completionId,
@@ -654,7 +660,12 @@ export class MockReflectionRoomClient implements ReflectionRoomClient {
 
     return {
       session_id: sessionId,
-      motif: buildMotifPayload(req.motif_id, {}, [`override → ${displayMotifUpper(req.motif_id)}`], false),
+      motif: buildMotifPayload(
+        req.motif_id,
+        {},
+        [`override → ${displayMotifUpper(req.motif_id)}`],
+        false,
+      ),
       applied_to: req.apply_to,
     };
   }

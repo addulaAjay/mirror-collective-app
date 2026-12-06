@@ -1,0 +1,94 @@
+# Visual QA — Reflection Room entry, hub and Today's Motif (V1.1 F3/F4)
+
+**Slug:** `reflection-room-entry`
+**Code:** `src/screens/reflectionRoom/ReflectionRoomLandingScreen.tsx`, `ReflectionRoomLoadingScreen.tsx`, `ReflectionRoomCoreScreen.tsx`, `ReflectionRoomTodaysMotifScreen.tsx`
+**Device:** iPhone 16 Pro simulator · 393×852pt · app on the rr-1.1 mock client (backend not serving rr-1.1 yet)
+
+## Source (Dev-Master-File)
+
+| State | Figma link | Reference | App capture | Compare |
+| --- | --- | --- | --- | --- |
+| entry | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-3505 | ![](reflection-room-entry/entry-figma.png) | ![](reflection-room-entry/entry-rn.png) | [compare](reflection-room-entry/entry-compare.png) |
+| tuning | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-5315 | ![](reflection-room-entry/tuning-figma.png) | ![](reflection-room-entry/tuning-rn.png) | [compare](reflection-room-entry/tuning-compare.png) |
+| motif | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-5771 | ![](reflection-room-entry/motif-figma.png) | ![](reflection-room-entry/motif-rn.png) | [compare](reflection-room-entry/motif-compare.png) |
+| motif-error | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6104 | ![](reflection-room-entry/motif-error-figma.png) | ![](reflection-room-entry/motif-error-rn.png) | [compare](reflection-room-entry/motif-error-compare.png) |
+| home-cta (hub) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9712 | ![](reflection-room-entry/home-cta-figma.png) | ![](reflection-room-entry/home-cta-rn.png) | [compare](reflection-room-entry/home-cta-compare.png) |
+
+The tuning state was captured with 60s of mock latency so the load screen is still showing. Its arch icons animate in; the Figma frame shows the first animation frame.
+
+Out of scope: **Reflection Room – fail state** (7128:10048). Landing now chooses room or entry from the locally stored motif session, and a storage read failure falls back to entry, so nothing can reach this state. It belongs with the snapshot-load failure on the hub/Signature (F5+). Reference parked in `design/.figma-export/reflection-room-entry/home-fail/`.
+
+## Behavior
+
+From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection-room-v1_1/PLAN.md` (decided with the product owner on 2026-12-06):
+
+- **Entry:** a valid motif session (under 24h old, known motif id) opens the hub directly. With no session, an expired one or an unknown motif, the user sees the entry screen with START. First-time users see the Welcome overlays first.
+- **Quiz result:** the session is saved only after the quiz returns successfully. A failed submit shows the motif error state, and RETAKE QUIZ goes back to the quiz entry. A previous session is kept.
+- **Recalibrate** (hub): a voluntary retake. It opens the quiz without clearing the current session, which is replaced only when the retake succeeds. There is no manual motif override.
+- **Hub:** tapping the motif opens Echo Signature, OPEN ECHO MAP opens the Map, and MIRROR MOMENT opens Mirror Moment.
+- **Motif room:** shows the motif, its one-liner and VIEW ECHO SIGNATURE.
+
+## Spec (acceptance test)
+
+| Element | Property | Figma | Token / component | App | Pass |
+| --- | --- | --- | --- | --- | --- |
+| Header (all) | menu · logo · home | 7128:1707 | `LogoHeader showHomeButton` | home icon on hub, motif, error | ✓ |
+| Hub title | Heading M 28/32, paragraph-1, glow | 7128:9712 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` | matches | ✓ |
+| Hub subtitle | Body S 16/24, paragraph-2 | | `fontSize.s` · `lineHeight.m` | matches | ✓ |
+| Hub motif | 160×160, tappable → Signature | 7128:10043 | `SvgXml` 160 in `Pressable` | 160, routes (test) | ✓ |
+| Hub tap hint | Inter Italic 18/24, paragraph-1, w325 | | `bodyItalic` + `fontStyle: 'italic'` · `scale(325)` | italic; wraps one word later | ✓ font gap |
+| Hub CTAs | Component 5, 245 wide, 16 gap | 7128:10045 | `Button primary L` · `scale(245)` · `spacing.m` | matches | ✓ |
+| Hub reset note | Inter Italic 16/24, paragraph-2 | 7938:2883 | `bodyItalic` · `fontSize.s` | italic; wraps differently | ✓ font gap |
+| Hub column | 345 wide, gap 28 | 7128:10039 | `scale(345)` · `spacing.xl + spacing.xxs` | matches | ✓ |
+| Recalibrate | (no Figma frame) | — | `Button variant="link" size="S"` | below reset note | designer list |
+| Motif title row | spacer · Heading L 32/40 · info 24 | 7959:2278 | `fontSize['3xl']` · `lineHeight.xxl` | matches | ✓ |
+| Motif name | Heading XL 40/52, glow 16 #F0D4A8 | 7128:6079 | 40/52 const · `textShadow.glowStrong` | matches | ✓ |
+| Motif glyph | 240×240 | 7128:6080 | `GLYPH_SIZE` | 240 | ✓ |
+| Motif one-liner | Body S Bold Italic 16/24, paragraph-2 | 7961:2322 | `bodyMediumItalic` + italic | italic, medium weight | ✓ font gap |
+| Motif description | Body S 16/24 | 7128:6081 | — | not shown: the contract has one `why_text` | designer list |
+| Motif CTA | Component 5, Heading S 24/28, 12/16 padding | 7128:6082 | `Button primary L` | full label, not clipped | ✓ |
+| Motif spacing | 40 below header, ~24 between items, 40 to CTA | 7128:6075/6077 | `spacing.xxxl` · `spacing.xl` | matches | ✓ |
+| Error header | Heading M 28/32, glow | 7128:6412 | `fontSize['2xl']` · `textShadow.glow` | matches | ✓ |
+| Error body | Body S 16/24, paragraph-2, 345w | 7128:6413 | `theme.colors.text.paragraph2` | matches; wraps differently | ✓ font gap |
+| Error CTA | Component 5, 112 below message | 7128:6414 | `Button primary L` | full label, not clipped | ✓ |
+| Entry | arch, copy, START | 7128:3505 | unchanged | matches | ✓ |
+| Tuning | header, icons, copy | 7128:5315 | unchanged | matches; Figma breaks the body after "moment.", the app flows it as one paragraph | ✓ (copy unchanged) |
+
+**Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 20–25pt lower. That accounts for most of the 5–15% compare mismatch.
+
+## Component reuse
+
+| Figma instance | RN component | Code Connect | Notes |
+| --- | --- | --- | --- |
+| Component 5 (glass text button) | `Button` primary L | `Button.figma.tsx` | Replaces the hand-built `GlassCta` (LinearGradient + padding) on Today's Motif, which clipped its label. |
+| Header 7128:1707 | `LogoHeader showHomeButton` | — | |
+
+## Token gaps
+
+- **Motif name size 40 and line height 52:** no fontSize/lineHeight token at 40; Figma's "Heading XL" style is 40 × 1.3. Kept as named constants.
+- **Error spacing 180 and 112:** Figma positions the error block absolutely (7128:6408/6410). Kept as named constants.
+- **Inter SemiBold Italic** (Body S Bold Italic) isn't bundled, so Medium Italic is used. Add `Inter-SemiBoldItalic.ttf` to fix.
+- **Inter optical size:** the app bundles Inter's 18pt optical cut, which is narrower than Inter as Figma renders it at 16–18px, so some lines wrap one word later. This applies app-wide, not just to these screens.
+
+## Pitfalls checked (references/pitfalls.md)
+
+- **P1** (gradient box styles): removed from Today's Motif. The CTAs now use `Button`.
+- **P2** (reuse): `Button` and `LogoHeader` reused.
+- **P5** (full frame): all references are full 393×852 device frames.
+- **P6** (italic): every italic style sets `fontStyle: 'italic'`.
+- **P7** (stale captures): each state was relaunched and captured only after loading. The tuning capture uses 12s of mock latency.
+
+## For the designer
+
+1. Recalibrate on the hub has no frame. It's implemented as a link-style button under the reset note.
+2. Today's Motif shows a tagline and a description; the API returns one `why_text` per motif. Confirm one line, or supply both lines for all 11 motifs.
+3. Mirror Moment card labels in Figma (e.g. "EASE PRESSURE" on Pressure / steady) differ from the handoff table ("Reclaim Balance"). The app follows the handoff.
+
+## Checklist
+
+- [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`
+- [x] Every Spec row marked pass (or accepted platform difference noted)
+- [x] Compare images reviewed by eye for each state
+- [x] Existing components reused; Code Connect present for `Button`
+- [x] `npx eslint` clean on touched files (one existing `no-void` warning in Loading)
+- [x] Behavior section confirmed with product (handoff V1.1 + PLAN.md decisions)

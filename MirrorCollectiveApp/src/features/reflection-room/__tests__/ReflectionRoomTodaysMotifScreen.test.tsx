@@ -4,8 +4,8 @@
  *  - In error mode, renders §12.7 RESULTS NOT AVAILABLE state with retry CTA.
  */
 
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
@@ -20,7 +20,11 @@ jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
   return {
     ...actual,
-    useNavigation: () => ({ replace: mockReplace, goBack: jest.fn(), navigate: jest.fn() }),
+    useNavigation: () => ({
+      replace: mockReplace,
+      goBack: jest.fn(),
+      navigate: jest.fn(),
+    }),
     useRoute: () => ({ params: mockRouteParams }),
     useFocusEffect: jest.fn(),
   };
@@ -28,7 +32,10 @@ jest.mock('@react-navigation/native', () => {
 
 jest.mock('@components/BackgroundWrapper', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: ({ children }: any) => <View>{children}</View> };
+  return {
+    __esModule: true,
+    default: ({ children }: any) => <View>{children}</View>,
+  };
 });
 
 jest.mock('@components/LogoHeader', () => {
@@ -37,8 +44,9 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomTodaysMotifScreen from '@screens/reflectionRoom/ReflectionRoomTodaysMotifScreen';
-import { JourneyProvider, useJourney } from '../state/JourneyContext';
+
 import type { MotifPayload } from '../api/types';
+import { JourneyProvider, useJourney } from '../state/JourneyContext';
 
 const mockMotif: MotifPayload = {
   motif_id: 'spiral',
@@ -53,10 +61,10 @@ const mockMotif: MotifPayload = {
   override_allowed: false,
 };
 
-const Seed: React.FC<{ motif: MotifPayload | null; children: React.ReactNode }> = ({
-  motif,
-  children,
-}) => {
+const Seed: React.FC<{
+  motif: MotifPayload | null;
+  children: React.ReactNode;
+}> = ({ motif, children }) => {
   const j = useJourney();
   React.useEffect(() => {
     if (motif) j.setSession({ sessionId: 'sess-1', motif });
@@ -113,7 +121,7 @@ describe('ReflectionRoomTodaysMotifScreen', () => {
       </JourneyProvider>,
     );
     await waitFor(() => {
-      fireEvent.press(getByLabelText('View Signature'));
+      fireEvent.press(getByLabelText('View Echo Signature'));
     });
     expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomEchoSignature');
   });
@@ -143,7 +151,7 @@ describe('ReflectionRoomTodaysMotifScreen', () => {
           <ReflectionRoomTodaysMotifScreen />
         </JourneyProvider>,
       );
-      fireEvent.press(getByLabelText('Retake Quiz'));
+      fireEvent.press(getByLabelText('Retake quiz'));
       expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomQuizEntry');
     });
   });

@@ -1,0 +1,147 @@
+/**
+ * V1.1 entry flow (handoff §8–9):
+ *  - Landing with a valid motif session opens the hub; without one, shows entry.
+ *  - Hub: motif → Echo Signature, CTAs → Map / Moment, Recalibrate → quiz.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+
+import ReflectionRoomCoreScreen from '@screens/reflectionRoom/ReflectionRoomCoreScreen';
+import ReflectionRoomLandingScreen from '@screens/reflectionRoom/ReflectionRoomLandingScreen';
+
+import { JourneyProvider } from '../state/JourneyContext';
+import { saveMotifSession } from '../v11/motifSession';
+
+(jest.requireMock('react-native') as Record<string, unknown>).Pressable =
+  'Pressable';
+(jest.requireMock('react-native-svg') as Record<string, unknown>).SvgXml =
+  'SvgXml';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const mockReplace = jest.fn();
+const mockNavigate = jest.fn();
+const mockNavigation = {
+  replace: mockReplace,
+  navigate: mockNavigate,
+  goBack: jest.fn(),
+};
+
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  const ReactActual = jest.requireActual('react');
+  return {
+    ...actual,
+    // Stable identity, like React Navigation's real hook.
+    useNavigation: () => mockNavigation,
+    useRoute: () => ({ params: {} }),
+    useFocusEffect: (cb: () => void | (() => void)) =>
+      ReactActual.useEffect(cb, [cb]),
+  };
+});
+
+jest.mock('@components/BackgroundWrapper', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: ({ children }: { children: React.ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+
+jest.mock('@components/LogoHeader', () => {
+  const { View } = require('react-native');
+  return { __esModule: true, default: () => <View testID="logo-header" /> };
+});
+
+const VALID = {
+  id: 'motif_1',
+  motif_id: 'spiral',
+  motif_name: 'Spiral',
+  why_text: 'Growth isn’t linear.',
+  assigned_at: new Date(Date.now() - 60_000).toISOString(),
+  expires_at: new Date(Date.now() + 60 * 60_000).toISOString(),
+};
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  const AsyncStorage = require('@react-native-async-storage/async-storage');
+  await AsyncStorage.clear();
+});
+
+describe('Landing', () => {
+  it('opens the hub when the motif session is still valid', async () => {
+    await saveMotifSession(VALID);
+    render(
+      <JourneyProvider initialWelcomeSeen>
+        <ReflectionRoomLandingScreen />
+      </JourneyProvider>,
+    );
+    await act(async () => {});
+    expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomCore');
+  });
+
+  it('shows the entry screen when there is no valid session', async () => {
+    await saveMotifSession({
+      ...VALID,
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+    });
+    render(
+      <JourneyProvider initialWelcomeSeen>
+        <ReflectionRoomLandingScreen />
+      </JourneyProvider>,
+    );
+    await act(async () => {});
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText('START')).toBeTruthy();
+  });
+
+  it('sends first-time users to the welcome overlays', async () => {
+    render(
+      <JourneyProvider initialWelcomeSeen={false}>
+        <ReflectionRoomLandingScreen />
+      </JourneyProvider>,
+    );
+    await act(async () => {});
+    expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomWelcome');
+  });
+});
+
+describe('Hub', () => {
+  function renderHub() {
+    return render(
+      <JourneyProvider initialWelcomeSeen>
+        <ReflectionRoomCoreScreen />
+      </JourneyProvider>,
+    );
+  }
+
+  it('routes the motif and both CTAs', () => {
+    renderHub();
+    fireEvent.press(screen.getByTestId('rr-hub-motif'));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      'ReflectionRoomEchoSignature',
+    );
+    fireEvent.press(screen.getByText('OPEN ECHO MAP'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomEchoMap');
+    fireEvent.press(screen.getByText('MIRROR MOMENT'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomMirrorMoment');
+  });
+
+  it('Recalibrate opens the quiz without clearing the session', async () => {
+    await saveMotifSession(VALID);
+    renderHub();
+    fireEvent.press(screen.getByText('RECALIBRATE'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomQuiz');
+    const { loadValidMotifSession } = require('../v11/motifSession');
+    expect(await loadValidMotifSession(Date.now())).toEqual(VALID);
+  });
+
+  it('shows the 24h reset note', () => {
+    renderHub();
+    expect(screen.getByText(/reset every 24 hours/)).toBeTruthy();
+  });
+});
