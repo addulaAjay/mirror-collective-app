@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/MirrorCollectiveApp/scripts/preflight-archive.sh\"",
+            "timeout": 300,
+            "statusMessage": "Verifying tests before archive..."
+          }
+        ]
+      }
+    ]
+  }
+}

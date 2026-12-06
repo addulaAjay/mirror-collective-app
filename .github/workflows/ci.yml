@@ -1,0 +1,53 @@
+# App-repo CI.
+#
+# Until 2026-12-06 this repo had none: 920+ jest tests, tsc, eslint and
+# tokens:verify existed but nothing ran them on a pull request. Regressions
+# were caught only when someone happened to run them locally, and a release
+# archive was cut from code whose tests had never been executed.
+#
+# tsc and eslint are RATCHETED, not absolute - see scripts/check-baselines.mjs.
+# The repo carries real pre-existing debt and a gate that is red on arrival
+# teaches people to ignore it.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MirrorCollectiveApp
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: MirrorCollectiveApp/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # Must pass outright - the suite is green and should stay green.
+      - name: Tests
+        run: npm test -- --ci
+
+      # Fails only if tsc/eslint counts rise above the committed baseline.
+      - name: Quality baselines (tsc + eslint)
+        run: node scripts/check-baselines.mjs
+
+      # Generated tokens must match design/figma-tokens/tokens.json. Drift here
+      # means someone hand-edited the generated file.
+      - name: Design tokens in sync
+        run: npm run tokens:verify

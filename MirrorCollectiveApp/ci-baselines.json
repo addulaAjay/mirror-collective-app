@@ -1,0 +1,5 @@
+{
+  "_comment": "Known pre-existing issue counts. CI fails only when a count INCREASES, so existing debt does not block every PR while new debt is still caught. Lower these as debt is paid down; scripts/check-baselines.mjs will tell you when you can.",
+  "tsc": 19,
+  "eslint": 638
+}
