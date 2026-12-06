@@ -2,14 +2,15 @@
  * Strict readers for the rr-1.1 practice responses (handoff V1.1 §11–14):
  * `POST /echo/recommend-practice` and `POST /practice/complete`.
  *
- * The backend wraps every success body as `{ success, data }`; a bare body is
+ * The B7 routes return bare bodies; a `{ success, data }` envelope is
  * accepted too. Anything that does not match the contract returns null so the
  * client reports a `contract_violation` (§14: "Reject the invalid payload and
  * log a contract fault") instead of handing a half-formed practice to the
  * overlay or treating an unconfirmed completion as saved.
  *
- * The wire shapes are pinned by the shared fixtures in ./__fixtures__
- * (recommend_practice.json, complete_practice.json, error_*.json).
+ * The wire shapes are pinned by the backend's fixtures, synced into
+ * ./__fixtures__/practice (recommend_*.json, complete_success.json,
+ * error_*.json) and checked by v11.practiceFixtures.test.ts.
  */
 
 import {

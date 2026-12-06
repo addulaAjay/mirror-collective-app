@@ -2,14 +2,15 @@
  * rr-1.1 practice response readers (handoff V1.1 §11–14): enveloped and bare
  * bodies are accepted; anything off-contract is rejected (null), never shown.
  */
-import completeFixture from '../v11/__fixtures__/complete_practice.json';
-import recommendFixture from '../v11/__fixtures__/recommend_practice.json';
+import completeFixture from '../v11/__fixtures__/practice/complete_success.json';
+import buildingFixture from '../v11/__fixtures__/practice/recommend_building_history.json';
+import recommendFixture from '../v11/__fixtures__/practice/recommend_rising.json';
 import {
   parseCompleteResponse,
   parseRecommendResponse,
 } from '../v11/parsePractice';
 
-const REC = recommendFixture.data;
+const REC = recommendFixture.body;
 
 function withData(patch: Record<string, unknown>) {
   return { ...REC, ...patch };
@@ -20,15 +21,20 @@ function withPractice(patch: Record<string, unknown>) {
 }
 
 describe('parseRecommendResponse', () => {
-  it('reads the shared enveloped fixture', () => {
-    const res = parseRecommendResponse(recommendFixture);
-    expect(res).toEqual(REC);
+  it('reads the shared backend fixture (bare body)', () => {
+    expect(parseRecommendResponse(REC)).toEqual(REC);
   });
 
-  it('accepts a bare body', () => {
-    expect(parseRecommendResponse(REC)?.recommendation_id).toBe(
-      REC.recommendation_id,
+  it('reads the Building history fixture (null trend)', () => {
+    expect(parseRecommendResponse(buildingFixture.body)).toEqual(
+      buildingFixture.body,
     );
+  });
+
+  it('accepts a {success, data} envelope', () => {
+    expect(
+      parseRecommendResponse({ success: true, data: REC })?.recommendation_id,
+    ).toBe(REC.recommendation_id);
   });
 
   it('accepts a null trend_state', () => {
@@ -59,16 +65,17 @@ describe('parseRecommendResponse', () => {
 });
 
 describe('parseCompleteResponse', () => {
-  it('reads the shared enveloped fixture', () => {
-    expect(parseCompleteResponse(completeFixture)).toEqual(
-      completeFixture.data,
+  it('reads the shared backend fixture (bare body)', () => {
+    expect(parseCompleteResponse(completeFixture.body)).toEqual(
+      completeFixture.body,
     );
   });
 
-  it('accepts a bare body', () => {
-    expect(parseCompleteResponse(completeFixture.data)?.completion_id).toBe(
-      completeFixture.data.completion_id,
-    );
+  it('accepts a {success, data} envelope', () => {
+    expect(
+      parseCompleteResponse({ success: true, data: completeFixture.body })
+        ?.completion_id,
+    ).toBe(completeFixture.body.completion_id);
   });
 
   it.each([

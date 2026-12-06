@@ -4,6 +4,7 @@
  */
 
 import { RRApiErrorV11, type RRClientV11 } from '../v11/client';
+import { WRITE_RETRY_ATTEMPTS } from '../v11/practiceErrors';
 import {
   RecommendAttemptKeys,
   formatNextEligible,
@@ -111,6 +112,99 @@ describe('requestPractice', () => {
       kind: 'error',
     });
   });
+});
+
+describe('requestPractice — B7 error codes', () => {
+  const inProgress = (next: string | null = null) =>
+    new RRApiErrorV11('write_in_progress', 'in progress', next);
+
+  it('retries write_in_progress with the SAME key after the Retry-After wait', async () => {
+    const recommendPractice = jest
+      .fn()
+      .mockRejectedValueOnce(inProgress('2026-12-06T10:00:01Z'))
+      .mockResolvedValueOnce(REC);
+    const client = { recommendPractice } as unknown as RRClientV11;
+    const sleep = jest.fn().mockResolvedValue(undefined);
+
+    await expect(
+      requestPractice(client, REQ, 'key_1', {
+        sleep,
+        now: () => Date.parse('2026-12-06T10:00:00Z'),
+      }),
+    ).resolves.toEqual({ kind: 'practice', recommendation: REC });
+    expect(recommendPractice.mock.calls.map(c => c[1])).toEqual([
+      'key_1',
+      'key_1',
+    ]);
+    expect(sleep).toHaveBeenCalledWith(1000);
+  });
+
+  it('bounds write_in_progress retries, then reports a retryable error', async () => {
+    const recommendPractice = jest.fn().mockRejectedValue(inProgress());
+    const client = { recommendPractice } as unknown as RRClientV11;
+    const sleep = jest.fn().mockResolvedValue(undefined);
+
+    await expect(
+      requestPractice(client, REQ, 'key_1', { sleep }),
+    ).resolves.toEqual({ kind: 'error' });
+    expect(recommendPractice).toHaveBeenCalledTimes(WRITE_RETRY_ATTEMPTS);
+    expect(new Set(recommendPractice.mock.calls.map(c => c[1]))).toEqual(
+      new Set(['key_1']),
+    );
+  });
+
+  it('caps a far-off Retry-After moment', async () => {
+    const recommendPractice = jest
+      .fn()
+      .mockRejectedValueOnce(inProgress('2026-12-06T11:00:00Z'))
+      .mockResolvedValueOnce(REC);
+    const sleep = jest.fn().mockResolvedValue(undefined);
+    await requestPractice(
+      { recommendPractice } as unknown as RRClientV11,
+      REQ,
+      'k',
+      { sleep, now: () => Date.parse('2026-12-06T10:00:00Z') },
+    );
+    expect(sleep.mock.calls[0][0]).toBeLessThanOrEqual(5000);
+  });
+
+  it.each([
+    'family_not_in_snapshot',
+    'trend_mismatch',
+    'recommendation_mismatch',
+  ] as const)(
+    'treats %s like a stale snapshot (refresh, choose again)',
+    async code => {
+      await expect(
+        requestPractice(
+          clientRejecting(new RRApiErrorV11(code, code)),
+          REQ,
+          'k',
+        ),
+      ).resolves.toEqual({ kind: 'stale' });
+    },
+  );
+
+  it.each([
+    'idempotency_conflict',
+    'idempotency_key_required',
+    'invalid_idempotency_key',
+    'idempotency_key_mismatch',
+  ] as const)(
+    'treats %s as a programming error (generic line, new key next time)',
+    async code => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      await expect(
+        requestPractice(
+          clientRejecting(new RRApiErrorV11(code, code)),
+          REQ,
+          'k',
+        ),
+      ).resolves.toEqual({ kind: 'invalid_request' });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(code));
+      warn.mockRestore();
+    },
+  );
 });
 
 describe('RecommendAttemptKeys', () => {

@@ -471,3 +471,98 @@ describe('Mirror Moment — practice and completion', () => {
     expect(b.completion_event_id).not.toBe(a.completion_event_id);
   });
 });
+
+describe('Mirror Moment — B7 error codes', () => {
+  it.each(['family_not_in_snapshot', 'trend_mismatch'] as const)(
+    'on %s refreshes the snapshot and asks the user to choose again',
+    async code => {
+      const fake = useClient(sixFamilies, SIX_V2);
+      fake.recommendPractice.mockRejectedValueOnce(
+        new RRApiErrorV11(code, code),
+      );
+      await renderScreen();
+      await selectFamily('Ease Pressure');
+      await tapContinue();
+
+      expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+      expect(screen.queryByTestId('rr-practice')).toBeNull();
+    },
+  );
+
+  it('an idempotency error shows the generic line and the next tap uses a new key', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const fake = useClient(sixFamilies);
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('idempotency_conflict', 'reused'),
+    );
+    await renderScreen();
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(screen.getByText(/couldn’t load that practice/)).toBeTruthy();
+
+    await tapContinue();
+    const keys = fake.recommendPractice.mock.calls.map(c => c[1]);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    warn.mockRestore();
+  });
+
+  it('recommendation_mismatch on Done closes the practice, refreshes and asks to choose again', async () => {
+    const fake = useClient(sixFamilies, SIX_V2);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('recommendation_mismatch', 'mismatch'),
+    );
+    await openPractice(fake);
+    await tapDone();
+
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      expect.anything(),
+    );
+
+    // The next Continue is a new attempt (new key) on the new snapshot.
+    await tapContinue();
+    const [first, firstKey] = fake.recommendPractice.mock.calls[0];
+    const [second, secondKey] = fake.recommendPractice.mock.calls[1];
+    expect(second.snapshot_id).toBe('snap_six_v2');
+    expect(first.snapshot_id).toBe('snap_six_families');
+    expect(secondKey).not.toBe(firstKey);
+  });
+
+  it('recommendation_not_found on Done fetches a new recommendation with a new key', async () => {
+    const fake = useClient(sixFamilies);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('recommendation_not_found', 'expired'),
+    );
+    fake.recommendPractice
+      .mockImplementationOnce(async (req: RecommendPracticeRequestV11) =>
+        recFor(req),
+      )
+      .mockImplementationOnce(async (req: RecommendPracticeRequestV11) => ({
+        ...recFor(req),
+        recommendation_id: 'rec_pressure_2',
+      }));
+    await openPractice(fake);
+    await tapDone();
+
+    expect(fake.recommendPractice).toHaveBeenCalledTimes(2);
+    const keys = fake.recommendPractice.mock.calls.map(c => c[1]);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await tapDone();
+    expect(fake.completePractice).toHaveBeenCalledTimes(2);
+    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
+    expect(b.recommendation_id).toBe('rec_pressure_2');
+    expect(b.completion_event_id).not.toBe(a.completion_event_id);
+    expect(mockNavigate).toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      { completionId: `cmp_${b.completion_event_id}` },
+    );
+  });
+});

@@ -8,7 +8,9 @@ import { RRApiErrorV11, type RRClientV11 } from '../v11/client';
 import {
   COMPLETION_TIMEOUT_MS,
   PracticeCompletion,
+  sendFeedback,
 } from '../v11/practiceCompletion';
+import { WRITE_RETRY_ATTEMPTS } from '../v11/practiceErrors';
 import type {
   CompletePracticeRequestV11,
   CompletePracticeResponseV11,
@@ -153,5 +155,68 @@ describe('PracticeCompletion', () => {
     const a = new PracticeCompletion(clientWith(complete), RUN);
     const b = new PracticeCompletion(clientWith(complete), RUN);
     expect(a.eventId).not.toBe(b.eventId);
+  });
+});
+
+describe('PracticeCompletion — write_in_progress', () => {
+  const inProgress = () =>
+    new RRApiErrorV11('write_in_progress', 'in progress', null);
+
+  it('retries with the identical frozen request after the wait', async () => {
+    const complete = jest
+      .fn()
+      .mockRejectedValueOnce(inProgress())
+      .mockResolvedValueOnce(ACCEPTED);
+    const sleep = jest.fn().mockResolvedValue(undefined);
+    const run = new PracticeCompletion(clientWith(complete), RUN, { sleep });
+
+    await expect(run.submit(true)).resolves.toEqual(ACCEPTED);
+    const [a, b] = sentRequests(complete);
+    expect(b).toBe(a);
+    expect(sleep).toHaveBeenCalledWith(1000);
+  });
+
+  it('gives up after a bounded number of attempts and keeps the event id', async () => {
+    const complete = jest.fn().mockRejectedValue(inProgress());
+    const sleep = jest.fn().mockResolvedValue(undefined);
+    const run = new PracticeCompletion(clientWith(complete), RUN, { sleep });
+
+    await expect(run.submit(null)).rejects.toMatchObject({
+      code: 'write_in_progress',
+    });
+    expect(complete).toHaveBeenCalledTimes(WRITE_RETRY_ATTEMPTS);
+    const ids = new Set(sentRequests(complete).map(r => r.completion_event_id));
+    expect(ids.size).toBe(1);
+  });
+});
+
+describe('sendFeedback', () => {
+  it('sends the vote', async () => {
+    const setFeedback = jest.fn().mockResolvedValue(undefined);
+    await sendFeedback({ setFeedback } as unknown as RRClientV11, 'c1', true);
+    expect(setFeedback).toHaveBeenCalledWith('c1', true);
+  });
+
+  it('drops completion_not_found silently with a log', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const setFeedback = jest
+      .fn()
+      .mockRejectedValue(new RRApiErrorV11('completion_not_found', 'gone'));
+    await expect(
+      sendFeedback({ setFeedback } as unknown as RRClientV11, 'c1', false),
+    ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('completion_not_found'),
+    );
+    warn.mockRestore();
+  });
+
+  it('rethrows any other failure', async () => {
+    const setFeedback = jest
+      .fn()
+      .mockRejectedValue(new RRApiErrorV11('network_error', 'offline'));
+    await expect(
+      sendFeedback({ setFeedback } as unknown as RRClientV11, 'c1', null),
+    ).rejects.toMatchObject({ code: 'network_error' });
   });
 });

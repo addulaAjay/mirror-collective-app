@@ -13,12 +13,18 @@
  *    network_error so the user can retry; if the original then succeeds late,
  *    that success is kept and the retry sends nothing.
  *
+ *  - write_in_progress (another request with this key is mid-write) is
+ *    retried with the identical frozen request after the server's wait,
+ *    a bounded number of times (practiceErrors.ts).
+ *
  * Success is only ever reported after the server accepted the completion.
+ * sendFeedback drops a vote for a completion the server no longer has.
  */
 
 import { uuidV4 } from '@utils/uuid';
 
 import { RRApiErrorV11, type RRClientV11 } from './client';
+import { isCode, withWriteRetry, type Sleep } from './practiceErrors';
 import type {
   CompletePracticeRequestV11,
   CompletePracticeResponseV11,
@@ -35,6 +41,8 @@ export interface PracticeRunContext {
 export interface PracticeCompletionOptions {
   newEventId?: () => string;
   timeoutMs?: number;
+  /** Wait between write_in_progress retries (tests inject a fake). */
+  sleep?: Sleep;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -62,6 +70,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export class PracticeCompletion {
   readonly eventId: string;
   private readonly timeoutMs: number;
+  private readonly sleep: Sleep | undefined;
   private request: CompletePracticeRequestV11 | null = null;
   private inFlight: Promise<CompletePracticeResponseV11> | null = null;
   private result: CompletePracticeResponseV11 | null = null;
@@ -73,6 +82,7 @@ export class PracticeCompletion {
   ) {
     this.eventId = (opts.newEventId ?? uuidV4)();
     this.timeoutMs = opts.timeoutMs ?? COMPLETION_TIMEOUT_MS;
+    this.sleep = opts.sleep;
   }
 
   /** The accepted completion, once the server has accepted it. */
@@ -85,7 +95,9 @@ export class PracticeCompletion {
     if (this.inFlight) return this.inFlight;
 
     const request = this.request ?? this.freeze(helpful);
-    const call = this.client.completePractice(request).then(res => {
+    const call = withWriteRetry(() => this.client.completePractice(request), {
+      sleep: this.sleep,
+    }).then(res => {
       // Kept even if it arrives after the timeout fired.
       this.result = res;
       return res;
@@ -112,5 +124,23 @@ export class PracticeCompletion {
     });
     this.request = request;
     return request;
+  }
+}
+
+/**
+ * PATCH the helpful vote. completion_not_found means there is nothing to
+ * attach it to (the completion is gone); the vote is optional, so it is
+ * dropped with a log instead of surfacing an error. Anything else rethrows.
+ */
+export async function sendFeedback(
+  client: RRClientV11,
+  completionId: string,
+  helpful: boolean | null,
+): Promise<void> {
+  try {
+    await client.setFeedback(completionId, helpful);
+  } catch (err) {
+    if (!isCode(err, 'completion_not_found')) throw err;
+    console.warn('[rr-1.1] feedback dropped: completion_not_found');
   }
 }

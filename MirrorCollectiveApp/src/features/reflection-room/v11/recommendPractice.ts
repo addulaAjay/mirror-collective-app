@@ -4,7 +4,10 @@
  *  - requestPractice turns the client's typed errors into one outcome the
  *    screen can render: the practice, a cooldown with its next eligible time,
  *    no eligible practice, a stale snapshot (refresh, then let the user
- *    retry), or a retryable error. It never throws.
+ *    choose again), an invalid request (a bad idempotency key: a bug, shown
+ *    as the generic line, next attempt gets a new key) or a retryable error.
+ *    write_in_progress is retried with the same key (bounded) before any of
+ *    these is returned. It never throws. See practiceErrors.ts.
  *  - RecommendAttemptKeys keeps one idempotency key per attempt: a retry of
  *    the same snapshot + family reuses the key; a different family, a new
  *    snapshot or a finished run starts a new attempt.
@@ -13,6 +16,13 @@
 import { uuidV4 } from '@utils/uuid';
 
 import { RRApiErrorV11, type RRClientV11 } from './client';
+import {
+  isIdempotencyMisuse,
+  isSnapshotMismatch,
+  logProgrammingError,
+  withWriteRetry,
+  type WriteRetryOptions,
+} from './practiceErrors';
 import type {
   LoopFamily,
   RecommendPracticeRequestV11,
@@ -24,15 +34,20 @@ export type RecommendOutcome =
   | { kind: 'cooldown'; nextEligibleAt: string | null }
   | { kind: 'no_practice' }
   | { kind: 'stale' }
+  | { kind: 'invalid_request' }
   | { kind: 'error' };
 
 export async function requestPractice(
   client: RRClientV11,
   req: RecommendPracticeRequestV11,
   idempotencyKey: string,
+  retry: WriteRetryOptions = {},
 ): Promise<RecommendOutcome> {
   try {
-    const recommendation = await client.recommendPractice(req, idempotencyKey);
+    const recommendation = await withWriteRetry(
+      () => client.recommendPractice(req, idempotencyKey),
+      retry,
+    );
     // Never show a practice for a family the user did not choose (§11).
     if (recommendation.loop_family !== req.loop_family) {
       return { kind: 'error' };
@@ -45,13 +60,16 @@ export async function requestPractice(
 
 function outcomeForError(err: unknown): RecommendOutcome {
   if (!(err instanceof RRApiErrorV11)) return { kind: 'error' };
+  if (isSnapshotMismatch(err)) return { kind: 'stale' };
+  if (isIdempotencyMisuse(err)) {
+    logProgrammingError(err, 'POST /echo/recommend-practice');
+    return { kind: 'invalid_request' };
+  }
   switch (err.code) {
     case 'cooldown_active':
       return { kind: 'cooldown', nextEligibleAt: err.nextEligibleAt };
     case 'no_eligible_practice':
       return { kind: 'no_practice' };
-    case 'stale_snapshot':
-      return { kind: 'stale' };
     default:
       return { kind: 'error' };
   }
