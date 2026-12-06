@@ -11,9 +11,9 @@
  *    idempotency error shows the generic line and drops the key; other
  *    failures keep selection and key for a retry. write_in_progress is
  *    retried with the same key inside requestPractice / PracticeCompletion.
- *  - On Done, recommendation_mismatch closes the practice, refreshes and asks
- *    the user to choose again; recommendation_not_found (expired) fetches a
- *    new recommendation with a new key and opens it.
+ *  - On Done, recommendation_mismatch and recommendation_not_found (expired)
+ *    close the practice, refresh and ask the user to choose again. The app
+ *    never opens a different practice on its own after the user finished one.
  *  - A practice opens with its own PracticeCompletion (one
  *    completion_event_id per run). Done reports success only after the
  *    server accepted it; then the snapshot is refreshed (scores are never
@@ -159,8 +159,11 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
 
   /** Done failed for a reason the frozen request can never fix. */
   const recoverFromCompletionError = useCallback(
-    async (err: unknown): Promise<boolean> => {
-      if (isSnapshotMismatch(err)) {
+    (err: unknown): boolean => {
+      if (
+        isSnapshotMismatch(err) ||
+        isCode(err, 'recommendation_not_found')
+      ) {
         completion.current = null;
         keys.reset();
         store.refresh().catch(() => undefined);
@@ -171,27 +174,12 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
         });
         return true;
       }
-      if (isCode(err, 'recommendation_not_found')) {
-        completion.current = null;
-        keys.reset();
-        if (selected === null || snapshotId === null) {
-          store.refresh().catch(() => undefined);
-          setPhase({
-            kind: 'unavailable',
-            reason: 'stale',
-            nextEligibleAt: null,
-          });
-          return true;
-        }
-        await recommend(selected, snapshotId);
-        return true;
-      }
       if (isIdempotencyMisuse(err)) {
         logProgrammingError(err, 'POST /practice/complete');
       }
       return false;
     },
-    [keys, recommend, selected, snapshotId, store],
+    [keys, store],
   );
 
   const setHelpful = useCallback((value: boolean | null) => {
@@ -222,16 +210,9 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
       setPhase(IDLE);
       onCompleted(accepted.completion_id);
     } catch (err) {
-      if (!mounted.current) {
-        busy.current = false;
-        return;
-      }
-      try {
-        if (await recoverFromCompletionError(err)) return;
-      } finally {
-        busy.current = false;
-      }
+      busy.current = false;
       if (!mounted.current) return;
+      if (recoverFromCompletionError(err)) return;
       setPhase(p =>
         p.kind === 'practice' ? { ...p, saving: false, failed: true } : p,
       );

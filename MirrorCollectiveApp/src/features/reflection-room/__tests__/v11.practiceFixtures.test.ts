@@ -185,6 +185,20 @@ describe('MockRRClientV11 serves the practice fixtures', () => {
     );
   });
 
+  it('echoes the requested snapshot, family and trend over the fixture', async () => {
+    const req: RecommendPracticeRequestV11 = {
+      snapshot_id: 'snap_user_selected',
+      loop_family: 'grief',
+      trend_state: 'steady',
+      source_screen: 'mirror_moment',
+    };
+    const res = await mock().recommendPractice(req, 'k');
+    expect(res.snapshot_id).toBe('snap_user_selected');
+    expect(res.loop_family).toBe('grief');
+    expect(res.trend_state).toBe('steady');
+    expect(res.recommendation_id).toBe(recommendRising.body.recommendation_id);
+  });
+
   it('complete has the complete_success shape and keeps the fixture timestamp format', async () => {
     const res = await mock().completePractice(COMPLETE_REQ);
     const fixture = parseCompleteResponse(completeSuccess.body);

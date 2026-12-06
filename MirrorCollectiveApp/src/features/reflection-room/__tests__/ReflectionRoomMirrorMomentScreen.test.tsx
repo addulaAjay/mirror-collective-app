@@ -533,36 +533,29 @@ describe('Mirror Moment — B7 error codes', () => {
     expect(secondKey).not.toBe(firstKey);
   });
 
-  it('recommendation_not_found on Done fetches a new recommendation with a new key', async () => {
-    const fake = useClient(sixFamilies);
+  it('recommendation_not_found on Done closes the practice and asks to choose again (no second practice)', async () => {
+    const fake = useClient(sixFamilies, SIX_V2);
     fake.completePractice.mockRejectedValueOnce(
       new RRApiErrorV11('recommendation_not_found', 'expired'),
     );
-    fake.recommendPractice
-      .mockImplementationOnce(async (req: RecommendPracticeRequestV11) =>
-        recFor(req),
-      )
-      .mockImplementationOnce(async (req: RecommendPracticeRequestV11) => ({
-        ...recFor(req),
-        recommendation_id: 'rec_pressure_2',
-      }));
     await openPractice(fake);
     await tapDone();
 
-    expect(fake.recommendPractice).toHaveBeenCalledTimes(2);
-    const keys = fake.recommendPractice.mock.calls.map(c => c[1]);
-    expect(keys[1]).not.toBe(keys[0]);
-    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    // No new recommendation is fetched or opened on the user's behalf, so a
+    // stale snapshot_id is never re-sent during recovery.
+    expect(fake.recommendPractice).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+    expect(screen.queryByText(/couldn’t load that practice/)).toBeNull();
     expect(mockNavigate).not.toHaveBeenCalled();
 
-    await tapDone();
-    expect(fake.completePractice).toHaveBeenCalledTimes(2);
-    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
-    expect(b.recommendation_id).toBe('rec_pressure_2');
-    expect(b.completion_event_id).not.toBe(a.completion_event_id);
-    expect(mockNavigate).toHaveBeenCalledWith(
-      'ReflectionRoomPracticeComplete',
-      { completionId: `cmp_${b.completion_event_id}` },
-    );
+    // The next Continue is a new attempt (new key) on the refreshed snapshot.
+    await tapContinue();
+    const [, firstKey] = fake.recommendPractice.mock.calls[0];
+    const [second, secondKey] = fake.recommendPractice.mock.calls[1];
+    expect(second.snapshot_id).toBe('snap_six_v2');
+    expect(secondKey).not.toBe(firstKey);
   });
+
 });
