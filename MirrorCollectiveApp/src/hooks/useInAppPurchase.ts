@@ -19,6 +19,7 @@ import {
   type ProductPurchase,
 } from 'react-native-iap';
 
+import { BUNDLE_ID, productIdsFor } from '@/constants/config/environment';
 import { subscriptionApiService } from '@/services/api/subscriptionApi';
 
 /**
@@ -66,28 +67,10 @@ const IAP_INIT_TIMEOUT_MS = 10000;
 // sheet isn't available (e.g. older iOS, or the call rejects).
 const MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
 
-// Product IDs
-const PRODUCT_IDS = {
-  // Must match the product IDs created in App Store Connect exactly (product
-  // IDs are immutable once created). ASC group "Mirror Basic":
-  //   com.themirrorcollective.mirror.monthly / .yearly
-  CORE_MONTHLY: Platform.select({
-    ios: 'com.themirrorcollective.mirror.monthly',
-    android: 'com.themirrorcollective.mirror.monthly',
-  })!,
-  CORE_YEARLY: Platform.select({
-    ios: 'com.themirrorcollective.mirror.yearly',
-    android: 'com.themirrorcollective.mirror.yearly',
-  })!,
-  STORAGE_MONTHLY: Platform.select({
-    ios: 'com.themirrorcollective.mirror.storage.monthly',
-    android: 'com.themirrorcollective.mirror.storage.monthly',
-  })!,
-  STORAGE_YEARLY: Platform.select({
-    ios: 'com.themirrorcollective.mirror.storage.yearly',
-    android: 'com.themirrorcollective.mirror.storage.yearly',
-  })!,
-};
+// Product IDs. The App Store app and the TestFlight-only beta app each sell
+// their own products (IDs are per app in App Store Connect). See
+// productIdsFor in @constants/config/environment.
+const PRODUCT_IDS = productIdsFor(BUNDLE_ID);
 
 /**
  * Localized App Store / Play Store price for a product (e.g. "$9.99"), or the
@@ -314,7 +297,10 @@ const startConnection = async (): Promise<void> => {
     setState({ products: availableProducts, loading: false });
   } catch (error: any) {
     console.error('IAP initialization error:', error);
-    setState({ loading: false, error: 'Failed to initialize store connection' });
+    setState({
+      loading: false,
+      error: 'Failed to initialize store connection',
+    });
   }
 };
 
@@ -427,14 +413,20 @@ const manageSubscriptions = async (): Promise<void> => {
       return;
     } catch (error) {
       if (__DEV__) {
-        console.warn('showManageSubscriptions failed, falling back to URL:', error);
+        console.warn(
+          'showManageSubscriptions failed, falling back to URL:',
+          error,
+        );
       }
     }
   }
   try {
     await Linking.openURL(MANAGE_SUBSCRIPTIONS_URL);
   } catch {
-    Alert.alert('Unable to open', 'Please open Settings to manage your subscription.');
+    Alert.alert(
+      'Unable to open',
+      'Please open Settings to manage your subscription.',
+    );
   }
 };
 

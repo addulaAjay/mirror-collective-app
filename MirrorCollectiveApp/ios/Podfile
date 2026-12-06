@@ -16,6 +16,10 @@ require File.join(
 # use_modular_headers!
 
 platform :ios, min_ios_version_supported
+
+# Beta = the TestFlight-only beta app (bundle ...mirror.beta, staging API).
+# Built like Release; see src/constants/config/environment.ts.
+project 'MirrorCollectiveApp', 'Debug' => :debug, 'Release' => :release, 'Beta' => :release
 prepare_react_native_project!
 
 # Enable static frameworks for Firebase support

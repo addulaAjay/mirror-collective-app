@@ -3,13 +3,13 @@ jest.mock('react-native', () => {
   return {
     Platform: {
       OS: 'ios',
-      select: jest.fn((options) => options.ios),
+      select: jest.fn(options => options.ios),
     },
     // Mock for react-native-linear-gradient if imported from RN?
     // Actually it's a separate package.
     StyleSheet: {
-      create: (obj) => obj,
-      flatten: (obj) => obj,
+      create: obj => obj,
+      flatten: obj => obj,
     },
     Dimensions: {
       get: jest.fn(() => ({ width: 375, height: 667 })),
@@ -81,13 +81,16 @@ jest.mock('react-native', () => {
       request: jest.fn(() => Promise.resolve('granted')),
       requestMultiple: jest.fn(() => Promise.resolve({})),
     },
-    StatusBar: Object.assign(jest.fn(() => null), { 
-      currentHeight: 0, 
-      setBarStyle: jest.fn(), 
-      setHidden: jest.fn(), 
-      setTranslucent: jest.fn(), 
-      setBackgroundColor: jest.fn() 
-    }),
+    StatusBar: Object.assign(
+      jest.fn(() => null),
+      {
+        currentHeight: 0,
+        setBarStyle: jest.fn(),
+        setHidden: jest.fn(),
+        setTranslucent: jest.fn(),
+        setBackgroundColor: jest.fn(),
+      },
+    ),
     Keyboard: {
       dismiss: jest.fn(),
       // Real RN returns an EmitterSubscription with .remove(). Components that
@@ -168,13 +171,13 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 // Mock react-i18next
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key) => key,
+    t: key => key,
     i18n: {
       changeLanguage: () => new Promise(() => {}),
     },
   }),
-  withTranslation: () => (Component) => {
-    Component.defaultProps = { ...Component.defaultProps, t: (key) => key };
+  withTranslation: () => Component => {
+    Component.defaultProps = { ...Component.defaultProps, t: key => key };
     return Component;
   },
   initReactI18next: {
@@ -285,7 +288,10 @@ jest.mock('react-native-keyboard-controller', () => ({
     setDefaultMode: jest.fn(),
   },
   useKeyboardHandler: jest.fn(),
-  useKeyboardAnimation: () => ({ height: { value: 0 }, progress: { value: 0 } }),
+  useKeyboardAnimation: () => ({
+    height: { value: 0 },
+    progress: { value: 0 },
+  }),
   useKeyboardState: () => ({ isVisible: false, height: 0 }),
 }));
 
@@ -309,7 +315,7 @@ jest.mock('react-native-blob-util', () => {
     __esModule: true,
     default: {
       fetch: jest.fn(() => task),
-      wrap: jest.fn((p) => p),
+      wrap: jest.fn(p => p),
       fs: {
         // Default to "size unknown" so compress.ts gracefully falls
         // through. Individual tests can override via
@@ -336,15 +342,13 @@ jest.mock('react-native-blob-util', () => {
 // they want to assert behavior; in that case override per-test.
 jest.mock('react-native-compressor', () => ({
   __esModule: true,
-  Video: { compress: jest.fn((uri) => Promise.resolve(uri)) },
-  Image: { compress: jest.fn((uri) => Promise.resolve(uri)) },
+  Video: { compress: jest.fn(uri => Promise.resolve(uri)) },
+  Image: { compress: jest.fn(uri => Promise.resolve(uri)) },
   // Poster-frame extractor. Default: rejects so the poster pipeline
   // silently no-ops in tests that don't opt in. Override per-test:
   //   jest.requireMock('react-native-compressor').createVideoThumbnail
   //     .mockResolvedValue({ path: '/cache/thumb.jpg', size: 1, mime: 'image/jpeg', width: 1, height: 1 })
-  createVideoThumbnail: jest.fn(() =>
-    Promise.reject(new Error('not mocked')),
-  ),
+  createVideoThumbnail: jest.fn(() => Promise.reject(new Error('not mocked'))),
 }));
 
 // Mock react-native-image-picker — native module. Defaults to the
@@ -415,6 +419,15 @@ jest.mock('react-native-vision-camera', () => ({
 jest.mock('expo-image', () => ({
   __esModule: true,
   Image: 'Image',
+}));
+
+// Mock expo-application — native module, absent in Jest. Reports the App
+// Store bundle so every test runs as the production app unless it overrides.
+jest.mock('expo-application', () => ({
+  __esModule: true,
+  applicationId: 'com.themirrorcollective.mirror',
+  nativeApplicationVersion: '0.0.0',
+  nativeBuildVersion: '0',
 }));
 
 // Mock react-native-tts — its native module would crash jest at import.

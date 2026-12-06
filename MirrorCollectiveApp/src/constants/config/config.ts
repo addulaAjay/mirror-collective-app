@@ -1,16 +1,12 @@
-// Production API gateway (production stage → production APNs). Release builds —
-// including TestFlight and the App Store — ALWAYS talk to this host so a
-// production push token never gets registered against a sandbox/staging
-// backend (and vice-versa). See docs/SOUL_PINGS_PRD.md / iOS APNs notes.
-const PROD_HOST = 'https://ct3onxgeol.execute-api.us-east-1.amazonaws.com';
+import { BACKEND, HOSTS } from './environment';
 
-// Debug-only override for local / staging work (e.g. MIRROR_API_BASE_URL set in
-// a .env consumed at build time). Ignored in release builds on purpose.
-const HOST_OVERRIDE =
-  process.env.MIRROR_API_BASE_URL || process.env.API_BASE_URL;
-
-// __DEV__ is false in Release/TestFlight/App Store builds, true under Metro.
-const DEFAULT_HOST = __DEV__ ? HOST_OVERRIDE || PROD_HOST : PROD_HOST;
+// The App Store app talks to production; the TestFlight-only beta app and
+// every development build talk to staging. See ./environment.ts.
+//
+// Push tokens follow the same split: production-signed builds (App Store and
+// beta) register production APNs tokens against a production-APNs platform
+// app, and debug builds register sandbox tokens against staging's sandbox app.
+const DEFAULT_HOST = HOSTS[BACKEND];
 
 export const API_CONFIG = {
   HOST: DEFAULT_HOST,
