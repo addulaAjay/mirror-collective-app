@@ -158,6 +158,15 @@ function isErrorEnvelope(env: ErrorEnvelope): boolean {
   return env.success === false;
 }
 
+/**
+ * BaseApiService reports an unreachable server as status 'NetworkError'
+ * (ApiErrorHandler.handleSystemError); a bare throw has no status. A timeout
+ * ('TimeoutError') or an HTTP status is not "offline".
+ */
+function isUnreachable(status: unknown): boolean {
+  return status === undefined || status === 0 || status === 'NetworkError';
+}
+
 function toRRError(err: unknown, op: string): RRApiErrorV11 {
   if (err instanceof RRApiErrorV11) return err;
   if (err instanceof SnapshotContractError) {
@@ -165,8 +174,10 @@ function toRRError(err: unknown, op: string): RRApiErrorV11 {
   }
   const e = err as { message?: unknown; status?: unknown };
   const message = typeof e?.message === 'string' ? e.message : `${op} failed`;
-  const network = e?.status === undefined || e?.status === 0;
-  return new RRApiErrorV11(network ? 'network_error' : 'unknown', message);
+  return new RRApiErrorV11(
+    isUnreachable(e?.status) ? 'network_error' : 'unknown',
+    message,
+  );
 }
 
 /** §14: reject the invalid payload and log a contract fault. */

@@ -151,6 +151,22 @@ export const ECHO_SIGNATURE = {
   refreshFailed: 'We couldn’t refresh your Echo Signature.',
   asOfPrefix: 'Showing patterns as of',
   retry: 'Retry',
+  // Offline (§14 "Snapshot network failure") and stale last-updated time.
+  // No Figma frames yet (designer list in the visual-QA reports).
+  offline: 'You’re offline. Showing your last saved patterns.',
+  offlineBody: 'You’re offline. Check your connection and try again.',
+  lastUpdatedPrefix: 'Last updated',
+} as const;
+
+/**
+ * Private Mode mask (§14 "Mask specifics until Reveal"), shared by Echo
+ * Signature, Echo Map and Mirror Moment. No Figma frame yet.
+ */
+export const PRIVATE_MODE = {
+  header: 'PRIVATE MODE',
+  body: 'Your patterns are hidden while Private Mode is on.',
+  reveal: 'REVEAL',
+  revealLabel: 'Reveal patterns',
 } as const;
 
 // ---------------------------------------------------------------------------

@@ -1,17 +1,15 @@
 /**
  * Tests for JourneyContext — verifies that welcome-seen state syncs from
- * AsyncStorage and that session/snapshot mutations update the context.
+ * AsyncStorage and that session mutations update the context. The V1
+ * snapshot cache is gone: the rr-1.1 SnapshotStore holds the snapshot.
  */
 
-import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
-import {
-  JourneyProvider,
-  useJourney,
-} from '../state/JourneyContext';
-import type { MotifPayload, SnapshotResponse } from '../api/types';
+import type { MotifPayload } from '../api/types';
+import { JourneyProvider, useJourney } from '../state/JourneyContext';
 
 const mockMotif: MotifPayload = {
   motif_id: 'spiral',
@@ -24,13 +22,6 @@ const mockMotif: MotifPayload = {
   scores: { evolution: 4 },
   explanation: ['Q3=spiral'],
   override_allowed: false,
-};
-
-const mockSnapshot: SnapshotResponse = {
-  session_id: 'sess-1',
-  motif_context: { motif_id: 'spiral', room_skin: 'Spiral Room' },
-  loops: [],
-  updated_at: '2026-05-03T00:00:00Z',
 };
 
 describe('JourneyContext', () => {
@@ -93,26 +84,13 @@ describe('JourneyContext', () => {
     expect(result.current.motif).toEqual(mockMotif);
   });
 
-  it('setSnapshot updates the cached snapshot', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(null);
-    const { result } = renderHook(() => useJourney(), { wrapper });
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
-
-    act(() => {
-      result.current.setSnapshot(mockSnapshot);
-    });
-
-    expect(result.current.snapshot).toEqual(mockSnapshot);
-  });
-
-  it('reset clears session, motif, and snapshot but preserves welcome flag', async () => {
+  it('reset clears session and motif but preserves welcome flag', async () => {
     (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce('true');
     const { result } = renderHook(() => useJourney(), { wrapper });
     await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
 
     act(() => {
       result.current.setSession({ sessionId: 'sess-1', motif: mockMotif });
-      result.current.setSnapshot(mockSnapshot);
     });
     expect(result.current.sessionId).toBe('sess-1');
 
@@ -122,7 +100,8 @@ describe('JourneyContext', () => {
 
     expect(result.current.sessionId).toBeNull();
     expect(result.current.motif).toBeNull();
-    expect(result.current.snapshot).toBeNull();
+    expect('snapshot' in result.current).toBe(false);
+    expect('setSnapshot' in result.current).toBe(false);
     expect(result.current.welcomeSeen).toBe(true);
   });
 

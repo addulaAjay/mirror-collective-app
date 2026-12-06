@@ -48,11 +48,11 @@ export const API_CONFIG = {
       SNAPSHOT: '/api/echo/snapshot',
       RECOMMEND_PRACTICE: '/api/echo/recommend-practice',
       PRACTICE_COMPLETE: '/api/practice/complete',
-      PRACTICE_HELPFUL: '/api/practice/complete/{completion_id}/helpful',
       // rr-1.1 (handoff V1.1 §13)
       PRACTICE_FEEDBACK: '/api/practice/completions/{completion_id}/feedback',
-      ROOM_OVERRIDE: '/api/me/reflection/room',
-      TELEMETRY_EVENT: '/api/telemetry/event',
+      // User flags (reduced_motion, private_mode, no_breathwork), §14.
+      PREFERENCES: '/api/me/preferences',
+      PRIVATE_MODE_REVEAL: '/api/me/private-mode/reveal',
     },
     SOUL_PING: {
       // Report a ping as seen/opened so the backend sends a re-engagement

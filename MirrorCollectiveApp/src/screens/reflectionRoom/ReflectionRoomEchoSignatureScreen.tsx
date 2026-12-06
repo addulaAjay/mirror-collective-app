@@ -14,6 +14,9 @@
  * While extraction is pending the snapshot is re-polled with bounded backoff
  * (usePendingAnalysisPoll); with no loops yet, pending shows the loading
  * layout and a failed analysis the error layout, never an empty result.
+ * Offline keeps the last cards with an offline notice (or an offline error
+ * with nothing loaded); stale shows its last-updated time; Private Mode masks
+ * the cards until Reveal (§14, docs/visual-qa/reflection-room-global-states.md).
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -34,6 +37,7 @@ import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
 import EchoSignatureCard from '@features/reflection-room/components/EchoSignatureCard';
+import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
 import { ECHO_SIGNATURE } from '@features/reflection-room/copy/strings';
 import { useRRSnapshot } from '@features/reflection-room/v11';
@@ -44,6 +48,7 @@ import {
 } from '@features/reflection-room/v11/signatureView';
 import type { LoopV11 } from '@features/reflection-room/v11/types';
 import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
+import { useRoomPrivacy } from '@features/reflection-room/v11/usePrivateReveal';
 import {
   fontFamily,
   fontSize,
@@ -81,6 +86,7 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { refresh, ...state } = useRRSnapshot({ refreshOnMount: true });
   const view = signatureView(state);
+  const privacy = useRoomPrivacy('echo_signature');
   usePendingAnalysisPoll(
     state.snapshot?.analysis_status === 'pending',
     refresh,
@@ -100,6 +106,8 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
           <CardsState
             loops={view.loops}
             notice={view.notice}
+            masked={privacy.masked}
+            onReveal={privacy.reveal}
             onBack={() => navigation.goBack()}
             onRetry={retry}
             onOpenMap={() => navigation.navigate('ReflectionRoomEchoMap')}
@@ -136,7 +144,11 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
             {view.kind === 'error' && (
               <StateBlock
                 header={ECHO_SIGNATURE.errorHeader}
-                body={ECHO_SIGNATURE.errorBody}
+                body={
+                  view.offline
+                    ? ECHO_SIGNATURE.offlineBody
+                    : ECHO_SIGNATURE.errorBody
+                }
                 cta={ECHO_SIGNATURE.tryAgain}
                 ctaLabel="Try again"
                 onPress={retry}
@@ -144,7 +156,7 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
             )}
             {view.kind === 'message' && isEvidenceMessage(view.message) && (
               <>
-                {view.notice && (
+                {view.notice && view.notice.kind !== 'stale' && (
                   <SignatureNoticeBanner notice={view.notice} onRetry={retry} />
                 )}
                 <StateBlock
@@ -153,6 +165,10 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
                   ctaLabel="Open Mirror Chat"
                   onPress={openChat}
                 />
+                {/* Stale: the last-updated time sits under the message. */}
+                {view.notice?.kind === 'stale' && (
+                  <SignatureNoticeBanner notice={view.notice} onRetry={retry} />
+                )}
               </>
             )}
           </ScrollView>
@@ -171,6 +187,9 @@ export default ReflectionRoomEchoSignatureScreen;
 interface CardsStateProps {
   loops: readonly LoopV11[];
   notice: SignatureNotice | null;
+  /** Private Mode: hide the cards until Reveal (§14). */
+  masked: boolean;
+  onReveal: () => void;
   onBack: () => void;
   onRetry: () => void;
   onOpenMap: () => void;
@@ -179,6 +198,8 @@ interface CardsStateProps {
 const CardsState: React.FC<CardsStateProps> = ({
   loops,
   notice,
+  masked,
+  onReveal,
   onBack,
   onRetry,
   onOpenMap,
@@ -219,12 +240,16 @@ const CardsState: React.FC<CardsStateProps> = ({
 
     {notice && <SignatureNoticeBanner notice={notice} onRetry={onRetry} />}
 
-    {/* Figma 7938:2849 — 8pt inset list, 12 gap. */}
-    <View style={styles.cards}>
-      {loops.map(loop => (
-        <EchoSignatureCard key={loop.loop_family} loop={loop} />
-      ))}
-    </View>
+    {masked ? (
+      <PrivateModeMask onReveal={onReveal} />
+    ) : (
+      /* Figma 7938:2849 — 8pt inset list, 12 gap. */
+      <View style={styles.cards}>
+        {loops.map(loop => (
+          <EchoSignatureCard key={loop.loop_family} loop={loop} />
+        ))}
+      </View>
+    )}
 
     <Button
       variant="primary"

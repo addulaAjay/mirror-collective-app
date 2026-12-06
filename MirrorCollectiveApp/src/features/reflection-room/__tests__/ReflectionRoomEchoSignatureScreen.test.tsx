@@ -51,6 +51,7 @@ jest.mock('@components/LogoHeader', () => {
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
 
 import {
+  __setPrefsClientForTests,
   __setRRClientV11ForTests,
   getSnapshotStore,
   resetReflectionRoomV11,
@@ -59,8 +60,14 @@ import analysisPending from '../v11/__fixtures__/analysis_pending.json';
 import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
 import noActive from '../v11/__fixtures__/no_active.json';
 import section6 from '../v11/__fixtures__/section6_rising_high.json';
-import { MockRRClientV11, type MockScenario } from '../v11/client';
+import stale from '../v11/__fixtures__/stale.json';
+import {
+  MockRRClientV11,
+  RRApiErrorV11,
+  type MockScenario,
+} from '../v11/client';
 import type { RRClientV11 } from '../v11/client';
+import { MockPrefsClient } from '../v11/preferences';
 
 function useScenario(scenario: MockScenario): MockRRClientV11 {
   const client = new MockRRClientV11({ scenario, latencyMs: 0 });
@@ -94,9 +101,15 @@ const EMPTY_RESULT_COPY = [
 beforeEach(() => {
   mockNavigate.mockReset();
   mockGoBack.mockReset();
+  __setPrefsClientForTests(new MockPrefsClient());
 });
 
-afterEach(() => __setRRClientV11ForTests(null));
+afterEach(() => {
+  __setRRClientV11ForTests(null);
+  __setPrefsClientForTests(null);
+});
+
+const OFFLINE = () => new RRApiErrorV11('network_error', 'offline');
 
 describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
   it('shows the loading state until the snapshot arrives', () => {
@@ -166,6 +179,74 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
       screen.getByText('Share a new reflection to refresh your map.'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Open Mirror Chat')).toBeTruthy();
+  });
+
+  it('stale: shows when the map was last updated', async () => {
+    useScenario('stale');
+    await renderScreen();
+    expect(screen.getByText(/^Last updated /)).toBeTruthy();
+    // Nothing to retry: only a new reflection refreshes a stale map.
+    expect(screen.queryByLabelText('Retry')).toBeNull();
+    expect(stale.observed_through).toBeTruthy();
+  });
+
+  it('offline with nothing loaded yet: offline error with TRY AGAIN', async () => {
+    useSnapshots(OFFLINE());
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expect(
+      screen.getByText('You’re offline. Check your connection and try again.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Try again')).toBeTruthy();
+  });
+
+  it('offline after a good load: keeps the cards and says it is offline, with the time', async () => {
+    useSnapshots(section6, OFFLINE());
+    await renderScreen();
+    await renderScreen();
+    expect(screen.getAllByTestId('rr-signature-card').length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.getAllByText('You’re offline. Showing your last saved patterns.')
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/^Showing patterns as of /).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Retry').length).toBeGreaterThan(0);
+  });
+
+  describe('Private Mode (§14)', () => {
+    beforeEach(() => {
+      __setPrefsClientForTests(new MockPrefsClient({ private_mode: true }));
+    });
+
+    it('masks the cards until Reveal', async () => {
+      const prefs = new MockPrefsClient({ private_mode: true });
+      const beacon = jest.spyOn(prefs, 'sendRevealBeacon');
+      __setPrefsClientForTests(prefs);
+      useScenario('section6_rising_high');
+      await renderScreen();
+
+      expect(screen.queryByTestId('rr-signature-card')).toBeNull();
+      expect(screen.queryByText('OVERWHELM')).toBeNull();
+      expect(screen.queryByText(/too much at once/)).toBeNull();
+      expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Reveal patterns'));
+      });
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+      expect(beacon).toHaveBeenCalledWith('echo_signature');
+    });
+
+    it('does not mask state messages that carry no specifics', async () => {
+      useScenario('insufficient_evidence');
+      await renderScreen();
+      expect(screen.queryByText('PRIVATE MODE')).toBeNull();
+      expect(screen.getByLabelText('Open Mirror Chat')).toBeTruthy();
+    });
   });
 
   it('no active families: describes the evidence, not the person', async () => {

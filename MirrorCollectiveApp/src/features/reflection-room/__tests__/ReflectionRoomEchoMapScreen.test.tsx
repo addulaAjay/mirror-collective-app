@@ -51,11 +51,20 @@ jest.mock('@components/LogoHeader', () => {
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
 
 import { trendColor } from '../components/trendColors';
-import { __setRRClientV11ForTests, getSnapshotStore } from '../v11';
+import {
+  __setPrefsClientForTests,
+  __setRRClientV11ForTests,
+  getSnapshotStore,
+} from '../v11';
 import fourMixed from '../v11/__fixtures__/four_mixed.json';
 import sixFamilies from '../v11/__fixtures__/six_families.json';
-import { MockRRClientV11, type MockScenario } from '../v11/client';
+import {
+  MockRRClientV11,
+  RRApiErrorV11,
+  type MockScenario,
+} from '../v11/client';
 import type { RRClientV11 } from '../v11/client';
+import { MockPrefsClient } from '../v11/preferences';
 
 function useScenario(scenario: MockScenario): void {
   __setRRClientV11ForTests(new MockRRClientV11({ scenario, latencyMs: 0 }));
@@ -155,10 +164,12 @@ beforeEach(() => {
     .mockImplementation(() => Promise.resolve(reduceMotion));
   loopSpy = jest.spyOn(Animated, 'loop');
   loopSpy.mockClear();
+  __setPrefsClientForTests(new MockPrefsClient());
 });
 
 afterEach(() => {
   __setRRClientV11ForTests(null);
+  __setPrefsClientForTests(null);
   jest.restoreAllMocks();
 });
 
@@ -423,6 +434,47 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     expect(screen.getByText('We couldn’t refresh your Echo Map.')).toBeTruthy();
   });
 
+  it('offline with nothing loaded yet says it is offline', async () => {
+    useSnapshots(new RRApiErrorV11('network_error', 'offline'));
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expect(
+      screen.getByText('You’re offline. Check your connection and try again.'),
+    ).toBeTruthy();
+  });
+
+  it('offline after a good load keeps the map and says it is offline', async () => {
+    useSnapshots(sixFamilies, new RRApiErrorV11('network_error', 'offline'));
+    await renderScreen();
+    await act(async () => {
+      await getSnapshotStore()
+        .refresh()
+        .catch(() => undefined);
+    });
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
+    expect(
+      screen.getByText('You’re offline. Showing your last saved patterns.'),
+    ).toBeTruthy();
+  });
+
+  it('stale shows the last-updated time', async () => {
+    useScenario('stale');
+    await renderScreen();
+    expect(screen.getByText(/^Last updated /)).toBeTruthy();
+  });
+
+  it('Private Mode hides the orbits until Reveal', async () => {
+    __setPrefsClientForTests(new MockPrefsClient({ private_mode: true }));
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.queryAllByTestId('rr-map-orbit')).toHaveLength(0);
+    expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Reveal patterns'));
+    });
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
+  });
+
   it('keeps the pending snapshot on screen with a notice', async () => {
     useScenario('analysis_pending');
     await renderScreen();
@@ -441,6 +493,13 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
 
     it('is off when Reduce Motion is on', async () => {
       reduceMotion = true;
+      useScenario('six_families');
+      await renderScreen();
+      expect(loopSpy).not.toHaveBeenCalled();
+    });
+
+    it('is off when the user’s reduced-motion preference is on', async () => {
+      __setPrefsClientForTests(new MockPrefsClient({ reduced_motion: true }));
       useScenario('six_families');
       await renderScreen();
       expect(loopSpy).not.toHaveBeenCalled();

@@ -2,9 +2,10 @@
 // Also shown on Echo Map (docs/visual-qa/reflection-room-echo-map.md).
 /**
  * Freshness notice over a kept Echo Signature snapshot (handoff V1.1 §14):
- * extraction pending, extraction failed, or the latest refresh failed. It
- * states that what is shown is not newly analysed, with the evidence time,
- * and always offers Retry. A pending analysis is also re-polled by the screen
+ * extraction pending, extraction failed, the latest refresh failed, or the
+ * device is offline. It states that what is shown is not newly analysed,
+ * with the evidence time, and offers Retry. A stale snapshot gets only its
+ * "Last updated …" time: nothing to retry until a new reflection arrives. A pending analysis is also re-polled by the screen
  * (usePendingAnalysisPoll); Retry covers the time after polling stops. No Figma frame yet (designer list
  * in docs/visual-qa/reflection-room-echo-signature.md).
  */
@@ -25,10 +26,13 @@ export interface SignatureNoticeBannerProps {
   refreshFailedMessage?: string;
 }
 
-const MESSAGE: Readonly<Record<SignatureNotice['kind'], string>> = {
+type RetryNoticeKind = Exclude<SignatureNotice['kind'], 'stale'>;
+
+const MESSAGE: Readonly<Record<RetryNoticeKind, string>> = {
   analysis_pending: ECHO_SIGNATURE.analysisPending,
   analysis_error: ECHO_SIGNATURE.analysisError,
   refresh_failed: ECHO_SIGNATURE.refreshFailed,
+  offline: ECHO_SIGNATURE.offline,
 };
 
 /** "Sep 28, 12:00 PM" in the device locale; null for a missing/bad time. */
@@ -49,11 +53,20 @@ const SignatureNoticeBanner: React.FC<SignatureNoticeBannerProps> = ({
   onRetry,
   refreshFailedMessage = ECHO_SIGNATURE.refreshFailed,
 }) => {
+  const asOf = formatAsOf(notice.asOf);
+  if (notice.kind === 'stale') {
+    return asOf === null ? null : (
+      <View style={styles.banner} testID="rr-last-updated">
+        <Text
+          style={styles.asOf}
+        >{`${ECHO_SIGNATURE.lastUpdatedPrefix} ${asOf}.`}</Text>
+      </View>
+    );
+  }
   const message =
     notice.kind === 'refresh_failed'
       ? refreshFailedMessage
       : MESSAGE[notice.kind];
-  const asOf = formatAsOf(notice.asOf);
   const pending = notice.kind === 'analysis_pending';
   return (
     <View style={styles.banner} accessibilityLiveRegion="polite">

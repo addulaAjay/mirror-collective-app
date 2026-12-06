@@ -48,12 +48,14 @@ jest.mock('@components/LogoHeader', () => {
 
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
 
-import { __setRRClientV11ForTests } from '../v11';
+import { __setPrefsClientForTests, __setRRClientV11ForTests } from '../v11';
 import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
 import sixFamilies from '../v11/__fixtures__/six_families.json';
+import stale from '../v11/__fixtures__/stale.json';
 import { RRApiErrorV11, type RRClientV11 } from '../v11/client';
 import { mockPracticeFor } from '../v11/mockPractices';
 import { COMPLETION_TIMEOUT_MS } from '../v11/practiceCompletion';
+import { MockPrefsClient } from '../v11/preferences';
 import { formatNextEligible } from '../v11/recommendPractice';
 import type {
   CompletePracticeRequestV11,
@@ -136,10 +138,12 @@ async function openPractice(fake: Fake, label = 'Ease Pressure') {
 beforeEach(() => {
   mockNavigate.mockReset();
   mockGoBack.mockReset();
+  __setPrefsClientForTests(new MockPrefsClient());
 });
 
 afterEach(() => {
   __setRRClientV11ForTests(null);
+  __setPrefsClientForTests(null);
   jest.useRealTimers();
 });
 
@@ -179,6 +183,41 @@ describe('Mirror Moment — selection', () => {
     expect(screen.queryAllByTestId(/^rr-moment-option-/)).toHaveLength(0);
     await press({ label: 'Open Mirror Chat' });
     expect(mockNavigate).toHaveBeenCalledWith('MirrorChat');
+  });
+});
+
+describe('Mirror Moment — global states (§14)', () => {
+  it('offline with nothing loaded yet says it is offline', async () => {
+    const fake = useClient(sixFamilies);
+    fake.getSnapshot.mockReset();
+    fake.getSnapshot.mockRejectedValue(
+      new RRApiErrorV11('network_error', 'offline'),
+    );
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expect(
+      screen.getByText('You’re offline. Check your connection and try again.'),
+    ).toBeTruthy();
+  });
+
+  it('stale shows the last-updated time', async () => {
+    useClient(stale);
+    await renderScreen();
+    expect(screen.getByText(/^Last updated /)).toBeTruthy();
+  });
+
+  it('Private Mode hides the options until Reveal', async () => {
+    const prefs = new MockPrefsClient({ private_mode: true });
+    const beacon = jest.spyOn(prefs, 'sendRevealBeacon');
+    __setPrefsClientForTests(prefs);
+    useClient(sixFamilies);
+    await renderScreen();
+    expect(screen.queryAllByTestId(/^rr-moment-option-/)).toHaveLength(0);
+    expect(screen.queryByLabelText('Ease Overwhelm')).toBeNull();
+    expect(screen.queryByTestId('rr-moment-continue')).toBeNull();
+    await press({ label: 'Reveal patterns' });
+    expect(options()).toHaveLength(3);
+    expect(beacon).toHaveBeenCalledWith('mirror_moment');
   });
 });
 

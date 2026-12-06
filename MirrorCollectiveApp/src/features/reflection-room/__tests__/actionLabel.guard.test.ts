@@ -1,25 +1,16 @@
 /**
- * §6.2 hard-prohibition guard.
+ * Action-label guard (handoff V1.1 §7, §10): Mirror Moment shows the
+ * snapshot's `action_label`; no screen or component may hardcode one.
  *
- * Per UI handoff §6.2: "grep your code for hardcoded strings like
- * 'Ease Pressure' and confirm they're in the matrix function only."
- *
- * The intent is to catch a screen rendering a hardcoded label. The
- * guard scans all screen files (i.e., the surfaces that paint buttons)
- * and fails if any matrix label appears as a string literal.
- *
- * Why we don't scan everywhere: a few non-screen files legitimately
- * contain the same strings — `08_FIGMA_ALIGNMENT_DELTA.md` §6.5 ships
- * "Ease Pressure" / "Ease Overwhelm" / "Soften Grief" as Figma-confirmed
- * practice TITLES, and the mock catalog reflects that. They're not
- * button labels and don't violate §6.2.
+ * The labels come from the shared rr-1.1 fixtures (the backend's own
+ * output), so the guard follows the contract instead of a local matrix.
+ * The V1 `labelFor` matrix it used to read is removed with the V1 data path.
  */
 
 import fs from 'fs';
 import path from 'path';
 
-import { labelFor } from '../utils/labelFor';
-import { LOOP_IDS, TONE_STATES } from '../types/ids';
+const FIXTURES_DIR = path.resolve(__dirname, '..', 'v11', '__fixtures__');
 
 const SCREENS_DIR = path.resolve(
   __dirname,
@@ -47,24 +38,34 @@ function listFiles(dir: string): string[] {
         continue;
       }
       out.push(...listFiles(p));
-    } else if (
-      entry.name.endsWith('.ts') ||
-      entry.name.endsWith('.tsx')
-    ) {
+    } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
       out.push(p);
     }
   }
   return out;
 }
 
-const MATRIX_LABELS: string[] = [];
-for (const loop of LOOP_IDS) {
-  for (const tone of TONE_STATES) {
-    MATRIX_LABELS.push(labelFor(loop, tone));
+function fixtureActionLabels(): string[] {
+  const labels = new Set<string>();
+  for (const name of fs.readdirSync(FIXTURES_DIR)) {
+    if (!name.endsWith('.json')) continue;
+    const body = JSON.parse(
+      fs.readFileSync(path.join(FIXTURES_DIR, name), 'utf8'),
+    ) as { loops?: { action_label?: unknown }[] };
+    for (const loop of body.loops ?? []) {
+      if (typeof loop.action_label === 'string') labels.add(loop.action_label);
+    }
   }
+  return [...labels].sort();
 }
 
-describe('§6.2 hard-prohibition guard — no hardcoded matrix labels in screens', () => {
+const MATRIX_LABELS = fixtureActionLabels();
+
+describe('action-label guard — no hardcoded snapshot labels in screens', () => {
+  it('reads labels from the fixtures', () => {
+    expect(MATRIX_LABELS.length).toBeGreaterThanOrEqual(6);
+  });
+
   const screenFiles = SCAN_DIRS.flatMap(d => listFiles(d));
 
   it.each(MATRIX_LABELS)(

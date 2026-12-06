@@ -10,6 +10,7 @@ import noActive from '../v11/__fixtures__/no_active.json';
 import section6 from '../v11/__fixtures__/section6_rising_high.json';
 import sixFamilies from '../v11/__fixtures__/six_families.json';
 import stale from '../v11/__fixtures__/stale.json';
+import { RRApiErrorV11 } from '../v11/client';
 import { parseSnapshot } from '../v11/parseSnapshot';
 import { signatureView, SIGNATURE_MAX_CARDS } from '../v11/signatureView';
 import type { SnapshotStoreState } from '../v11/snapshotStore';
@@ -37,7 +38,7 @@ describe('signatureView', () => {
 
   it('is an error when the first fetch fails (no last good snapshot)', () => {
     expect(signatureView(state(null, { error: new Error('offline') }))).toEqual(
-      { kind: 'error' },
+      { kind: 'error', offline: false },
     );
   });
 
@@ -87,12 +88,48 @@ describe('signatureView', () => {
     });
   });
 
-  it('stale evidence → stale message', () => {
+  it('stale evidence → stale message with the last-updated (evidence) time', () => {
     expect(signatureView(state(stale))).toEqual({
       kind: 'message',
       message: 'stale',
-      notice: null,
+      notice: { kind: 'stale', asOf: stale.observed_through },
     });
+  });
+
+  it('a failed refresh over a stale snapshot shows the refresh notice instead', () => {
+    expect(
+      signatureView(state(stale, { error: new Error('x') })),
+    ).toMatchObject({
+      kind: 'message',
+      message: 'stale',
+      notice: { kind: 'refresh_failed' },
+    });
+  });
+
+  it('offline with no snapshot yet is an offline error', () => {
+    const err = new RRApiErrorV11('network_error', 'offline');
+    expect(signatureView(state(null, { error: err }))).toEqual({
+      kind: 'error',
+      offline: true,
+    });
+  });
+
+  it('offline keeps the last snapshot and says it is offline, with its time', () => {
+    const err = new RRApiErrorV11('network_error', 'offline');
+    const v = signatureView(state(section6, { error: err }));
+    if (v.kind !== 'cards') throw new Error(v.kind);
+    expect(v.loops).toHaveLength(1);
+    expect(v.notice).toEqual({
+      kind: 'offline',
+      asOf: section6.observed_through,
+    });
+  });
+
+  it('a non-network error is a plain refresh failure, not offline', () => {
+    const err = new RRApiErrorV11('unknown', 'boom');
+    const v = signatureView(state(section6, { error: err }));
+    if (v.kind !== 'cards') throw new Error(v.kind);
+    expect(v.notice?.kind).toBe('refresh_failed');
   });
 
   it('ready but no active families → no-active message', () => {

@@ -13,10 +13,13 @@
  *    never one of the empty-result messages above (§7, §14)
  *
  * On top of a snapshot, a notice says when what is shown is not freshly
- * analysed: extraction pending/failed, or the latest refresh failed. Neither
- * ever replaces the last good snapshot with an empty, calm-looking result.
+ * analysed: extraction pending/failed, the latest refresh failed, or the
+ * device is offline (a network failure). None of them ever replaces the last
+ * good snapshot with an empty, calm-looking result. A stale snapshot carries
+ * a notice with its last-updated (evidence) time.
  */
 
+import { RRApiErrorV11 } from './client';
 import type { SnapshotStoreState } from './snapshotStore';
 import type { LoopV11 } from './types';
 
@@ -31,7 +34,17 @@ export type SignatureMessage =
   | 'analysis_error';
 
 export interface SignatureNotice {
-  kind: 'analysis_pending' | 'analysis_error' | 'refresh_failed';
+  /**
+   * `offline`: the latest refresh failed because the network was
+   * unreachable. `refresh_failed`: it failed for any other reason. `stale`:
+   * no recent evidence; carries only the last-updated time (no Retry).
+   */
+  kind:
+    | 'analysis_pending'
+    | 'analysis_error'
+    | 'refresh_failed'
+    | 'offline'
+    | 'stale';
   /**
    * ISO evidence time the shown data reflects: observed_through, or
    * generated_at when there is no evidence yet.
@@ -41,7 +54,8 @@ export interface SignatureNotice {
 
 export type SignatureView =
   | { kind: 'loading' }
-  | { kind: 'error' }
+  /** No snapshot at all; `offline` when the network was unreachable. */
+  | { kind: 'error'; offline: boolean }
   | {
       kind: 'cards';
       loops: readonly LoopV11[];
@@ -53,19 +67,34 @@ export type SignatureView =
       notice: SignatureNotice | null;
     };
 
+/** True when the error means the device could not reach the server. */
+export function isOfflineError(error: Error | null): boolean {
+  return error instanceof RRApiErrorV11 && error.code === 'network_error';
+}
+
+function isRefreshNotice(notice: SignatureNotice | null): boolean {
+  return notice?.kind === 'refresh_failed' || notice?.kind === 'offline';
+}
+
 function noticeFor(state: SnapshotStoreState): SignatureNotice | null {
   const snap = state.snapshot;
   if (snap === null) return null;
   const asOf = snap.observed_through ?? snap.generated_at;
   // A failed refresh matters most: what is on screen may be out of date.
   if (state.error !== null) {
-    return { kind: 'refresh_failed', asOf };
+    return {
+      kind: isOfflineError(state.error) ? 'offline' : 'refresh_failed',
+      asOf,
+    };
   }
   if (snap.analysis_status === 'pending') {
     return { kind: 'analysis_pending', asOf };
   }
   if (snap.analysis_status === 'error') {
     return { kind: 'analysis_error', asOf };
+  }
+  if (snap.status === 'stale') {
+    return { kind: 'stale', asOf };
   }
   return null;
 }
@@ -86,7 +115,7 @@ export function snapshotView(
   const snap = state.snapshot;
   if (snap === null) {
     return state.error !== null && !state.loading
-      ? { kind: 'error' }
+      ? { kind: 'error', offline: isOfflineError(state.error) }
       : { kind: 'loading' };
   }
 
@@ -100,7 +129,7 @@ export function snapshotView(
         snap.analysis_status === 'pending'
           ? 'analysis_pending'
           : 'analysis_error',
-      notice: notice?.kind === 'refresh_failed' ? notice : null,
+      notice: isRefreshNotice(notice) ? notice : null,
     };
   }
   if (snap.status === 'insufficient_evidence') {

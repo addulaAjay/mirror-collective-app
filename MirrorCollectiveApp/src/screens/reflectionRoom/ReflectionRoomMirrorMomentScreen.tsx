@@ -15,6 +15,10 @@
  * practice, stale snapshot and failures are shown under the options; the
  * family stays visible (§14). Done completes once per practice run and opens
  * Practice Complete (§13). All interaction state lives in useMirrorMoment.
+ *
+ * Private Mode (§14) masks the options and an open practice until Reveal;
+ * the practice run is kept, so revealing again resumes it. Offline keeps the
+ * last options with an offline notice; stale shows its last-updated time.
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -45,6 +49,7 @@ import {
 } from '@features/reflection-room/components/MomentStateBlock';
 import MomentWave from '@features/reflection-room/components/MomentWave';
 import PracticeOverlay from '@features/reflection-room/components/PracticeOverlay';
+import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
 import {
   ECHO_SIGNATURE,
@@ -67,6 +72,7 @@ import {
   type MomentPhase,
 } from '@features/reflection-room/v11/useMirrorMoment';
 import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
+import { useRoomPrivacy } from '@features/reflection-room/v11/usePrivateReveal';
 import {
   fontFamily,
   fontSize,
@@ -150,8 +156,10 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
     onCompleted,
   });
   const [showInfo, setShowInfo] = useState(false);
+  const privacy = useRoomPrivacy('mirror_moment');
   const openChat = () => navigation.navigate('MirrorChat');
-  const overlayOpen = showInfo || moment.phase.kind === 'practice';
+  const practiceShown = moment.phase.kind === 'practice' && !privacy.masked;
+  const overlayOpen = showInfo || practiceShown;
 
   return (
     <BackgroundWrapper style={styles.bg}>
@@ -172,6 +180,8 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
               <OptionsState
                 loops={view.loops}
                 moment={moment}
+                masked={privacy.masked}
+                onReveal={privacy.reveal}
                 notice={
                   view.notice && (
                     <SignatureNoticeBanner
@@ -193,7 +203,11 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                 {view.kind === 'error' && (
                   <MomentStateBlock
                     header={MIRROR_MOMENT.errorHeader}
-                    body={MIRROR_MOMENT.errorBody}
+                    body={
+                      view.offline
+                        ? ECHO_SIGNATURE.offlineBody
+                        : MIRROR_MOMENT.errorBody
+                    }
                     cta={MIRROR_MOMENT.tryAgain}
                     ctaLabel="Try again"
                     onPress={retry}
@@ -219,7 +233,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                   )}
                 {view.kind === 'message' && isEvidenceMessage(view.message) && (
                   <>
-                    {view.notice && (
+                    {view.notice && view.notice.kind !== 'stale' && (
                       <SignatureNoticeBanner
                         notice={view.notice}
                         onRetry={retry}
@@ -232,6 +246,13 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                       ctaLabel="Open Mirror Chat"
                       onPress={openChat}
                     />
+                    {/* Stale: the last-updated time sits under the message. */}
+                    {view.notice?.kind === 'stale' && (
+                      <SignatureNoticeBanner
+                        notice={view.notice}
+                        onRetry={retry}
+                      />
+                    )}
                   </>
                 )}
               </ScrollView>
@@ -239,7 +260,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
           </View>
         </View>
 
-        {moment.phase.kind === 'practice' && (
+        {practiceShown && moment.phase.kind === 'practice' && (
           <PracticeOverlay
             family={moment.phase.recommendation.loop_family}
             practice={moment.phase.recommendation.practice}
@@ -275,6 +296,9 @@ function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
 interface OptionsStateProps {
   loops: readonly LoopV11[];
   moment: MirrorMoment;
+  /** Private Mode: hide the options until Reveal (§14). */
+  masked: boolean;
+  onReveal: () => void;
   notice: React.ReactNode;
   onBack: () => void;
   onInfo: () => void;
@@ -283,13 +307,12 @@ interface OptionsStateProps {
 const OptionsState: React.FC<OptionsStateProps> = ({
   loops,
   moment,
+  masked,
+  onReveal,
   notice,
   onBack,
   onInfo,
 }) => {
-  const { selected, phase } = moment;
-  const recommending = phase.kind === 'recommending';
-  const message = outcomeMessage(phase, new Date());
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
@@ -334,41 +357,57 @@ const OptionsState: React.FC<OptionsStateProps> = ({
 
       {notice}
 
-      {/* Figma 7128:8146 — options (16 gap), divider, CONTINUE. */}
-      <View style={styles.choices} accessibilityRole="radiogroup">
-        {loops.map(loop => (
-          <MomentActionButton
-            key={loop.loop_family}
-            label={loop.action_label}
-            selected={selected?.loop_family === loop.loop_family}
-            disabled={recommending}
-            onPress={() => moment.select(loop.loop_family)}
-            testID={`rr-moment-option-${loop.loop_family}`}
-          />
-        ))}
-        {message !== null && (
-          <Text
-            style={styles.outcome}
-            accessibilityLiveRegion="polite"
-            testID="rr-moment-outcome"
-          >
-            {message}
-          </Text>
-        )}
-        <View style={styles.divider} />
-        <Button
-          variant="primary"
-          size="L"
-          title={MIRROR_MOMENT.continue}
-          accessibilityLabel="Continue"
-          disabled={selected === null || recommending}
-          onPress={() => {
-            moment.continueToPractice().catch(() => undefined);
-          }}
-          testID="rr-moment-continue"
-        />
-      </View>
+      {masked ? (
+        <PrivateModeMask onReveal={onReveal} />
+      ) : (
+        <Choices loops={loops} moment={moment} />
+      )}
     </ScrollView>
+  );
+};
+
+/** Figma 7128:8146 — options (16 gap), divider, CONTINUE. */
+const Choices: React.FC<{
+  loops: readonly LoopV11[];
+  moment: MirrorMoment;
+}> = ({ loops, moment }) => {
+  const { selected, phase } = moment;
+  const recommending = phase.kind === 'recommending';
+  const message = outcomeMessage(phase, new Date());
+  return (
+    <View style={styles.choices} accessibilityRole="radiogroup">
+      {loops.map(loop => (
+        <MomentActionButton
+          key={loop.loop_family}
+          label={loop.action_label}
+          selected={selected?.loop_family === loop.loop_family}
+          disabled={recommending}
+          onPress={() => moment.select(loop.loop_family)}
+          testID={`rr-moment-option-${loop.loop_family}`}
+        />
+      ))}
+      {message !== null && (
+        <Text
+          style={styles.outcome}
+          accessibilityLiveRegion="polite"
+          testID="rr-moment-outcome"
+        >
+          {message}
+        </Text>
+      )}
+      <View style={styles.divider} />
+      <Button
+        variant="primary"
+        size="L"
+        title={MIRROR_MOMENT.continue}
+        accessibilityLabel="Continue"
+        disabled={selected === null || recommending}
+        onPress={() => {
+          moment.continueToPractice().catch(() => undefined);
+        }}
+        testID="rr-moment-continue"
+      />
+    </View>
   );
 };
 
