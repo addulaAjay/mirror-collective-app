@@ -8,5 +8,6 @@
 module.exports = {
   rules: {
     'no-gradient-box-styles': require('./rules/no-gradient-box-styles'),
+    'italic-font-needs-style': require('./rules/italic-font-needs-style'),
   },
 };

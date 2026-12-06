@@ -10,7 +10,7 @@ For any work driven by a Figma design — or any report of a visual mismatch —
 - **Pull every state** (each step, selected, disabled…), not one frame.
 - **Reuse existing components** before building; add Code Connect if missing.
 - **Not done until verified on the simulator:** `npm run qa:capture` + `npm run qa:compare`, every spec row checked. Never mark a change done from code reading alone.
-- Read [`pitfalls.md`](./.claude/skills/figma-to-rn/references/pitfalls.md) before implementing; ESLint `mc/no-gradient-box-styles` enforces P1.
+- Read [`pitfalls.md`](./.claude/skills/figma-to-rn/references/pitfalls.md) before implementing; ESLint `mc/no-gradient-box-styles` enforces P1; `mc/italic-font-needs-style` enforces P6.
 
 ### Asset rule
 

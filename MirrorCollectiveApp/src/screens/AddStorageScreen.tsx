@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Add Storage (Echo Vault Storage add-on) — Figma Dev-Master-File node 4928-8944.
  *
@@ -11,22 +12,6 @@
  */
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  palette,
-  fontFamily,
-  fontSize,
-  fontWeight,
-  lineHeight,
-  radius,
-  borderWidth,
-  textShadow,
-  glassGradient,
-  semantic,
-  scale,
-  verticalScale,
-  moderateScale,
-} from '@theme';
-import type { RootStackParamList } from '@types';
 import React, { useState } from 'react';
 import {
   View,
@@ -45,22 +30,43 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSubscription } from '@/context/SubscriptionContext';
+import { useInAppPurchase, localizedPrice } from '@/hooks/useInAppPurchase';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button/Button';
 import LogoHeader from '@components/LogoHeader';
 import StarIcon from '@components/StarIcon';
 import { LEGAL_LINKS } from '@constants/config';
+import {
+  palette,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  radius,
+  borderWidth,
+  textShadow,
+  glassGradient,
+  semantic,
+  scale,
+  verticalScale,
+  moderateScale,
+} from '@theme';
+import type { RootStackParamList } from '@types';
 
-import { useSubscription } from '@/context/SubscriptionContext';
-import { useInAppPurchase, localizedPrice } from '@/hooks/useInAppPurchase';
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'AddStorage'>;
+type NavigationProp = NativeStackNavigationProp<
+  RootStackParamList,
+  'AddStorage'
+>;
 
 const AddStorageScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const canGoBack = navigation.canGoBack();
-  const { storageSubscription, hasActiveSubscription, refreshSubscriptionStatus } =
-    useSubscription();
+  const {
+    storageSubscription,
+    hasActiveSubscription,
+    refreshSubscriptionStatus,
+  } = useSubscription();
   const {
     purchaseSubscription,
     restorePurchases,
@@ -82,8 +88,16 @@ const AddStorageScreen = () => {
   );
 
   // Live store prices (fall back to the confirmed defaults until IAP loads).
-  const monthlyPrice = localizedPrice(products, PRODUCT_IDS.STORAGE_MONTHLY, '$4.99');
-  const yearlyPrice = localizedPrice(products, PRODUCT_IDS.STORAGE_YEARLY, '$49');
+  const monthlyPrice = localizedPrice(
+    products,
+    PRODUCT_IDS.STORAGE_MONTHLY,
+    '$4.99',
+  );
+  const yearlyPrice = localizedPrice(
+    products,
+    PRODUCT_IDS.STORAGE_YEARLY,
+    '$49',
+  );
 
   // The add-on is already active — offer plan management instead of a re-buy.
   const isAddonActive = !!storageSubscription;
@@ -100,8 +114,8 @@ const AddStorageScreen = () => {
     if (!hasActiveSubscription) {
       Alert.alert(
         'Mirror Basic required',
-        'The Echo Vault Storage add-on adds space on top of Mirror Basic. '
-          + 'Start Mirror Basic first, then add storage anytime.',
+        'The Echo Vault Storage add-on adds space on top of Mirror Basic. ' +
+          'Start Mirror Basic first, then add storage anytime.',
         [
           { text: 'Not now', style: 'cancel' },
           {
@@ -119,7 +133,10 @@ const AddStorageScreen = () => {
     try {
       await purchaseSubscription(productId);
     } catch (error: any) {
-      Alert.alert('Purchase Failed', error.message || 'Unable to complete purchase');
+      Alert.alert(
+        'Purchase Failed',
+        error.message || 'Unable to complete purchase',
+      );
     }
   };
 
@@ -140,7 +157,10 @@ const AddStorageScreen = () => {
         await refreshSubscriptionStatus();
       }
     } catch (error: any) {
-      Alert.alert('Restore Failed', error?.message || 'Unable to restore purchases.');
+      Alert.alert(
+        'Restore Failed',
+        error?.message || 'Unable to restore purchases.',
+      );
     } finally {
       setRestoring(false);
     }
@@ -209,7 +229,9 @@ const AddStorageScreen = () => {
                     ]}
                     onPress={() => setSelectedPeriod('monthly')}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: selectedPeriod === 'monthly' }}
+                    accessibilityState={{
+                      selected: selectedPeriod === 'monthly',
+                    }}
                     testID="storage-period-monthly"
                   >
                     <Text
@@ -228,7 +250,9 @@ const AddStorageScreen = () => {
                     ]}
                     onPress={() => setSelectedPeriod('yearly')}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: selectedPeriod === 'yearly' }}
+                    accessibilityState={{
+                      selected: selectedPeriod === 'yearly',
+                    }}
                     testID="storage-period-yearly"
                   >
                     <Text
@@ -270,8 +294,8 @@ const AddStorageScreen = () => {
                     purchasing
                       ? 'PROCESSING…'
                       : isAddonActive
-                        ? 'MANAGE'
-                        : 'ADD'
+                      ? 'MANAGE'
+                      : 'ADD'
                   }
                   onPress={handleAdd}
                   disabled={purchasing}
@@ -321,8 +345,8 @@ const AddStorageScreen = () => {
                     : `Echo Vault Storage is ${yearlyPrice} per year`}
                   . Payment is charged to your Apple ID at confirmation of
                   purchase. Your subscription automatically renews unless
-                  auto-renew is turned off at least 24 hours before the end of the
-                  current period. Manage or cancel anytime in your Apple ID
+                  auto-renew is turned off at least 24 hours before the end of
+                  the current period. Manage or cancel anytime in your Apple ID
                   Account Settings.
                 </Text>
 
@@ -440,6 +464,7 @@ const styles = StyleSheet.create<{
   },
   addOnLabel: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.l),
     fontWeight: fontWeight.regular,
     lineHeight: moderateScale(fontSize.l) * 1.3,
@@ -551,6 +576,7 @@ const styles = StyleSheet.create<{
   },
   priceYearSuffix: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.l),
     fontWeight: fontWeight.regular,
     lineHeight: moderateScale(fontSize.l) * 1.3,

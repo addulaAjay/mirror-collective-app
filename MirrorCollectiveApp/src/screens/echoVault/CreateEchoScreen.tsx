@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Create an Echo (New Design)
  * Figma: Dev-Master-File → "Echo - Write message (New Design)" (7544:1873)
@@ -19,7 +20,11 @@
  * the echo has a recipient and no lock date.
  */
 
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -179,7 +184,10 @@ const EXT_CONTENT_TYPE: Record<string, string> = {
  * type; otherwise derives one from the filename extension so the backend
  * upload allowlist (.pdf/.png/.jpg/.mp4) accepts it.
  */
-function resolveFileContentType(name: string, providedType?: string | null): string {
+function resolveFileContentType(
+  name: string,
+  providedType?: string | null,
+): string {
   if (providedType && providedType !== 'application/octet-stream') {
     return normalizeMime(providedType);
   }
@@ -346,7 +354,12 @@ interface AddCardProps {
   onPress: () => void;
   disabled?: boolean;
 }
-const AddCard: React.FC<AddCardProps> = ({ icon, label, onPress, disabled }) => (
+const AddCard: React.FC<AddCardProps> = ({
+  icon,
+  label,
+  onPress,
+  disabled,
+}) => (
   <TouchableOpacity
     style={[styles.addCard, disabled && styles.addCardDisabled]}
     activeOpacity={0.85}
@@ -537,8 +550,10 @@ const CreateEchoScreen: React.FC = () => {
   // Microphone permission for voice recording. react-native-audio-recorder-player
   // v4 does NOT auto-prompt on startRecorder(), so we must request explicitly —
   // otherwise recording throws on a device where permission is undetermined.
-  const { hasPermission: hasMicPermission, requestPermission: requestMicPermission } =
-    useMicrophonePermission();
+  const {
+    hasPermission: hasMicPermission,
+    requestPermission: requestMicPermission,
+  } = useMicrophonePermission();
   // Over storage quota (507 on upload) → show the on-brand upgrade prompt.
   const [quotaPromptVisible, setQuotaPromptVisible] = useState(false);
   // Picker must launch only AFTER the sheet fully dismisses (iOS races
@@ -548,7 +563,9 @@ const CreateEchoScreen: React.FC = () => {
     null,
   );
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
-  const [previewVideo, setPreviewVideo] = useState<DraftAttachment | null>(null);
+  const [previewVideo, setPreviewVideo] = useState<DraftAttachment | null>(
+    null,
+  );
 
   // Make SAVE retry-safe: create the echo once, and never re-upload an
   // attachment that already landed. Without this, a partial-failure retry
@@ -806,7 +823,10 @@ const CreateEchoScreen: React.FC = () => {
       // "microphone unavailable" failures instead of hiding them.
       const reason =
         err instanceof Error ? err.message : String(err ?? 'unknown error');
-      Alert.alert('Microphone unavailable', `Could not start recording.\n\n${reason}`);
+      Alert.alert(
+        'Microphone unavailable',
+        `Could not start recording.\n\n${reason}`,
+      );
     }
   };
 
@@ -926,7 +946,9 @@ const CreateEchoScreen: React.FC = () => {
             ...(unlockOnDeath !== undefined && {
               unlock_on_death: unlockOnDeath,
             }),
-            ...(letterToRecipient && { letter_to_recipient: letterToRecipient }),
+            ...(letterToRecipient && {
+              letter_to_recipient: letterToRecipient,
+            }),
             content: message.trim() || undefined,
           });
           if (!createResponse.success || !createResponse.data) {
@@ -934,7 +956,7 @@ const CreateEchoScreen: React.FC = () => {
             return;
           }
           createdEchoId.current = createResponse.data.echo_id;
-            createdGroupId.current = createResponse.data.group_id ?? null;
+          createdGroupId.current = createResponse.data.group_id ?? null;
         }
         echoId = createdEchoId.current;
       }
@@ -1022,10 +1044,10 @@ const CreateEchoScreen: React.FC = () => {
     ? uploadStage.type === 'compressing'
       ? 'Compressing…'
       : uploadStage.type === 'uploading'
-        ? 'Uploading…'
-        : uploadStage.type === 'finalizing'
-          ? 'Finalizing…'
-          : 'Saving…'
+      ? 'Uploading…'
+      : uploadStage.type === 'finalizing'
+      ? 'Finalizing…'
+      : 'Saving…'
     : 'Saving…';
 
   // ── Read-only view mode ─────────────────────────────────────────────────────
@@ -1090,7 +1112,9 @@ const CreateEchoScreen: React.FC = () => {
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Message</Text>
                   <View style={styles.viewMessageBox}>
-                    <Text style={styles.viewMessageText}>{viewEcho.content}</Text>
+                    <Text style={styles.viewMessageText}>
+                      {viewEcho.content}
+                    </Text>
                   </View>
                 </View>
               ) : null}
@@ -1153,104 +1177,104 @@ const CreateEchoScreen: React.FC = () => {
             }
           >
             <View style={styles.content}>
-            {/* Header row */}
-            <View style={styles.headerRow}>
-              <TouchableOpacity
-                onPress={() => navigation.goBack()}
-                style={styles.backBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-              >
-                <BackIcon />
-              </TouchableOpacity>
-              <Text style={styles.screenTitle}>
-                {editEchoId ? 'EDIT ECHO' : 'CREATE AN ECHO'}
-              </Text>
-              <View style={styles.headerSpacer} />
-            </View>
+              {/* Header row */}
+              <View style={styles.headerRow}>
+                <TouchableOpacity
+                  onPress={() => navigation.goBack()}
+                  style={styles.backBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back"
+                >
+                  <BackIcon />
+                </TouchableOpacity>
+                <Text style={styles.screenTitle}>
+                  {editEchoId ? 'EDIT ECHO' : 'CREATE AN ECHO'}
+                </Text>
+                <View style={styles.headerSpacer} />
+              </View>
 
-            {/* Star divider */}
-            <StarDivider />
+              {/* Star divider */}
+              <StarDivider />
 
-            {/* Message field */}
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Message</Text>
-              {/* Auto-grows from min to max, then scrolls internally — the
+              {/* Message field */}
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Message</Text>
+                {/* Auto-grows from min to max, then scrolls internally — the
                   TextInput keeps the cursor (latest text) in view natively.
                   Explicit-height + toggled-scroll hid text once capped. */}
-              <TextInput
-                value={message}
-                onChangeText={setMessage}
-                placeholder="Write what you want to remember."
-                placeholderTextColor={palette.navy.light}
-                style={[
-                  styles.messageInput,
-                  {
-                    minHeight: MIN_MESSAGE_HEIGHT,
-                    maxHeight: MAX_MESSAGE_HEIGHT,
-                  },
-                ]}
-                multiline
-                scrollEnabled
-                textAlignVertical="top"
-              />
-            </View>
-
-            {/* Inline upload errors (Figma 7544:2106) */}
-            {errors.length > 0 && (
-              <View style={styles.errorsWrap}>
-                {errors.map((e, i) => (
-                  <ErrorBanner key={`${i}-${e}`} message={e} />
-                ))}
+                <TextInput
+                  value={message}
+                  onChangeText={setMessage}
+                  placeholder="Write what you want to remember."
+                  placeholderTextColor={palette.navy.light}
+                  style={[
+                    styles.messageInput,
+                    {
+                      minHeight: MIN_MESSAGE_HEIGHT,
+                      maxHeight: MAX_MESSAGE_HEIGHT,
+                    },
+                  ]}
+                  multiline
+                  scrollEnabled
+                  textAlignVertical="top"
+                />
               </View>
-            )}
 
-            {/* Selected attachments — type-specific previews */}
-            {attachments.length > 0 && (
-              <View style={styles.previewsWrap}>
-                {attachments.map(att => (
-                  <AttachmentPreview
-                    key={att.id}
-                    attachment={att}
-                    onRemove={() => removeAttachment(att)}
-                    onAddMore={openUploadSheet}
-                    onPlayVideo={() => setPreviewVideo(att)}
-                    onToggleAudio={() => toggleAudioPlayback(att)}
-                    isPlayingAudio={playingAudioId === att.id}
+              {/* Inline upload errors (Figma 7544:2106) */}
+              {errors.length > 0 && (
+                <View style={styles.errorsWrap}>
+                  {errors.map((e, i) => (
+                    <ErrorBanner key={`${i}-${e}`} message={e} />
+                  ))}
+                </View>
+              )}
+
+              {/* Selected attachments — type-specific previews */}
+              {attachments.length > 0 && (
+                <View style={styles.previewsWrap}>
+                  {attachments.map(att => (
+                    <AttachmentPreview
+                      key={att.id}
+                      attachment={att}
+                      onRemove={() => removeAttachment(att)}
+                      onAddMore={openUploadSheet}
+                      onPlayVideo={() => setPreviewVideo(att)}
+                      onToggleAudio={() => toggleAudioPlayback(att)}
+                      isPlayingAudio={playingAudioId === att.id}
+                    />
+                  ))}
+                </View>
+              )}
+
+              {/* Add to your Echo */}
+              <View style={styles.addSection}>
+                <View style={styles.sectionDivider}>
+                  <GoldLine side="left" />
+                  <Text style={styles.sectionLabel}>Add to your Echo</Text>
+                  <GoldLine side="right" />
+                </View>
+
+                <View style={styles.addRow}>
+                  <AddCard
+                    icon={<PhotoIcon />}
+                    label="Add photo or video"
+                    onPress={openUploadSheet}
+                    disabled={isSaving}
                   />
-                ))}
+                  <AddCard
+                    icon={<MicIcon />}
+                    label="Add voice recording"
+                    onPress={openRecorder}
+                    disabled={isSaving}
+                  />
+                  <AddCard
+                    icon={<VideoIcon />}
+                    label="Record a video"
+                    onPress={recordVideo}
+                    disabled={isSaving}
+                  />
+                </View>
               </View>
-            )}
-
-            {/* Add to your Echo */}
-            <View style={styles.addSection}>
-              <View style={styles.sectionDivider}>
-                <GoldLine side="left" />
-                <Text style={styles.sectionLabel}>Add to your Echo</Text>
-                <GoldLine side="right" />
-              </View>
-
-              <View style={styles.addRow}>
-                <AddCard
-                  icon={<PhotoIcon />}
-                  label="Add photo or video"
-                  onPress={openUploadSheet}
-                  disabled={isSaving}
-                />
-                <AddCard
-                  icon={<MicIcon />}
-                  label="Add voice recording"
-                  onPress={openRecorder}
-                  disabled={isSaving}
-                />
-                <AddCard
-                  icon={<VideoIcon />}
-                  label="Record a video"
-                  onPress={recordVideo}
-                  disabled={isSaving}
-                />
-              </View>
-            </View>
             </View>
           </ScrollView>
 
@@ -1392,7 +1416,10 @@ const CreateEchoScreen: React.FC = () => {
               <Text style={styles.sheetTitle}>Record your Voice</Text>
               <Text style={styles.recordTimer}>{formatDuration(recordMs)}</Text>
               <TouchableOpacity
-                style={[styles.recordBtn, isRecording && styles.recordBtnActive]}
+                style={[
+                  styles.recordBtn,
+                  isRecording && styles.recordBtnActive,
+                ]}
                 onPress={toggleRecording}
                 activeOpacity={0.85}
                 accessibilityLabel={
@@ -1626,6 +1653,7 @@ const styles = StyleSheet.create<{
   },
   viewEmpty: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.s),
     color: palette.navy.light,
     textAlign: 'center',
@@ -1744,7 +1772,11 @@ const styles = StyleSheet.create<{
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  previewImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  previewImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
   removeCircle: {
     width: scale(24),
     height: scale(24),
@@ -1783,6 +1815,7 @@ const styles = StyleSheet.create<{
   },
   previewCaptionHint: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.xs),
     color: palette.navy.light,
   },
@@ -1964,6 +1997,7 @@ const styles = StyleSheet.create<{
   },
   sheetHint: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.xs), // 14
     lineHeight: moderateScale(20),
     color: palette.gold.DEFAULT, // gold per design

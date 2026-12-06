@@ -1,5 +1,31 @@
+// @visual-qa italic-fonts
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Alert,
+  ScrollView,
+  Linking,
+  type ViewStyle,
+  type TextStyle,
+  type ImageStyle,
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useSession } from '@/context/SessionContext';
+import { useSubscription } from '@/context/SubscriptionContext';
+import { useInAppPurchase, localizedPrice } from '@/hooks/useInAppPurchase';
+import BackgroundWrapper from '@components/BackgroundWrapper';
+import Button from '@components/Button/Button';
+import LogoHeader from '@components/LogoHeader';
+import StarIcon from '@components/StarIcon';
+import { LEGAL_LINKS } from '@constants/config';
 import {
   palette,
   fontFamily,
@@ -17,162 +43,161 @@ import {
   modalColors,
 } from '@theme';
 import type { RootStackParamList } from '@types';
-import React, { useState } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    TouchableOpacity,
-    Image,
-    Alert,
-    ScrollView,
-    Linking,
-    type ViewStyle,
-    type TextStyle,
-    type ImageStyle,
-} from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import BackgroundWrapper from '@components/BackgroundWrapper';
-import Button from '@components/Button/Button';
-import LogoHeader from '@components/LogoHeader';
-import StarIcon from '@components/StarIcon';
-import { LEGAL_LINKS } from '@constants/config';
-
-import { useSession } from '@/context/SessionContext';
-import { useSubscription } from '@/context/SubscriptionContext';
-import { useInAppPurchase, localizedPrice } from '@/hooks/useInAppPurchase';
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'StartFreeTrial'>;
+type NavigationProp = NativeStackNavigationProp<
+  RootStackParamList,
+  'StartFreeTrial'
+>;
 
 const StartFreeTrialScreen = () => {
-    const navigation = useNavigation<NavigationProp>();
-    const canGoBack = navigation.canGoBack();
-    const { status, hasUsedTrial, hasActiveSubscription, refreshSubscriptionStatus } = useSubscription();
-    const { setAuthenticated } = useSession();
-    const { purchaseSubscription, restorePurchases, openManageSubscriptions, purchasing, PRODUCT_IDS, products } = useInAppPurchase({
-        // A paid purchase is confirmed asynchronously (StoreKit listener →
-        // backend verify). When that completes, refresh status and enter the
-        // app — mirroring the trial path, which calls setAuthenticated()
-        // directly. Without this the user could be left on the paywall after
-        // a successful subscribe.
-        onPurchaseVerified: async () => {
-            await refreshSubscriptionStatus();
-            setAuthenticated();
-        },
-    });
-    const [restoring, setRestoring] = useState(false);
-    const [selectedPeriod, setSelectedPeriod] = useState<'monthly' | 'yearly'>('monthly');
+  const navigation = useNavigation<NavigationProp>();
+  const canGoBack = navigation.canGoBack();
+  const {
+    status,
+    hasUsedTrial,
+    hasActiveSubscription,
+    refreshSubscriptionStatus,
+  } = useSubscription();
+  const { setAuthenticated } = useSession();
+  const {
+    purchaseSubscription,
+    restorePurchases,
+    openManageSubscriptions,
+    purchasing,
+    PRODUCT_IDS,
+    products,
+  } = useInAppPurchase({
+    // A paid purchase is confirmed asynchronously (StoreKit listener →
+    // backend verify). When that completes, refresh status and enter the
+    // app — mirroring the trial path, which calls setAuthenticated()
+    // directly. Without this the user could be left on the paywall after
+    // a successful subscribe.
+    onPurchaseVerified: async () => {
+      await refreshSubscriptionStatus();
+      setAuthenticated();
+    },
+  });
+  const [restoring, setRestoring] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState<'monthly' | 'yearly'>(
+    'monthly',
+  );
 
-    // Live store prices (fall back to the confirmed defaults until IAP loads).
-    const monthlyPrice = localizedPrice(products, PRODUCT_IDS.CORE_MONTHLY, '$9.99');
-    const yearlyPrice = localizedPrice(products, PRODUCT_IDS.CORE_YEARLY, '$89');
+  // Live store prices (fall back to the confirmed defaults until IAP loads).
+  const monthlyPrice = localizedPrice(
+    products,
+    PRODUCT_IDS.CORE_MONTHLY,
+    '$9.99',
+  );
+  const yearlyPrice = localizedPrice(products, PRODUCT_IDS.CORE_YEARLY, '$89');
 
-    const isTrialMode = !hasUsedTrial && !hasActiveSubscription;
-    const buttonText = isTrialMode ? 'START FREE TRIAL' : 'SUBSCRIBE NOW';
+  const isTrialMode = !hasUsedTrial && !hasActiveSubscription;
+  const buttonText = isTrialMode ? 'START FREE TRIAL' : 'SUBSCRIBE NOW';
 
-    // Only a genuinely PAID subscription blocks re-purchasing. A trial counts as
-    // "active" for access purposes, but the CTA must stay enabled so a new user
-    // can start their trial and a trial user can convert to paid. The paywall is
-    // intentionally shown to new users after verification — do NOT auto-route
-    // them into the app; the trial screen is part of onboarding.
-    const isActivePaid = status === 'active';
+  // Only a genuinely PAID subscription blocks re-purchasing. A trial counts as
+  // "active" for access purposes, but the CTA must stay enabled so a new user
+  // can start their trial and a trial user can convert to paid. The paywall is
+  // intentionally shown to new users after verification — do NOT auto-route
+  // them into the app; the trial screen is part of onboarding.
+  const isActivePaid = status === 'active';
 
-    const handleButtonPress = async () => {
-        if (isActivePaid) {
-            // Already on a paid plan. Monthly↔yearly changes are Apple-managed —
-            // open Apple's Manage Subscriptions (native sheet, URL fallback)
-            // rather than showing a dead-end disabled button.
-            await openManageSubscriptions();
-            return;
-        }
+  const handleButtonPress = async () => {
+    if (isActivePaid) {
+      // Already on a paid plan. Monthly↔yearly changes are Apple-managed —
+      // open Apple's Manage Subscriptions (native sheet, URL fallback)
+      // rather than showing a dead-end disabled button.
+      await openManageSubscriptions();
+      return;
+    }
 
-        // Every non-paid user (new / trial-eligible / expired) purchases through
-        // StoreKit. Apple automatically applies the 14-day free-trial
-        // introductory offer to eligible users and charges ineligible ones — so
-        // the advertised free trial is a real StoreKit offer (Guideline
-        // 3.1.2(c)) and the purchase path is always reachable (Guideline
-        // 2.1(b)). No server-side trial. Verification, status refresh, and app
-        // entry happen in the onPurchaseVerified callback once StoreKit delivers
-        // the receipt — purchaseSubscription() resolves before that.
-        const productId = selectedPeriod === 'monthly'
-            ? PRODUCT_IDS.CORE_MONTHLY
-            : PRODUCT_IDS.CORE_YEARLY;
-        try {
-            await purchaseSubscription(productId);
-        } catch (error: any) {
-            Alert.alert('Purchase Failed', error.message || 'Unable to complete purchase');
-        }
-    };
+    // Every non-paid user (new / trial-eligible / expired) purchases through
+    // StoreKit. Apple automatically applies the 14-day free-trial
+    // introductory offer to eligible users and charges ineligible ones — so
+    // the advertised free trial is a real StoreKit offer (Guideline
+    // 3.1.2(c)) and the purchase path is always reachable (Guideline
+    // 2.1(b)). No server-side trial. Verification, status refresh, and app
+    // entry happen in the onPurchaseVerified callback once StoreKit delivers
+    // the receipt — purchaseSubscription() resolves before that.
+    const productId =
+      selectedPeriod === 'monthly'
+        ? PRODUCT_IDS.CORE_MONTHLY
+        : PRODUCT_IDS.CORE_YEARLY;
+    try {
+      await purchaseSubscription(productId);
+    } catch (error: any) {
+      Alert.alert(
+        'Purchase Failed',
+        error.message || 'Unable to complete purchase',
+      );
+    }
+  };
 
-    const openLink = async (url: string) => {
-        try {
-            await Linking.openURL(url);
-        } catch {
-            Alert.alert('Unable to open link', 'Please try again later.');
-        }
-    };
+  const openLink = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Unable to open link', 'Please try again later.');
+    }
+  };
 
-    // Apple requires a visible "Restore Purchases" control on any screen that
-    // sells a subscription. Re-syncs any prior purchase on this Apple ID and,
-    // if one is active, routes the user into the app.
-    const handleRestore = async () => {
-        if (restoring) return;
-        try {
-            setRestoring(true);
-            const result = await restorePurchases();
-            if (result && result.success && (result.data?.restored_count ?? 0) > 0) {
-                await refreshSubscriptionStatus();
-                setAuthenticated();
-            }
-            // The hook already surfaces "no purchases found" / success alerts.
-        } catch (error: any) {
-            Alert.alert('Restore Failed', error?.message || 'Unable to restore purchases.');
-        } finally {
-            setRestoring(false);
-        }
-    };
+  // Apple requires a visible "Restore Purchases" control on any screen that
+  // sells a subscription. Re-syncs any prior purchase on this Apple ID and,
+  // if one is active, routes the user into the app.
+  const handleRestore = async () => {
+    if (restoring) return;
+    try {
+      setRestoring(true);
+      const result = await restorePurchases();
+      if (result && result.success && (result.data?.restored_count ?? 0) > 0) {
+        await refreshSubscriptionStatus();
+        setAuthenticated();
+      }
+      // The hook already surfaces "no purchases found" / success alerts.
+    } catch (error: any) {
+      Alert.alert(
+        'Restore Failed',
+        error?.message || 'Unable to restore purchases.',
+      );
+    } finally {
+      setRestoring(false);
+    }
+  };
 
-    return (
-      /*
+  return (
+    /*
           FLAT layout — SafeAreaView is the sole flex container.
           Header, card (flex:1), and footer are DIRECT children so iOS Yoga
           computes a concrete, stable card height in a single pass.
           Chained flex:1 wrappers cause height collapse during scroll on iOS.
         */
-      <BackgroundWrapper
-        style={styles.bg}
-        scrollable
-      >
-        <SafeAreaView style={styles.safe}>
-          {/* ── Logo ────────────────────────────────────────────────── */}
-          {/* Negative margin cancels `safe`'s horizontal padding so the header
+    <BackgroundWrapper style={styles.bg} scrollable>
+      <SafeAreaView style={styles.safe}>
+        {/* ── Logo ────────────────────────────────────────────────── */}
+        {/* Negative margin cancels `safe`'s horizontal padding so the header
               is full-bleed and its menu button lines up with other screens. */}
-          <LogoHeader wrapperStyle={styles.headerBleed} />
+        <LogoHeader wrapperStyle={styles.headerBleed} />
 
-          {/* ── Back + Title ─────────────────────────────────────────── */}
-          {/* Single-element header — matches TermsAndConditionsScreen's
+        {/* ── Back + Title ─────────────────────────────────────────── */}
+        {/* Single-element header — matches TermsAndConditionsScreen's
                     headerRow pattern exactly (back button absolute + centred text).
                     Subtitle is inside the card so this view stays shallow. */}
-          <View style={styles.headerRow}>
-            {canGoBack && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={() => navigation.goBack()}
-                style={styles.backButton}
-              >
-                <Image
-                  source={require('../assets/back-arrow.png')}
-                  style={styles.backArrow}
-                  accessibilityIgnoresInvertColors
-                />
-              </TouchableOpacity>
-            )}
-            <Text style={styles.title}>Start your{'\n'}14 Day free trial</Text>
-          </View>
+        <View style={styles.headerRow}>
+          {canGoBack && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+            >
+              <Image
+                source={require('../assets/back-arrow.png')}
+                style={styles.backArrow}
+                accessibilityIgnoresInvertColors
+              />
+            </TouchableOpacity>
+          )}
+          <Text style={styles.title}>Start your{'\n'}14 Day free trial</Text>
+        </View>
 
-          {/*
+        {/*
                   ── Scrollable card ─────────────────────────────────────────
                   Three-layer gradient border pattern (same as TermsAndConditionsScreen):
                     1. cardShadow  — gold glow, overflow visible
@@ -182,213 +207,217 @@ const StartFreeTrialScreen = () => {
                     3. cardClip — marginVertical:0.25 = top+bottom gradient border
                        (main-axis margin always respected); dark background; ScrollView inside
                 */}
-          {/* ── Subtitle — direct sibling of headerRow and card in safe's gap column */}
-          <Text style={styles.subtitle}>
-            Reflect, remember, and track what's changing in real time.
-          </Text>
+        {/* ── Subtitle — direct sibling of headerRow and card in safe's gap column */}
+        <Text style={styles.subtitle}>
+          Reflect, remember, and track what's changing in real time.
+        </Text>
 
-          <View style={styles.cardShadow}>
-            <View style={styles.cardGradientBorder}>
-              <View style={styles.cardClip}>
-                <ScrollView
-                  style={styles.cardScroll}
-                  contentContainerStyle={styles.cardContent}
-                  showsVerticalScrollIndicator={true}
-                  scrollIndicatorInsets={{ right: 1 }}
-                  bounces={true}
-                >
-                  {/* Card heading */}
-                  <Text style={styles.cardTitle}>Mirror Basic</Text>
-                  <Text style={styles.cardSubtitle}>
-                    Your daily reflective companion.
-                  </Text>
+        <View style={styles.cardShadow}>
+          <View style={styles.cardGradientBorder}>
+            <View style={styles.cardClip}>
+              <ScrollView
+                style={styles.cardScroll}
+                contentContainerStyle={styles.cardContent}
+                showsVerticalScrollIndicator={true}
+                scrollIndicatorInsets={{ right: 1 }}
+                bounces={true}
+              >
+                {/* Card heading */}
+                <Text style={styles.cardTitle}>Mirror Basic</Text>
+                <Text style={styles.cardSubtitle}>
+                  Your daily reflective companion.
+                </Text>
 
-                  {/* Star divider */}
-                  <View style={styles.starDividerRow}>
-                    <LinearGradient
-                      colors={[palette.gold.DEFAULT, palette.gold.rich]}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={styles.starDividerLine}
-                    />
-                    <StarIcon
-                      width={scale(18)}
-                      height={scale(18)}
-                      color={palette.gold.DEFAULT}
-                    />
-                    <LinearGradient
-                      colors={[palette.gold.rich, palette.gold.DEFAULT]}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={styles.starDividerLine}
-                    />
-                  </View>
-
-                  {/* Feature bullets */}
-                  <View style={styles.bullets}>
-                    <View style={styles.bulletRow}>
-                      <Text style={styles.bulletMarker}>•</Text>
-                      <Text style={styles.bulletLine}>
-                        <Text style={styles.bulletLead}>MirrorGPT</Text>
-                        {' — reflect, process, and gain clarity'}
-                      </Text>
-                    </View>
-                    <View style={styles.bulletRow}>
-                      <Text style={styles.bulletMarker}>•</Text>
-                      <Text style={styles.bulletLine}>
-                        <Text style={styles.bulletLead}>
-                          Echo Map + micro-practices
-                        </Text>
-                        {' — see patterns and shift them'}
-                      </Text>
-                    </View>
-                    <View style={styles.bulletRow}>
-                      <Text style={styles.bulletMarker}>•</Text>
-                      <Text style={styles.bulletLine}>
-                        <Text style={styles.bulletLead}>
-                          Private Echo Vault (50 GB)
-                        </Text>
-                        {' — your memories, your story'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Gold divider */}
+                {/* Star divider */}
+                <View style={styles.starDividerRow}>
                   <LinearGradient
                     colors={[palette.gold.DEFAULT, palette.gold.rich]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
-                    style={styles.dividerLine}
+                    style={styles.starDividerLine}
                   />
+                  <StarIcon
+                    width={scale(18)}
+                    height={scale(18)}
+                    color={palette.gold.DEFAULT}
+                  />
+                  <LinearGradient
+                    colors={[palette.gold.rich, palette.gold.DEFAULT]}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.starDividerLine}
+                  />
+                </View>
 
-                  {/* Pricing */}
-                  <View style={styles.priceLine}>
-                    <Text style={styles.priceAmount}>{monthlyPrice}</Text>
-                    <Text style={styles.pricePerMonth}> /month </Text>
-                    <View style={styles.priceOrContainer}>
-                      <Text style={styles.priceOr}> or </Text>
-                    </View>
-                    <Text style={styles.priceYearAmount}> {yearlyPrice}</Text>
-                    <Text style={styles.priceYearSuffix}> /year</Text>
+                {/* Feature bullets */}
+                <View style={styles.bullets}>
+                  <View style={styles.bulletRow}>
+                    <Text style={styles.bulletMarker}>•</Text>
+                    <Text style={styles.bulletLine}>
+                      <Text style={styles.bulletLead}>MirrorGPT</Text>
+                      {' — reflect, process, and gain clarity'}
+                    </Text>
                   </View>
+                  <View style={styles.bulletRow}>
+                    <Text style={styles.bulletMarker}>•</Text>
+                    <Text style={styles.bulletLine}>
+                      <Text style={styles.bulletLead}>
+                        Echo Map + micro-practices
+                      </Text>
+                      {' — see patterns and shift them'}
+                    </Text>
+                  </View>
+                  <View style={styles.bulletRow}>
+                    <Text style={styles.bulletMarker}>•</Text>
+                    <Text style={styles.bulletLine}>
+                      <Text style={styles.bulletLead}>
+                        Private Echo Vault (50 GB)
+                      </Text>
+                      {' — your memories, your story'}
+                    </Text>
+                  </View>
+                </View>
 
-                  {/* Monthly / Yearly toggle (Figma 4928-8595) — selects which
+                {/* Gold divider */}
+                <LinearGradient
+                  colors={[palette.gold.DEFAULT, palette.gold.rich]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.dividerLine}
+                />
+
+                {/* Pricing */}
+                <View style={styles.priceLine}>
+                  <Text style={styles.priceAmount}>{monthlyPrice}</Text>
+                  <Text style={styles.pricePerMonth}> /month </Text>
+                  <View style={styles.priceOrContainer}>
+                    <Text style={styles.priceOr}> or </Text>
+                  </View>
+                  <Text style={styles.priceYearAmount}> {yearlyPrice}</Text>
+                  <Text style={styles.priceYearSuffix}> /year</Text>
+                </View>
+
+                {/* Monthly / Yearly toggle (Figma 4928-8595) — selects which
                       product the trial converts to / is purchased. */}
-                  <View style={styles.periodToggle}>
-                    <TouchableOpacity
-                      style={[
-                        styles.periodOption,
-                        selectedPeriod === 'monthly' && styles.periodOptionActive,
-                      ]}
-                      onPress={() => setSelectedPeriod('monthly')}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: selectedPeriod === 'monthly' }}
-                      testID="period-monthly"
-                    >
-                      <Text
-                        style={[
-                          styles.periodText,
-                          selectedPeriod === 'monthly' && styles.periodTextActive,
-                        ]}
-                      >
-                        Monthly
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.periodOption,
-                        selectedPeriod === 'yearly' && styles.periodOptionActive,
-                      ]}
-                      onPress={() => setSelectedPeriod('yearly')}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: selectedPeriod === 'yearly' }}
-                      testID="period-yearly"
-                    >
-                      <Text
-                        style={[
-                          styles.periodText,
-                          selectedPeriod === 'yearly' && styles.periodTextActive,
-                        ]}
-                      >
-                        Yearly
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* CTA button — standard Button component, gradient variant */}
-                  <Button
-                    variant="gradient"
-                    title={
-                      purchasing
-                        ? 'LOADING...'
-                        : isActivePaid
-                          ? 'MANAGE SUBSCRIPTION'
-                          : buttonText
-                    }
-                    onPress={handleButtonPress}
-                    disabled={purchasing}
-                    style={styles.ctaButtonWrapper}
-                    containerStyle={styles.ctaButtonContainer}
-                    contentStyle={styles.ctaButtonContent}
-                    textStyle={styles.ctaButtonText}
-                    gradientColors={[
-                      glassGradient.button.start,
-                      glassGradient.button.end,
+                <View style={styles.periodToggle}>
+                  <TouchableOpacity
+                    style={[
+                      styles.periodOption,
+                      selectedPeriod === 'monthly' && styles.periodOptionActive,
                     ]}
-                  />
+                    onPress={() => setSelectedPeriod('monthly')}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      selected: selectedPeriod === 'monthly',
+                    }}
+                    testID="period-monthly"
+                  >
+                    <Text
+                      style={[
+                        styles.periodText,
+                        selectedPeriod === 'monthly' && styles.periodTextActive,
+                      ]}
+                    >
+                      Monthly
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.periodOption,
+                      selectedPeriod === 'yearly' && styles.periodOptionActive,
+                    ]}
+                    onPress={() => setSelectedPeriod('yearly')}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      selected: selectedPeriod === 'yearly',
+                    }}
+                    testID="period-yearly"
+                  >
+                    <Text
+                      style={[
+                        styles.periodText,
+                        selectedPeriod === 'yearly' && styles.periodTextActive,
+                      ]}
+                    >
+                      Yearly
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
-                  {/* Auto-renewal disclosure — required by App Store Review
+                {/* CTA button — standard Button component, gradient variant */}
+                <Button
+                  variant="gradient"
+                  title={
+                    purchasing
+                      ? 'LOADING...'
+                      : isActivePaid
+                      ? 'MANAGE SUBSCRIPTION'
+                      : buttonText
+                  }
+                  onPress={handleButtonPress}
+                  disabled={purchasing}
+                  style={styles.ctaButtonWrapper}
+                  containerStyle={styles.ctaButtonContainer}
+                  contentStyle={styles.ctaButtonContent}
+                  textStyle={styles.ctaButtonText}
+                  gradientColors={[
+                    glassGradient.button.start,
+                    glassGradient.button.end,
+                  ]}
+                />
+
+                {/* Auto-renewal disclosure — required by App Store Review
                       Guideline 3.1.2. Must state price + cadence, that payment
                       is charged to the Apple ID, that it auto-renews unless
                       turned off ≥24h before period end, and how to manage. */}
-                  <Text style={styles.disclosureText}>
-                    {selectedPeriod === 'monthly'
-                      ? `Mirror Basic is ${monthlyPrice} per month`
-                      : `Mirror Basic is ${yearlyPrice} per year`}
-                    {isTrialMode
-                      ? ', billed after your 14-day free trial. '
-                      : '. '}
-                    Payment is charged to your Apple ID at confirmation of
-                    purchase. Your subscription automatically renews unless
-                    auto-renew is turned off at least 24 hours before the end of
-                    the current period. Manage or cancel anytime in your Apple ID
-                    Account Settings.
-                  </Text>
-                </ScrollView>
-              </View>
+                <Text style={styles.disclosureText}>
+                  {selectedPeriod === 'monthly'
+                    ? `Mirror Basic is ${monthlyPrice} per month`
+                    : `Mirror Basic is ${yearlyPrice} per year`}
+                  {isTrialMode
+                    ? ', billed after your 14-day free trial. '
+                    : '. '}
+                  Payment is charged to your Apple ID at confirmation of
+                  purchase. Your subscription automatically renews unless
+                  auto-renew is turned off at least 24 hours before the end of
+                  the current period. Manage or cancel anytime in your Apple ID
+                  Account Settings.
+                </Text>
+              </ScrollView>
             </View>
           </View>
+        </View>
 
-          {/* ── Footer ───────────────────────────────────────────────── */}
-          <View style={styles.footerLinksRow}>
-            <TouchableOpacity
-              accessibilityRole="link"
-              onPress={() => openLink(LEGAL_LINKS.TERMS)}
-            >
-              <Text style={styles.footerLinkText}>Terms</Text>
-            </TouchableOpacity>
-            <Text style={styles.footerLinkText}>•</Text>
-            <TouchableOpacity
-              accessibilityRole="link"
-              onPress={() => openLink(LEGAL_LINKS.PRIVACY)}
-            >
-              <Text style={styles.footerLinkText}>Privacy</Text>
-            </TouchableOpacity>
-            <Text style={styles.footerLinkText}>•</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Restore purchase"
-              disabled={restoring}
-              onPress={handleRestore}
-            >
-              <Text style={styles.footerLinkText}>
-                {restoring ? 'Restoring…' : 'Restore Purchase'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </BackgroundWrapper>
-    );
+        {/* ── Footer ───────────────────────────────────────────────── */}
+        <View style={styles.footerLinksRow}>
+          <TouchableOpacity
+            accessibilityRole="link"
+            onPress={() => openLink(LEGAL_LINKS.TERMS)}
+          >
+            <Text style={styles.footerLinkText}>Terms</Text>
+          </TouchableOpacity>
+          <Text style={styles.footerLinkText}>•</Text>
+          <TouchableOpacity
+            accessibilityRole="link"
+            onPress={() => openLink(LEGAL_LINKS.PRIVACY)}
+          >
+            <Text style={styles.footerLinkText}>Privacy</Text>
+          </TouchableOpacity>
+          <Text style={styles.footerLinkText}>•</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Restore purchase"
+            disabled={restoring}
+            onPress={handleRestore}
+          >
+            <Text style={styles.footerLinkText}>
+              {restoring ? 'Restoring…' : 'Restore Purchase'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    </BackgroundWrapper>
+  );
 };
 
 export default StartFreeTrialScreen;
@@ -649,6 +678,7 @@ const styles = StyleSheet.create<{
   },
   priceYearSuffix: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.l),
     fontWeight: fontWeight.regular,
     lineHeight: moderateScale(fontSize.l) * 1.3,

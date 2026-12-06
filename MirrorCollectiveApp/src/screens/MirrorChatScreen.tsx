@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useEffect, useMemo } from 'react';
@@ -251,33 +252,33 @@ export function MirrorChatContent() {
                     onCancel={selection.cancel}
                   />
                 ) : (
-                <ChatInput
-                  value={draft}
-                  onChangeText={setDraft}
-                  onSend={sendMessage}
-                  onContentSizeChange={handleInputContentSizeChange}
-                  disabled={loading}
-                  attachments={attachments}
-                  preparing={preparing}
-                  // Passing undefined when the flag is off is what hides the
-                  // photo options; the attach button itself stays, because
-                  // the pre-existing File option still works.
-                  onPickPhoto={
-                    CHAT_PHOTO_ENABLED ? pickPhotoFromLibrary : undefined
-                  }
-                  onTakePhoto={CHAT_PHOTO_ENABLED ? takePhoto : undefined}
-                  onRemoveAttachment={removeAttachment}
-                  // Same pattern as the photo handlers: passing undefined is
-                  // what hides the mic when voice is flagged off.
-                  onStartRecording={
-                    CHAT_VOICE_ENABLED ? startRecording : undefined
-                  }
-                  onStopRecording={stopAndTranscribe}
-                  onCancelRecording={cancelRecording}
-                  isRecording={isRecording}
-                  recordingMs={recordingMs}
-                  transcribing={transcribing}
-                />
+                  <ChatInput
+                    value={draft}
+                    onChangeText={setDraft}
+                    onSend={sendMessage}
+                    onContentSizeChange={handleInputContentSizeChange}
+                    disabled={loading}
+                    attachments={attachments}
+                    preparing={preparing}
+                    // Passing undefined when the flag is off is what hides the
+                    // photo options; the attach button itself stays, because
+                    // the pre-existing File option still works.
+                    onPickPhoto={
+                      CHAT_PHOTO_ENABLED ? pickPhotoFromLibrary : undefined
+                    }
+                    onTakePhoto={CHAT_PHOTO_ENABLED ? takePhoto : undefined}
+                    onRemoveAttachment={removeAttachment}
+                    // Same pattern as the photo handlers: passing undefined is
+                    // what hides the mic when voice is flagged off.
+                    onStartRecording={
+                      CHAT_VOICE_ENABLED ? startRecording : undefined
+                    }
+                    onStopRecording={stopAndTranscribe}
+                    onCancelRecording={cancelRecording}
+                    isRecording={isRecording}
+                    recordingMs={recordingMs}
+                    transcribing={transcribing}
+                  />
                 )}
               </View>
             </LinearGradient>
@@ -325,6 +326,7 @@ const styles = StyleSheet.create({
 
   headerText: {
     fontFamily: 'CormorantGaramond-Italic',
+    fontStyle: 'italic',
     fontSize: 22,
     fontWeight: 'thin',
     lineHeight: 28,

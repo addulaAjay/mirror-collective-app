@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Reusable info overlay rendered when the user taps an "i" icon.
  *
@@ -9,6 +10,17 @@
  * close (top-right) or scrim tap.
  */
 
+import React from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import GlassCard from '@components/_internal/GlassCard';
 import {
   fontFamily,
   fontSize,
@@ -18,10 +30,6 @@ import {
   radius,
   spacing,
 } from '@theme';
-import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-
-import GlassCard from '@components/_internal/GlassCard';
 
 export interface InfoPage {
   header: string;
@@ -56,7 +64,11 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
       accessibilityLabel="Close info overlay"
     >
       <Pressable onPress={() => {}}>
-        <GlassCard padding={spacing.l} borderRadius={radius.m} style={styles.card}>
+        <GlassCard
+          padding={spacing.l}
+          borderRadius={radius.m}
+          style={styles.card}
+        >
           <View style={styles.headerRow}>
             <View style={styles.spacer} />
             <Text
@@ -79,18 +91,14 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
             </Pressable>
           </View>
 
-          {page.subhead && (
-            <Text style={styles.subhead}>{page.subhead}</Text>
-          )}
+          {page.subhead && <Text style={styles.subhead}>{page.subhead}</Text>}
 
           <ScrollView
             contentContainerStyle={styles.bodyScroll}
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.body}>{page.body}</Text>
-            {page.footer && (
-              <Text style={styles.footer}>{page.footer}</Text>
-            )}
+            {page.footer && <Text style={styles.footer}>{page.footer}</Text>}
           </ScrollView>
 
           {pages.length > 1 && (
@@ -114,7 +122,9 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
               )}
               {!isLast ? (
                 <Pressable
-                  onPress={() => setIndex(i => Math.min(pages.length - 1, i + 1))}
+                  onPress={() =>
+                    setIndex(i => Math.min(pages.length - 1, i + 1))
+                  }
                   accessibilityRole="button"
                   accessibilityLabel="Next"
                   hitSlop={8}
@@ -185,6 +195,7 @@ const styles = StyleSheet.create({
   },
   subhead: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.m,
     lineHeight: lineHeight.l,
     color: palette.gold.DEFAULT,
@@ -203,6 +214,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xs,
     lineHeight: lineHeight.s,
     color: palette.gold.DEFAULT,

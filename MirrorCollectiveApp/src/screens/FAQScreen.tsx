@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 // FAQScreen.tsx
 import { useNavigation } from '@react-navigation/native';
 import React from 'react';
@@ -42,7 +43,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Is this therapy?',
-        a: 'No. The Mirror is reflective, not clinical. It doesn\'t diagnose or replace care — it helps you reflect on your circumstances, thoughts, environment and choose your next step accordingly.',
+        a: "No. The Mirror is reflective, not clinical. It doesn't diagnose or replace care — it helps you reflect on your circumstances, thoughts, environment and choose your next step accordingly.",
       },
       {
         q: 'Who is it for?',
@@ -58,7 +59,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Do I need to use it every day?',
-        a: 'No. There\'s no streak to keep. Use it when something matters. Small moments of reflection add up to meaningful clarity over time — and clarity changes how you show up.',
+        a: "No. There's no streak to keep. Use it when something matters. Small moments of reflection add up to meaningful clarity over time — and clarity changes how you show up.",
       },
       {
         q: 'Is my data private?',
@@ -66,7 +67,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Will The Mirror judge me or tell me what to do?',
-        a: 'No. There\'s no judgment here — just reflection, insight, and space to choose your next step.',
+        a: "No. There's no judgment here — just reflection, insight, and space to choose your next step.",
       },
       {
         q: 'Can I control what gets saved?',
@@ -92,7 +93,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: 'What is MirrorGPT?',
-        a: 'MirrorGPT turns self-talk into self-awareness by helping you understand yourself in real time — why you feel stuck, repeat the same patterns, or react in ways you don\'t mean to. Instead of telling you what to do, it reflects what\'s actually happening beneath the surface so you can slow down, gain clarity, and respond with intention. People use it to think more clearly, regulate emotions, improve relationships, and become a more grounded version of themselves.',
+        a: "MirrorGPT turns self-talk into self-awareness by helping you understand yourself in real time — why you feel stuck, repeat the same patterns, or react in ways you don't mean to. Instead of telling you what to do, it reflects what's actually happening beneath the surface so you can slow down, gain clarity, and respond with intention. People use it to think more clearly, regulate emotions, improve relationships, and become a more grounded version of themselves.",
       },
       {
         q: 'How does it work?',
@@ -104,7 +105,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'What should I say?',
-        a: 'Say what\'s real right now. Short is fine.',
+        a: "Say what's real right now. Short is fine.",
       },
       {
         q: 'Can it help with decisions?',
@@ -116,11 +117,11 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Does it diagnose mental health conditions?',
-        a: 'No. It\'s reflection-based, not clinical.',
+        a: "No. It's reflection-based, not clinical.",
       },
       {
-        q: 'What if I\'m in a crisis?',
-        a: 'If you\'re in immediate danger, contact local emergency services. In the US please dial 911 for emergency services or dial 988 for suicide or crisis help.',
+        q: "What if I'm in a crisis?",
+        a: "If you're in immediate danger, contact local emergency services. In the US please dial 911 for emergency services or dial 988 for suicide or crisis help.",
       },
     ],
   },
@@ -130,11 +131,11 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: 'What is Echo Vault?',
-        a: 'Echo Vault is where you become the architect of your own story — preserving what you\'ve learned, loved, and lived. A private time capsule you own, meant to last beyond the moment.',
+        a: "Echo Vault is where you become the architect of your own story — preserving what you've learned, loved, and lived. A private time capsule you own, meant to last beyond the moment.",
       },
       {
         q: 'Is this a social feed?',
-        a: 'No. It\'s personal memory. Your story, on your terms.',
+        a: "No. It's personal memory. Your story, on your terms.",
       },
       {
         q: 'What can I save?',
@@ -149,7 +150,7 @@ const SECTIONS: Section[] = [
         a: 'Yes — to yourself or loved ones, on dates you choose.',
       },
       {
-        q: 'What\'s a Legacy Capsule?',
+        q: "What's a Legacy Capsule?",
         a: 'A collection meant to be opened later — preserving your voice and perspective.',
       },
       {
@@ -162,7 +163,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'What does a Guardian do?',
-        a: 'A Guardian can view what you\'ve chosen to leave behind — your words, voice, lessons, and memories — exactly as you saved them. Nothing can be edited or changed.',
+        a: "A Guardian can view what you've chosen to leave behind — your words, voice, lessons, and memories — exactly as you saved them. Nothing can be edited or changed.",
       },
       {
         q: 'When does a Guardian get access?',
@@ -170,7 +171,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Can I change or remove my Guardian?',
-        a: 'Yes. You\'re always in control. You can update or revoke Guardians at any time.',
+        a: "Yes. You're always in control. You can update or revoke Guardians at any time.",
       },
       {
         q: 'Can I delete entries or my Vault entirely?',
@@ -192,7 +193,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'What is a Mirror Moment?',
-        a: 'A two-minute reset that helps you catch yourself before stress, fear, or emotion takes over — and choose a better response. Your life isn\'t shaped by big breakthroughs. It\'s shaped by tiny moments where you either react… or choose differently.',
+        a: "A two-minute reset that helps you catch yourself before stress, fear, or emotion takes over — and choose a better response. Your life isn't shaped by big breakthroughs. It's shaped by tiny moments where you either react… or choose differently.",
       },
       {
         q: 'When should I use a Mirror Moment?',
@@ -200,15 +201,15 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'What is Echo Signature?',
-        a: 'A moment of truth with yourself — showing what\'s really going on emotionally, before it leaks into your words, decisions, or relationships. Awareness doesn\'t come from thinking harder. It comes from seeing clearly.',
+        a: "A moment of truth with yourself — showing what's really going on emotionally, before it leaks into your words, decisions, or relationships. Awareness doesn't come from thinking harder. It comes from seeing clearly.",
       },
       {
         q: 'Do I have to share my Echo Signature?',
-        a: 'No. It\'s yours. Sharing is always optional.',
+        a: "No. It's yours. Sharing is always optional.",
       },
       {
         q: 'What is Echo Map?',
-        a: 'A mirror for your inner life over time — revealing the patterns you live inside and the ones you\'re learning to leave behind. If you can see the pattern, you can change it. If you can\'t, you repeat it.',
+        a: "A mirror for your inner life over time — revealing the patterns you live inside and the ones you're learning to leave behind. If you can see the pattern, you can change it. If you can't, you repeat it.",
       },
       {
         q: 'Is Echo Map scoring me?',
@@ -283,7 +284,10 @@ export default function FAQScreen() {
         >
           {/* Title Row */}
           <View style={styles.titleRow}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+            >
               <Text style={styles.backArrow} allowFontScaling={false}>
                 ←
               </Text>
@@ -316,13 +320,19 @@ export default function FAQScreen() {
                       return (
                         <View key={key} style={styles.cardWrap}>
                           <TouchableOpacity
-                            style={[styles.card, expanded && styles.cardExpanded]}
+                            style={[
+                              styles.card,
+                              expanded && styles.cardExpanded,
+                            ]}
                             activeOpacity={0.9}
                             onPress={() => toggleItem(section.title, idx)}
                           >
                             <View style={styles.cardTopRow}>
                               <Text style={styles.cardQuestion}>{item.q}</Text>
-                              <Text style={styles.cardIcon} allowFontScaling={false}>
+                              <Text
+                                style={styles.cardIcon}
+                                allowFontScaling={false}
+                              >
                                 {expanded ? '−' : '+'}
                               </Text>
                             </View>
@@ -443,6 +453,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: palette.gold.subtlest,
     fontFamily: 'CormorantGaramond-Italic',
+    fontStyle: 'italic',
   },
 
   cardIcon: {

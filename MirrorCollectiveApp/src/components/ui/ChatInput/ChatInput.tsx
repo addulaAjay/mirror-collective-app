@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
@@ -530,6 +531,7 @@ const styles = StyleSheet.create({
 
   recordingWarning: {
     fontFamily: 'CormorantGaramond-Italic',
+    fontStyle: 'italic',
     fontSize: moderateScale(13),
     color: palette.gold.DEFAULT,
   },

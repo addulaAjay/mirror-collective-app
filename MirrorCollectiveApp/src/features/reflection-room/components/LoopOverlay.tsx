@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Per-loop tap overlay for the Echo Map (UI handoff §5.4 + §12.9).
  *
@@ -26,13 +27,13 @@ import {
   textShadow,
 } from '@theme';
 
+import type { LoopState } from '../api/types';
 import {
   displayLoopName,
   ECHO_MAP,
   intensityMapLabel,
   toneMapLabel,
 } from '../copy/strings';
-import type { LoopState } from '../api/types';
 
 interface LoopOverlayProps {
   loop: LoopState;
@@ -101,6 +102,7 @@ const styles = StyleSheet.create({
   },
   tone: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xl,
     lineHeight: lineHeight.l,
     color: palette.gold.DEFAULT,
@@ -124,6 +126,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xs,
     lineHeight: lineHeight.s,
     color: palette.gold.subtlest,

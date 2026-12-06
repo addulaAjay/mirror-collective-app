@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Reusable Echo Signature card.
  *
@@ -46,10 +47,7 @@ import {
 } from '@theme';
 
 import type { LoopState } from '../api/types';
-import {
-  displayLoopUpper,
-  toneSignatureLabel,
-} from '../copy/strings';
+import { displayLoopUpper, toneSignatureLabel } from '../copy/strings';
 
 import { loopIconXml } from './loopIcons';
 import { toneColor } from './toneColors';
@@ -80,7 +78,10 @@ const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({
       style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
     >
       <LinearGradient
-        colors={[glassGradient.echoSecondary.start, glassGradient.echoSecondary.end]}
+        colors={[
+          glassGradient.echoSecondary.start,
+          glassGradient.echoSecondary.end,
+        ]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={[styles.card, { borderLeftColor: toneColor(loop.tone_state) }]}
@@ -153,12 +154,14 @@ const styles = StyleSheet.create({
   },
   headingTone: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xl,
     lineHeight: lineHeight.l,
     color: palette.gold.DEFAULT,
   },
   reflection: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,

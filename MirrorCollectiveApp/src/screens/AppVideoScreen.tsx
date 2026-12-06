@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useRef, useState } from 'react';
@@ -26,7 +27,6 @@ import {
   moderateScale,
 } from '@theme';
 import type { RootStackParamList } from '@types';
-
 
 // + in S3 path = literal '+', not a space — AVFoundation needs %20 for spaces
 const VIDEO_URL =
@@ -90,7 +90,10 @@ const AppVideoScreen: React.FC<Props> = ({ navigation }) => {
                 controls
                 paused={paused}
                 onLoad={() => setIsLoading(false)}
-                onError={() => { setIsLoading(false); setHasError(true); }}
+                onError={() => {
+                  setIsLoading(false);
+                  setHasError(true);
+                }}
               />
             )}
           </View>
@@ -128,21 +131,21 @@ const styles = StyleSheet.create<{
   content: {
     flex: 1,
     width: '100%',
-    marginTop: verticalScale(spacing.m),          // 16px
+    marginTop: verticalScale(spacing.m), // 16px
     alignItems: 'center',
-    paddingHorizontal: scale(spacing.xl),         // 24px
-    paddingBottom: verticalScale(spacing.xl),     // 24px
+    paddingHorizontal: scale(spacing.xl), // 24px
+    paddingBottom: verticalScale(spacing.xl), // 24px
   },
 
   // ── Video container ────────────────────────────────────────────────────────
   videoContainer: {
     flex: 1,
     width: '100%',
-    borderRadius: radius.s,                       // 12px
+    borderRadius: radius.s, // 12px
     overflow: 'hidden',
     // eslint-disable-next-line no-restricted-syntax -- true black required for video player background
     backgroundColor: '#000',
-    marginBottom: verticalScale(spacing.l),       // 20px
+    marginBottom: verticalScale(spacing.l), // 20px
   },
   video: {
     flex: 1,
@@ -157,11 +160,11 @@ const styles = StyleSheet.create<{
   // Body XS Italic — Cormorant Italic 16px, navy light
   errorText: {
     fontFamily: fontFamily.headingItalic,
-    fontSize: moderateScale(fontSize.s),          // 16px
+    fontStyle: 'italic',
+    fontSize: moderateScale(fontSize.s), // 16px
     color: palette.navy.light,
     textAlign: 'center',
   },
-
 });
 
 export default AppVideoScreen;

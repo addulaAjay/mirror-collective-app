@@ -1,10 +1,5 @@
-﻿import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import {
-  palette, fontFamily, fontSize, fontWeight, lineHeight,
-  spacing, radius, borderWidth, textShadow,
-  scale, verticalScale, moderateScale,
-} from '@theme';
-import { RootStackParamList } from '@types';
+// @visual-qa italic-fonts
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState, useMemo } from 'react';
 import {
   View,
@@ -30,7 +25,12 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
-import { Camera, useCameraDevice, useCameraPermission, useMicrophonePermission } from 'react-native-vision-camera';
+import {
+  Camera,
+  useCameraDevice,
+  useCameraPermission,
+  useMicrophonePermission,
+} from 'react-native-vision-camera';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
@@ -38,6 +38,21 @@ import LogoHeader from '@components/LogoHeader';
 import UploadProgressOverlay from '@components/UploadProgressOverlay';
 import { echoApiService } from '@services/api';
 import type { UploadStage } from '@services/api/echo';
+import {
+  palette,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  spacing,
+  radius,
+  borderWidth,
+  textShadow,
+  scale,
+  verticalScale,
+  moderateScale,
+} from '@theme';
+import { RootStackParamList } from '@types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NewEchoComposeScreen'>;
 
@@ -52,9 +67,7 @@ const stageToProgress = (stage: UploadStage): number => {
     case 'requesting_url':
       return 0.25;
     case 'uploading':
-      return stage.total > 0
-        ? 0.25 + 0.7 * (stage.sent / stage.total)
-        : 0.25;
+      return stage.total > 0 ? 0.25 + 0.7 * (stage.sent / stage.total) : 0.25;
     case 'finalizing':
       return 0.97;
   }
@@ -66,17 +79,31 @@ const SURFACE_BORDER = 'rgba(253, 253, 249, 0.18)';
 
 const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
   const mode = route.params?.mode ?? 'text';
-  const { recipientName, title, category, recipientId, guardianId, lockDate, unlockOnDeath, editEchoId, initialContent, letterToRecipient } = route.params || {};
+  const {
+    recipientName,
+    title,
+    category,
+    recipientId,
+    guardianId,
+    lockDate,
+    unlockOnDeath,
+    editEchoId,
+    initialContent,
+    letterToRecipient,
+  } = route.params || {};
 
   const [message, setMessage] = useState(initialContent ?? '');
   const [showUploadSheet, setShowUploadSheet] = useState(false);
   const [showVoiceSheet, setShowVoiceSheet] = useState(false);
   const [showVideoSheet, setShowVideoSheet] = useState(false);
-  
+
   // Media State
   const [isRecording, setIsRecording] = useState(false);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
-  const [mediaFile, setMediaFile] = useState<{ name: string; type: string } | null>(null);
+  const [mediaFile, setMediaFile] = useState<{
+    name: string;
+    type: string;
+  } | null>(null);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -87,7 +114,9 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
   // between picker dismiss → file copied into sandbox → Video.onLoad,
   // which on physical devices can easily be 2–4s for a large clip.
   const [isPreparingMedia, setIsPreparingMedia] = useState(false);
-  const [pendingPicker, setPendingPicker] = useState<'audio' | 'video' | 'text' | null>(null);
+  const [pendingPicker, setPendingPicker] = useState<
+    'audio' | 'video' | 'text' | null
+  >(null);
 
   // Audio Playback
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -111,8 +140,14 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
   // Video Camera
   const device = useCameraDevice('front');
   const camera = React.useRef<Camera>(null);
-  const { hasPermission: hasCamPermission, requestPermission: requestCamPermission } = useCameraPermission();
-  const { hasPermission: hasMicPermission, requestPermission: requestMicPermission } = useMicrophonePermission();
+  const {
+    hasPermission: hasCamPermission,
+    requestPermission: requestCamPermission,
+  } = useCameraPermission();
+  const {
+    hasPermission: hasMicPermission,
+    requestPermission: requestMicPermission,
+  } = useMicrophonePermission();
 
   const contentWidth = useMemo(() => Math.min(W * 0.88, 360), []);
 
@@ -198,12 +233,12 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         const granted = await requestMicPermission();
         if (!granted) {
           Alert.alert(
-            'Permission Required', 
+            'Permission Required',
             'Microphone access is needed to record audio. Please enable it in your settings.',
             [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Open Settings', onPress: () => Linking.openSettings() },
-            ]
+            ],
           );
           return;
         }
@@ -216,18 +251,21 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
           PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
         ]);
         if (
-          grants['android.permission.WRITE_EXTERNAL_STORAGE'] !== PermissionsAndroid.RESULTS.GRANTED &&
-          grants['android.permission.READ_EXTERNAL_STORAGE'] !== PermissionsAndroid.RESULTS.GRANTED &&
-          grants['android.permission.RECORD_AUDIO'] !== PermissionsAndroid.RESULTS.GRANTED
+          grants['android.permission.WRITE_EXTERNAL_STORAGE'] !==
+            PermissionsAndroid.RESULTS.GRANTED &&
+          grants['android.permission.READ_EXTERNAL_STORAGE'] !==
+            PermissionsAndroid.RESULTS.GRANTED &&
+          grants['android.permission.RECORD_AUDIO'] !==
+            PermissionsAndroid.RESULTS.GRANTED
         ) {
           console.log('All required permissions not granted');
           Alert.alert(
-            'Permission Required', 
+            'Permission Required',
             'Audio recording permissions are needed. Please enable them in your settings.',
             [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Open Settings', onPress: () => Linking.openSettings() },
-            ]
+            ],
           );
           return;
         }
@@ -244,15 +282,15 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         AVNumberOfChannelsKeyIOS: 1,
         AVSampleRateKeyIOS: 44100,
       };
-      
+
       // Start recording - let the library choose the path
       const result = await audioRecorderPlayer.startRecorder(
         undefined, // Use default path
-        audioSet,  // iOS audio settings
-        false,     // metering (not needed)
+        audioSet, // iOS audio settings
+        false, // metering (not needed)
       );
       console.log('Recording started:', result);
-      
+
       audioRecorderPlayer.addRecordBackListener((e: any) => {
         setRecordingDuration(Math.floor(e.currentPosition / 1000));
         return;
@@ -260,7 +298,10 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
       setIsRecording(true);
     } catch (error: any) {
       console.error('Failed to start audio recording:', error);
-      Alert.alert('Recording Error', `Recording setup failed: ${error.message || 'Unknown error'}`);
+      Alert.alert(
+        'Recording Error',
+        `Recording setup failed: ${error.message || 'Unknown error'}`,
+      );
     }
   };
 
@@ -294,31 +335,31 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Open Settings', onPress: () => Linking.openSettings() },
-        ]
+        ],
       );
       return;
     }
 
     if (camera.current) {
-        camera.current.startRecording({
-            onRecordingFinished: (video) => {
-                const fileName = video.path.split('/').pop() || 'recording.mp4';
-                setMediaUri(video.path);
-                setMediaFile({ name: fileName, type: 'video/mp4' });
-                setIsRecording(false);
-            },
-            onRecordingError: (error) => {
-                console.error('Video recording error:', error);
-                setIsRecording(false);
-            }
-        });
-        setIsRecording(true);
+      camera.current.startRecording({
+        onRecordingFinished: video => {
+          const fileName = video.path.split('/').pop() || 'recording.mp4';
+          setMediaUri(video.path);
+          setMediaFile({ name: fileName, type: 'video/mp4' });
+          setIsRecording(false);
+        },
+        onRecordingError: error => {
+          console.error('Video recording error:', error);
+          setIsRecording(false);
+        },
+      });
+      setIsRecording(true);
     }
   };
 
   const stopVideoRecording = async () => {
     if (camera.current) {
-        await camera.current.stopRecording();
+      await camera.current.stopRecording();
     }
   };
 
@@ -341,7 +382,8 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         const updateData: Record<string, any> = {};
         if (mode === 'text') updateData.content = message;
         if (mediaUri) {
-          const contentType = mediaFile?.type || (mode === 'audio' ? 'audio/mp4' : 'video/mp4');
+          const contentType =
+            mediaFile?.type || (mode === 'audio' ? 'audio/mp4' : 'video/mp4');
           // Compress + presign + stream + finalize in one call. The
           // backend HEADs S3 server-side and writes media_url to the row
           // atomically — we don't need to (and must not) pass it in the
@@ -370,7 +412,10 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         // null clears the cover note on save (matches release_date semantics).
         updateData.letter_to_recipient = letterToRecipient ?? null;
 
-        const updateResponse = await echoApiService.updateEcho(editEchoId, updateData);
+        const updateResponse = await echoApiService.updateEcho(
+          editEchoId,
+          updateData,
+        );
         if (!updateResponse.success) throw new Error('Failed to update echo.');
 
         // If the resulting state matches the auto-release rule
@@ -388,17 +433,15 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         }
 
-        Alert.alert(
-          'Success',
-          shouldRelease ? 'Echo sent!' : 'Echo updated!',
-          [{
+        Alert.alert('Success', shouldRelease ? 'Echo sent!' : 'Echo updated!', [
+          {
             text: 'OK',
             // Match the create flow: drop the user back into the vault
             // library so they can see the row update in context, rather
             // than popping all the way to the stack root (TalkToMirror).
             onPress: () => navigation.navigate('MirrorEchoVaultLibrary' as any),
-          }],
-        );
+          },
+        ]);
         return;
       }
 
@@ -406,7 +449,8 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
       const createResponse = await echoApiService.createEcho({
         title: title || 'Untitled Echo',
         category: category || 'General',
-        echo_type: mode === 'text' ? 'TEXT' : mode === 'audio' ? 'AUDIO' : 'VIDEO',
+        echo_type:
+          mode === 'text' ? 'TEXT' : mode === 'audio' ? 'AUDIO' : 'VIDEO',
         recipient_id: recipientId,
         ...(guardianId && { guardian_id: guardianId }),
         ...(lockDate && { release_date: lockDate }),
@@ -416,12 +460,15 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       if (!createResponse.success || !createResponse.data) {
-        throw new Error('Failed to create echo. Please check your connection and try again.');
+        throw new Error(
+          'Failed to create echo. Please check your connection and try again.',
+        );
       }
       const newEchoId = createResponse.data.echo_id;
 
       if (mediaUri && newEchoId) {
-        const contentType = mediaFile?.type || (mode === 'audio' ? 'audio/mp4' : 'video/mp4');
+        const contentType =
+          mediaFile?.type || (mode === 'audio' ? 'audio/mp4' : 'video/mp4');
         const mediaResult = await echoApiService.uploadEchoMedia(
           newEchoId,
           mediaUri,
@@ -437,12 +484,17 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
       }
 
       Alert.alert('Success', 'Echo saved to vault!', [
-        { text: 'OK', onPress: () => navigation.navigate('MirrorEchoVaultLibrary' as any) },
+        {
+          text: 'OK',
+          onPress: () => navigation.navigate('MirrorEchoVaultLibrary' as any),
+        },
       ]);
-
     } catch (error: any) {
       console.error('Save failed:', error);
-      Alert.alert('Error', error?.message || 'Failed to save echo. Please try again.');
+      Alert.alert(
+        'Error',
+        error?.message || 'Failed to save echo. Please try again.',
+      );
       setUploadProgress(0);
       setUploadStage(null);
     } finally {
@@ -462,10 +514,10 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
     // Only used on iOS; Android triggers pickers directly from handle* functions
     if (Platform.OS === 'android') return;
     if (!pendingPicker) return;
-    
+
     const type = pendingPicker;
     setPendingPicker(null);
-    
+
     // Brief additional timeout for safety
     setTimeout(() => {
       if (type === 'audio') executePickAudio();
@@ -499,7 +551,10 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
       if (res) {
         setIsPreparingMedia(true);
         setMediaUri(res.uri);
-        setMediaFile({ name: res.name || 'audio.m4a', type: res.type || 'audio/m4a' });
+        setMediaFile({
+          name: res.name || 'audio.m4a',
+          type: res.type || 'audio/m4a',
+        });
         setRecordingDuration(0); // Reset duration if file picked
         // For audio there's no Video.onLoad to wait on — clear the spinner
         // once React has committed the new mediaUri to the preview card.
@@ -551,7 +606,10 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         // (longer for HEVC clips that need transcoding for preview).
         setIsPreparingMedia(true);
         setMediaUri(asset.uri || null);
-        setMediaFile({ name: asset.fileName || 'video.mp4', type: asset.type || 'video/mp4' });
+        setMediaFile({
+          name: asset.fileName || 'video.mp4',
+          type: asset.type || 'video/mp4',
+        });
       }
     } catch (err) {
       console.error(err);
@@ -583,11 +641,14 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
         ],
       });
       if (res && res.uri) {
-         setMediaFile({ name: res.name || 'document.txt', type: res.type || 'text/plain' });
-         const response = await fetch(res.uri);
-         const text = await response.text();
-         setMessage(text);
-     }
+        setMediaFile({
+          name: res.name || 'document.txt',
+          type: res.type || 'text/plain',
+        });
+        const response = await fetch(res.uri);
+        const text = await response.text();
+        setMessage(text);
+      }
     } catch (err) {
       if (!DocumentPicker.isCancel(err)) {
         console.error('Picker error:', err);
@@ -646,322 +707,390 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.kav}
         >
-        {/* Header (menu + centered brand) */}
-        <LogoHeader navigation={navigation} />
+          {/* Header (menu + centered brand) */}
+          <LogoHeader navigation={navigation} />
 
-        {/* Back + Title (centered) */}
-        <View style={[styles.titleRow, { width: contentWidth }]}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.backBtn}
-            onPress={() => navigation.goBack()}
-          >
-            <Image
-              source={require('@assets/back-arrow.png')}
-              style={styles.backArrowImg}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-
-          <Text style={styles.screenTitle}>{titleText}</Text>
-
-          <View style={styles.titleRightSpacer} />
-        </View>
-
-        {/* Ornamental divider — line · diamond · line */}
-        <View style={[styles.ornamentRow, { width: contentWidth }]}>
-          <View style={styles.ornamentLine} />
-          <View style={styles.ornamentDiamond} />
-          <View style={styles.ornamentLine} />
-        </View>
-
-        {/* Body */}
-        <View style={[styles.content, { width: contentWidth }, mode === 'audio' && styles.audioContent]}>
-          {mode === 'text' && (
-            <>
-              <Text style={styles.smallLabel}>Message</Text>
-              <View style={styles.textInputShell}>
-                <LinearGradient
-                  colors={['rgba(253,253,249,0.04)', 'rgba(253,253,249,0.01)']}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={styles.textInputGradient}
-                >
-                  <TextInput
-                    value={message}
-                    onChangeText={setMessage}
-                    placeholder="Write what you want to remember."
-                    placeholderTextColor={palette.navy.light}
-                    style={styles.bigTextInput}
-                    multiline
-                    textAlignVertical="top"
-                  />
-                </LinearGradient>
-              </View>
-
-              {/* Attachment chip — shown below text box after picking a photo/video */}
-              {mediaUri && mediaFile && (
-                <View style={styles.attachmentChip}>
-                  {/* Thumbnail for images, file icon for videos */}
-                  {mediaFile.type?.startsWith('image/') ? (
-                    <Image
-                      source={{ uri: mediaUri }}
-                      style={styles.attachmentThumb}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={styles.attachmentIconBox}>
-                      <Image
-                        source={require('@assets/videocam_2.png')}
-                        style={styles.attachmentIcon}
-                        resizeMode="contain"
-                      />
-                    </View>
-                  )}
-                  <Text style={styles.attachmentName} numberOfLines={1}>
-                    {mediaFile.name}
-                  </Text>
-                  {isPreparingMedia && (
-                    <ActivityIndicator size="small" color={palette.gold.DEFAULT} style={{ marginRight: scale(4) }} />
-                  )}
-                  <TouchableOpacity
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    onPress={() => {
-                      setVideoPaused(true);
-                      setMediaUri(null);
-                      setMediaFile(null);
-                    }}
-                  >
-                    <Text style={styles.attachmentRemove}>✕</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              <AddToEchoRow
-                mode={mode}
-                onPickMedia={() => setShowUploadSheet(true)}
-                onPickPhotoVideo={handlePickPhotoVideo}
-                onRecord={() => setShowVoiceSheet(true)}
-                onRecordVideo={() => setShowVideoSheet(true)}
-                isRecording={isRecording}
+          {/* Back + Title (centered) */}
+          <View style={[styles.titleRow, { width: contentWidth }]}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.backBtn}
+              onPress={() => navigation.goBack()}
+            >
+              <Image
+                source={require('@assets/back-arrow.png')}
+                style={styles.backArrowImg}
+                resizeMode="contain"
               />
-              <View style={styles.saveRow}>
-                <Button variant="secondary" size="L" title={isSaving ? 'SAVING...' : 'SAVE'} onPress={onSave} disabled={isSaving} />
-              </View>
-            </>
-          )}
+            </TouchableOpacity>
 
-          {mode === 'audio' && (
-            <>
-              {mediaUri && mediaFile ? (
-                <View style={styles.audioPreviewCard}>
-                  {/* Remove */}
-                  <TouchableOpacity
-                    style={styles.audioRemoveBtn}
-                    onPress={() => {
-                      stopAudioPlayback();
-                      setMediaUri(null);
-                      setMediaFile(null);
-                    }}
+            <Text style={styles.screenTitle}>{titleText}</Text>
+
+            <View style={styles.titleRightSpacer} />
+          </View>
+
+          {/* Ornamental divider — line · diamond · line */}
+          <View style={[styles.ornamentRow, { width: contentWidth }]}>
+            <View style={styles.ornamentLine} />
+            <View style={styles.ornamentDiamond} />
+            <View style={styles.ornamentLine} />
+          </View>
+
+          {/* Body */}
+          <View
+            style={[
+              styles.content,
+              { width: contentWidth },
+              mode === 'audio' && styles.audioContent,
+            ]}
+          >
+            {mode === 'text' && (
+              <>
+                <Text style={styles.smallLabel}>Message</Text>
+                <View style={styles.textInputShell}>
+                  <LinearGradient
+                    colors={[
+                      'rgba(253,253,249,0.04)',
+                      'rgba(253,253,249,0.01)',
+                    ]}
+                    start={{ x: 0.5, y: 0 }}
+                    end={{ x: 0.5, y: 1 }}
+                    style={styles.textInputGradient}
                   >
-                    <Text style={styles.audioRemoveBtnText}>&#x2715;</Text>
-                  </TouchableOpacity>
+                    <TextInput
+                      value={message}
+                      onChangeText={setMessage}
+                      placeholder="Write what you want to remember."
+                      placeholderTextColor={palette.navy.light}
+                      style={styles.bigTextInput}
+                      multiline
+                      textAlignVertical="top"
+                    />
+                  </LinearGradient>
+                </View>
 
-                  {/* File info */}
-                  <View style={styles.audioFileInfoRow}>
-                    <View style={styles.audioTypeBadge}>
-                      <Text style={styles.audioTypeBadgeText}>
-                        {(mediaFile.type.split('/')[1] || 'AUDIO').toUpperCase()}
-                      </Text>
-                    </View>
-                    <Text style={styles.audioPreviewFileName} numberOfLines={2}>
+                {/* Attachment chip — shown below text box after picking a photo/video */}
+                {mediaUri && mediaFile && (
+                  <View style={styles.attachmentChip}>
+                    {/* Thumbnail for images, file icon for videos */}
+                    {mediaFile.type?.startsWith('image/') ? (
+                      <Image
+                        source={{ uri: mediaUri }}
+                        style={styles.attachmentThumb}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.attachmentIconBox}>
+                        <Image
+                          source={require('@assets/videocam_2.png')}
+                          style={styles.attachmentIcon}
+                          resizeMode="contain"
+                        />
+                      </View>
+                    )}
+                    <Text style={styles.attachmentName} numberOfLines={1}>
                       {mediaFile.name}
                     </Text>
-                  </View>
-
-                  {/* Waveform */}
-                  <View style={styles.audioPreviewWaveWrap}>
-                    <Waveform />
-                  </View>
-
-                  {/* Playback controls */}
-                  <View style={styles.audioPlaybackRow}>
-                    <Text style={styles.audioTimerText}>{formatDuration(audioPosition)}</Text>
-                    <TouchableOpacity style={styles.audioPlayPauseBtn} onPress={toggleAudioPlayback}>
-                      <Image
-                        source={
-                          isPlayingAudio
-                            ? require('@assets/pause_circle.png')
-                            : require('@assets/play_circle.png')
-                        }
-                        style={styles.audioPlayPauseBtnIcon}
-                        resizeMode="contain"
+                    {isPreparingMedia && (
+                      <ActivityIndicator
+                        size="small"
+                        color={palette.gold.DEFAULT}
+                        style={{ marginRight: scale(4) }}
                       />
-                    </TouchableOpacity>
-                    <Text style={styles.audioTimerText}>
-                      {audioDuration > 0 ? formatDuration(audioDuration) : '--:--'}
-                    </Text>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.audioBody}>
-                  <View style={styles.audioWaveWrap}>
-                    <Waveform />
-                  </View>
-                  <View style={styles.micRow}>
-                    <TouchableOpacity onPress={toggleAudioRecording}>
-                      <CircleIcon
-                        icon={
-                          isRecording
-                            ? require('@assets/pause_circle.png')
-                            : require('@assets/mic2.png')
-                        }
-                        fullSize={isRecording}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  {(isPicking || isPreparingMedia) && (
-                    <View style={styles.mediaLoadingOverlay} pointerEvents="auto">
-                      <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
-                      <Text style={styles.mediaLoadingText}>
-                        {isPicking ? 'Selecting audio…' : 'Preparing preview…'}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              <AddToEchoRow
-                mode={mode}
-                onPickMedia={onUpload}
-                onRecord={toggleAudioRecording}
-                isRecording={isRecording}
-              />
-              <View style={styles.saveRow}>
-                <Button variant="secondary" size="L" title={isSaving ? 'SAVING...' : 'SAVE'} onPress={onSave} disabled={isSaving} />
-              </View>
-            </>
-          )}
-          {mode === 'video' && (
-            <>
-              <View style={styles.bigBoxShell}>
-                <View style={[styles.bigBoxInnerBorder, styles.videoBigBox]}>
-                  {mediaUri && mediaFile ? (
-                    <>
-                      <Video
-                        source={{ uri: mediaUri }}
-                        style={StyleSheet.absoluteFill}
-                        resizeMode="contain"
-                        paused={videoPaused}
-                        controls={false}
-                        repeat={false}
-                        onLoad={() => setIsPreparingMedia(false)}
-                        onError={() => setIsPreparingMedia(false)}
-                        onEnd={() => setVideoPaused(true)}
-                      />
-                      {/* Top scrim: filename + remove */}
-                      <LinearGradient
-                        colors={['rgba(0,0,0,0.65)', 'transparent']}
-                        style={styles.videoTopScrim}
-                      >
-                        <Text style={styles.videoPickedName} numberOfLines={1}>
-                          {mediaFile.name}
-                        </Text>
-                        <TouchableOpacity
-                          style={styles.videoRemoveBtn}
-                          onPress={() => {
-                            setVideoPaused(true);
-                            setMediaUri(null);
-                            setMediaFile(null);
-                          }}
-                        >
-                          <Text style={styles.videoRemoveBtnText}>&#x2715;</Text>
-                        </TouchableOpacity>
-                      </LinearGradient>
-                      {/* Center tap to play/pause */}
-                      <TouchableOpacity
-                        style={styles.videoCenterPlayBtn}
-                        activeOpacity={0.8}
-                        onPress={() => setVideoPaused(p => !p)}
-                      >
-                        {videoPaused && (
-                          <Image
-                            source={require('@assets/play_circle.png')}
-                            style={styles.videoPlayIconImg}
-                            resizeMode="contain"
-                          />
-                        )}
-                      </TouchableOpacity>
-                    </>
-                  ) : device && hasCamPermission ? (
-                    <Camera
-                      ref={camera}
-                      style={StyleSheet.absoluteFill}
-                      device={device}
-                      isActive={true}
-                      video={true}
-                      audio={hasMicPermission}
-                    />
-                  ) : (
-                    <View style={styles.videoPreviewPlaceholder}>
-                      <Text style={styles.previewHint}>
-                        {!hasCamPermission ? 'Camera Permission Required' : 'No Camera Device'}
-                      </Text>
-                      {!hasCamPermission && (
-                        <TouchableOpacity
-                          onPress={async () => {
-                            const granted = await requestCamPermission();
-                            if (!granted) Linking.openSettings();
-                          }}
-                          style={styles.grantPermissionBtn}
-                        >
-                          <Text style={styles.removeMediaText}>Grant Permission</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  )}
-
-                  {/* Record button — hidden when media is picked */}
-                  {!mediaUri && (
+                    )}
                     <TouchableOpacity
-                      style={styles.videoOverlayBtn}
-                      activeOpacity={0.8}
-                      onPress={toggleVideoRecording}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      onPress={() => {
+                        setVideoPaused(true);
+                        setMediaUri(null);
+                        setMediaFile(null);
+                      }}
                     >
-                      <CircleIcon
-                        icon={
-                          isRecording
-                            ? require('@assets/pause_circle.png')
-                            : require('@assets/videocam_2.png')
-                        }
-                        fullSize={isRecording}
-                      />
+                      <Text style={styles.attachmentRemove}>✕</Text>
                     </TouchableOpacity>
-                  )}
+                  </View>
+                )}
 
-                  {(isPicking || isPreparingMedia) && (
-                    <View style={styles.mediaLoadingOverlay} pointerEvents="auto">
-                      <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
-                      <Text style={styles.mediaLoadingText}>
-                        {isPicking ? 'Selecting video…' : 'Preparing preview…'}
+                <AddToEchoRow
+                  mode={mode}
+                  onPickMedia={() => setShowUploadSheet(true)}
+                  onPickPhotoVideo={handlePickPhotoVideo}
+                  onRecord={() => setShowVoiceSheet(true)}
+                  onRecordVideo={() => setShowVideoSheet(true)}
+                  isRecording={isRecording}
+                />
+                <View style={styles.saveRow}>
+                  <Button
+                    variant="secondary"
+                    size="L"
+                    title={isSaving ? 'SAVING...' : 'SAVE'}
+                    onPress={onSave}
+                    disabled={isSaving}
+                  />
+                </View>
+              </>
+            )}
+
+            {mode === 'audio' && (
+              <>
+                {mediaUri && mediaFile ? (
+                  <View style={styles.audioPreviewCard}>
+                    {/* Remove */}
+                    <TouchableOpacity
+                      style={styles.audioRemoveBtn}
+                      onPress={() => {
+                        stopAudioPlayback();
+                        setMediaUri(null);
+                        setMediaFile(null);
+                      }}
+                    >
+                      <Text style={styles.audioRemoveBtnText}>&#x2715;</Text>
+                    </TouchableOpacity>
+
+                    {/* File info */}
+                    <View style={styles.audioFileInfoRow}>
+                      <View style={styles.audioTypeBadge}>
+                        <Text style={styles.audioTypeBadgeText}>
+                          {(
+                            mediaFile.type.split('/')[1] || 'AUDIO'
+                          ).toUpperCase()}
+                        </Text>
+                      </View>
+                      <Text
+                        style={styles.audioPreviewFileName}
+                        numberOfLines={2}
+                      >
+                        {mediaFile.name}
                       </Text>
                     </View>
-                  )}
-                </View>
-              </View>
 
-              <AddToEchoRow
-                mode={mode}
-                onPickMedia={onUpload}
-                onRecord={toggleVideoRecording}
-                isRecording={isRecording}
-              />
-              <View style={styles.saveRow}>
-                <Button variant="secondary" size="L" title={isSaving ? 'SAVING...' : 'SAVE'} onPress={onSave} disabled={isSaving} />
-              </View>
-            </>
-          )}
-        </View>
+                    {/* Waveform */}
+                    <View style={styles.audioPreviewWaveWrap}>
+                      <Waveform />
+                    </View>
+
+                    {/* Playback controls */}
+                    <View style={styles.audioPlaybackRow}>
+                      <Text style={styles.audioTimerText}>
+                        {formatDuration(audioPosition)}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.audioPlayPauseBtn}
+                        onPress={toggleAudioPlayback}
+                      >
+                        <Image
+                          source={
+                            isPlayingAudio
+                              ? require('@assets/pause_circle.png')
+                              : require('@assets/play_circle.png')
+                          }
+                          style={styles.audioPlayPauseBtnIcon}
+                          resizeMode="contain"
+                        />
+                      </TouchableOpacity>
+                      <Text style={styles.audioTimerText}>
+                        {audioDuration > 0
+                          ? formatDuration(audioDuration)
+                          : '--:--'}
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.audioBody}>
+                    <View style={styles.audioWaveWrap}>
+                      <Waveform />
+                    </View>
+                    <View style={styles.micRow}>
+                      <TouchableOpacity onPress={toggleAudioRecording}>
+                        <CircleIcon
+                          icon={
+                            isRecording
+                              ? require('@assets/pause_circle.png')
+                              : require('@assets/mic2.png')
+                          }
+                          fullSize={isRecording}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                    {(isPicking || isPreparingMedia) && (
+                      <View
+                        style={styles.mediaLoadingOverlay}
+                        pointerEvents="auto"
+                      >
+                        <ActivityIndicator
+                          size="large"
+                          color={palette.gold.DEFAULT}
+                        />
+                        <Text style={styles.mediaLoadingText}>
+                          {isPicking
+                            ? 'Selecting audio…'
+                            : 'Preparing preview…'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                <AddToEchoRow
+                  mode={mode}
+                  onPickMedia={onUpload}
+                  onRecord={toggleAudioRecording}
+                  isRecording={isRecording}
+                />
+                <View style={styles.saveRow}>
+                  <Button
+                    variant="secondary"
+                    size="L"
+                    title={isSaving ? 'SAVING...' : 'SAVE'}
+                    onPress={onSave}
+                    disabled={isSaving}
+                  />
+                </View>
+              </>
+            )}
+            {mode === 'video' && (
+              <>
+                <View style={styles.bigBoxShell}>
+                  <View style={[styles.bigBoxInnerBorder, styles.videoBigBox]}>
+                    {mediaUri && mediaFile ? (
+                      <>
+                        <Video
+                          source={{ uri: mediaUri }}
+                          style={StyleSheet.absoluteFill}
+                          resizeMode="contain"
+                          paused={videoPaused}
+                          controls={false}
+                          repeat={false}
+                          onLoad={() => setIsPreparingMedia(false)}
+                          onError={() => setIsPreparingMedia(false)}
+                          onEnd={() => setVideoPaused(true)}
+                        />
+                        {/* Top scrim: filename + remove */}
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.65)', 'transparent']}
+                          style={styles.videoTopScrim}
+                        >
+                          <Text
+                            style={styles.videoPickedName}
+                            numberOfLines={1}
+                          >
+                            {mediaFile.name}
+                          </Text>
+                          <TouchableOpacity
+                            style={styles.videoRemoveBtn}
+                            onPress={() => {
+                              setVideoPaused(true);
+                              setMediaUri(null);
+                              setMediaFile(null);
+                            }}
+                          >
+                            <Text style={styles.videoRemoveBtnText}>
+                              &#x2715;
+                            </Text>
+                          </TouchableOpacity>
+                        </LinearGradient>
+                        {/* Center tap to play/pause */}
+                        <TouchableOpacity
+                          style={styles.videoCenterPlayBtn}
+                          activeOpacity={0.8}
+                          onPress={() => setVideoPaused(p => !p)}
+                        >
+                          {videoPaused && (
+                            <Image
+                              source={require('@assets/play_circle.png')}
+                              style={styles.videoPlayIconImg}
+                              resizeMode="contain"
+                            />
+                          )}
+                        </TouchableOpacity>
+                      </>
+                    ) : device && hasCamPermission ? (
+                      <Camera
+                        ref={camera}
+                        style={StyleSheet.absoluteFill}
+                        device={device}
+                        isActive={true}
+                        video={true}
+                        audio={hasMicPermission}
+                      />
+                    ) : (
+                      <View style={styles.videoPreviewPlaceholder}>
+                        <Text style={styles.previewHint}>
+                          {!hasCamPermission
+                            ? 'Camera Permission Required'
+                            : 'No Camera Device'}
+                        </Text>
+                        {!hasCamPermission && (
+                          <TouchableOpacity
+                            onPress={async () => {
+                              const granted = await requestCamPermission();
+                              if (!granted) Linking.openSettings();
+                            }}
+                            style={styles.grantPermissionBtn}
+                          >
+                            <Text style={styles.removeMediaText}>
+                              Grant Permission
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+
+                    {/* Record button — hidden when media is picked */}
+                    {!mediaUri && (
+                      <TouchableOpacity
+                        style={styles.videoOverlayBtn}
+                        activeOpacity={0.8}
+                        onPress={toggleVideoRecording}
+                      >
+                        <CircleIcon
+                          icon={
+                            isRecording
+                              ? require('@assets/pause_circle.png')
+                              : require('@assets/videocam_2.png')
+                          }
+                          fullSize={isRecording}
+                        />
+                      </TouchableOpacity>
+                    )}
+
+                    {(isPicking || isPreparingMedia) && (
+                      <View
+                        style={styles.mediaLoadingOverlay}
+                        pointerEvents="auto"
+                      >
+                        <ActivityIndicator
+                          size="large"
+                          color={palette.gold.DEFAULT}
+                        />
+                        <Text style={styles.mediaLoadingText}>
+                          {isPicking
+                            ? 'Selecting video…'
+                            : 'Preparing preview…'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+
+                <AddToEchoRow
+                  mode={mode}
+                  onPickMedia={onUpload}
+                  onRecord={toggleVideoRecording}
+                  isRecording={isRecording}
+                />
+                <View style={styles.saveRow}>
+                  <Button
+                    variant="secondary"
+                    size="L"
+                    title={isSaving ? 'SAVING...' : 'SAVE'}
+                    onPress={onSave}
+                    disabled={isSaving}
+                  />
+                </View>
+              </>
+            )}
+          </View>
         </KeyboardAvoidingView>
 
         {/* ── "Choose type of file" sheet ── */}
@@ -972,11 +1101,19 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
           onRequestClose={() => setShowUploadSheet(false)}
           onDismiss={handleModalDismissed}
         >
-          <Pressable style={styles.sheetBackdrop} onPress={() => setShowUploadSheet(false)}>
+          <Pressable
+            style={styles.sheetBackdrop}
+            onPress={() => setShowUploadSheet(false)}
+          >
             <Pressable style={[styles.bottomSheet, { width: contentWidth }]}>
               <View style={styles.sheetTopRow}>
-                <Text style={styles.sheetTitle}>Choose type of file you wish to upload</Text>
-                <TouchableOpacity onPress={() => setShowUploadSheet(false)} style={styles.sheetCloseBtn}>
+                <Text style={styles.sheetTitle}>
+                  Choose type of file you wish to upload
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setShowUploadSheet(false)}
+                  style={styles.sheetCloseBtn}
+                >
                   <Text style={styles.sheetCloseText}>✕</Text>
                 </TouchableOpacity>
               </View>
@@ -987,11 +1124,16 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
                   style={styles.sheetTypeBtn}
                   onPress={() => {
                     setShowUploadSheet(false);
-                    if (Platform.OS === 'android') setTimeout(() => executePickText(), 300);
+                    if (Platform.OS === 'android')
+                      setTimeout(() => executePickText(), 300);
                     else setPendingPicker('text');
                   }}
                 >
-                  <Image source={require('@assets/download.png')} style={styles.sheetTypeBtnIcon} resizeMode="contain" />
+                  <Image
+                    source={require('@assets/download.png')}
+                    style={styles.sheetTypeBtnIcon}
+                    resizeMode="contain"
+                  />
                   <Text style={styles.sheetTypeBtnLabel}>File</Text>
                 </TouchableOpacity>
 
@@ -1000,11 +1142,16 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
                   style={styles.sheetTypeBtn}
                   onPress={() => {
                     setShowUploadSheet(false);
-                    if (Platform.OS === 'android') setTimeout(() => executePickVideo(), 300);
+                    if (Platform.OS === 'android')
+                      setTimeout(() => executePickVideo(), 300);
                     else setPendingPicker('video');
                   }}
                 >
-                  <Image source={require('@assets/videocam.png')} style={styles.sheetTypeBtnIcon} resizeMode="contain" />
+                  <Image
+                    source={require('@assets/videocam.png')}
+                    style={styles.sheetTypeBtnIcon}
+                    resizeMode="contain"
+                  />
                   <Text style={styles.sheetTypeBtnLabel}>Gallery</Text>
                 </TouchableOpacity>
               </View>
@@ -1053,13 +1200,19 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.8}
               >
                 <Image
-                  source={isRecording ? require('@assets/pause_circle.png') : require('@assets/mic2.png')}
+                  source={
+                    isRecording
+                      ? require('@assets/pause_circle.png')
+                      : require('@assets/mic2.png')
+                  }
                   style={styles.sheetMicIcon}
                   resizeMode="contain"
                 />
               </TouchableOpacity>
               {isRecording && (
-                <Text style={styles.sheetRecordingTimer}>{formatDuration(recordingDuration)}</Text>
+                <Text style={styles.sheetRecordingTimer}>
+                  {formatDuration(recordingDuration)}
+                </Text>
               )}
 
               <View style={styles.sheetSaveRow}>
@@ -1117,7 +1270,9 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
                 ) : (
                   <View style={styles.sheetCameraPlaceholder}>
                     <Text style={styles.sheetCameraHint}>
-                      {!hasCamPermission ? 'Camera permission required' : 'No camera available'}
+                      {!hasCamPermission
+                        ? 'Camera permission required'
+                        : 'No camera available'}
                     </Text>
                   </View>
                 )}
@@ -1130,7 +1285,11 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.8}
               >
                 <Image
-                  source={isRecording ? require('@assets/pause_circle.png') : require('@assets/videocam_2.png')}
+                  source={
+                    isRecording
+                      ? require('@assets/pause_circle.png')
+                      : require('@assets/videocam_2.png')
+                  }
                   style={styles.sheetMicIcon}
                   resizeMode="contain"
                 />
@@ -1156,7 +1315,9 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
             preview so the user isn't left staring at their clip wondering
             whether the save is doing anything. */}
         <UploadProgressOverlay
-          visible={isSaving && (mode === 'audio' || mode === 'video') && !!mediaUri}
+          visible={
+            isSaving && (mode === 'audio' || mode === 'video') && !!mediaUri
+          }
           progress={uploadProgress}
           stage={uploadStage}
         />
@@ -1170,12 +1331,24 @@ const NewEchoComposeScreen: React.FC<Props> = ({ navigation, route }) => {
 // Figma 220:2073 — two states:
 // idle  (fullSize=false): 80px dark circle + glow, 40px icon inside
 // active (fullSize=true):  flat pause_circle / play_circle icon at 80px, no container
-const CircleIcon = ({ label, icon, fullSize }: { label?: string; icon?: any; fullSize?: boolean }) => {
+const CircleIcon = ({
+  label,
+  icon,
+  fullSize,
+}: {
+  label?: string;
+  icon?: any;
+  fullSize?: boolean;
+}) => {
   if (fullSize) {
     return (
       <Image
         source={icon}
-        style={{ width: scale(80), height: scale(80), tintColor: palette.gold.DEFAULT }}
+        style={{
+          width: scale(80),
+          height: scale(80),
+          tintColor: palette.gold.DEFAULT,
+        }}
         resizeMode="contain"
       />
     );
@@ -1186,7 +1359,11 @@ const CircleIcon = ({ label, icon, fullSize }: { label?: string; icon?: any; ful
         {icon ? (
           <Image
             source={icon}
-            style={{ width: scale(40), height: scale(40), tintColor: palette.gold.DEFAULT }}
+            style={{
+              width: scale(40),
+              height: scale(40),
+              tintColor: palette.gold.DEFAULT,
+            }}
             resizeMode="contain"
           />
         ) : (
@@ -1199,12 +1376,9 @@ const CircleIcon = ({ label, icon, fullSize }: { label?: string; icon?: any; ful
 
 const Waveform = () => {
   const heights = [
-    12, 20, 35, 48, 30, 18, 42, 55, 38, 22,
-    14, 44, 60, 45, 28, 16, 50, 40, 26, 52,
-    62, 48, 32, 18, 46, 58, 36, 24, 56, 42,
-    30, 14, 48, 64, 50, 34, 20, 44, 60, 40,
-    26, 52, 38, 22, 46, 56, 32, 18, 42, 54,
-    36, 28, 16, 48, 62,
+    12, 20, 35, 48, 30, 18, 42, 55, 38, 22, 14, 44, 60, 45, 28, 16, 50, 40, 26,
+    52, 62, 48, 32, 18, 46, 58, 36, 24, 56, 42, 30, 14, 48, 64, 50, 34, 20, 44,
+    60, 40, 26, 52, 38, 22, 46, 56, 32, 18, 42, 54, 36, 28, 16, 48, 62,
   ];
 
   return (
@@ -1229,30 +1403,61 @@ interface AddToEchoRowProps {
   isRecording: boolean;
 }
 
-const AddToEchoRow: React.FC<AddToEchoRowProps> = ({ mode, onPickMedia, onPickPhotoVideo, onRecord, onRecordVideo, isRecording }) => {
+const AddToEchoRow: React.FC<AddToEchoRowProps> = ({
+  mode,
+  onPickMedia,
+  onPickPhotoVideo,
+  onRecord,
+  onRecordVideo,
+  isRecording,
+}) => {
   const buttons: { icon: any; label: string; onPress: () => void }[] =
     mode === 'text'
       ? [
-          { icon: require('@assets/videocam.png'), label: 'Add photo\nor video', onPress: onPickPhotoVideo ?? onPickMedia },
-          { icon: require('@assets/mic.png'), label: 'Add voice\nrecording', onPress: onRecord },
-          { icon: require('@assets/videocam_2.png'), label: 'Record a\nvideo', onPress: onRecordVideo ?? onPickMedia },
+          {
+            icon: require('@assets/videocam.png'),
+            label: 'Add photo\nor video',
+            onPress: onPickPhotoVideo ?? onPickMedia,
+          },
+          {
+            icon: require('@assets/mic.png'),
+            label: 'Add voice\nrecording',
+            onPress: onRecord,
+          },
+          {
+            icon: require('@assets/videocam_2.png'),
+            label: 'Record a\nvideo',
+            onPress: onRecordVideo ?? onPickMedia,
+          },
         ]
       : mode === 'audio'
       ? [
           {
-            icon: isRecording ? require('@assets/pause_circle.png') : require('@assets/mic2.png'),
+            icon: isRecording
+              ? require('@assets/pause_circle.png')
+              : require('@assets/mic2.png'),
             label: isRecording ? 'Stop\nrecording' : 'Record\nvoice',
             onPress: onRecord,
           },
-          { icon: require('@assets/download.png'), label: 'Import\naudio', onPress: onPickMedia },
+          {
+            icon: require('@assets/download.png'),
+            label: 'Import\naudio',
+            onPress: onPickMedia,
+          },
         ]
       : [
           {
-            icon: isRecording ? require('@assets/pause_circle.png') : require('@assets/videocam_2.png'),
+            icon: isRecording
+              ? require('@assets/pause_circle.png')
+              : require('@assets/videocam_2.png'),
             label: isRecording ? 'Stop\nrecording' : 'Record\nvideo',
             onPress: onRecord,
           },
-          { icon: require('@assets/videocam.png'), label: 'Choose\nfrom gallery', onPress: onPickMedia },
+          {
+            icon: require('@assets/videocam.png'),
+            label: 'Choose\nfrom gallery',
+            onPress: onPickMedia,
+          },
         ];
 
   return (
@@ -1260,9 +1465,18 @@ const AddToEchoRow: React.FC<AddToEchoRowProps> = ({ mode, onPickMedia, onPickPh
       <Text style={addRowStyles.label}>Add to your Echo</Text>
       <View style={addRowStyles.row}>
         {buttons.map((btn, i) => (
-          <TouchableOpacity key={i} style={addRowStyles.btn} activeOpacity={0.8} onPress={btn.onPress}>
+          <TouchableOpacity
+            key={i}
+            style={addRowStyles.btn}
+            activeOpacity={0.8}
+            onPress={btn.onPress}
+          >
             <View style={addRowStyles.iconCircle}>
-              <Image source={btn.icon} style={addRowStyles.icon} resizeMode="contain" />
+              <Image
+                source={btn.icon}
+                style={addRowStyles.icon}
+                resizeMode="contain"
+              />
             </View>
             <Text style={addRowStyles.btnLabel}>{btn.label}</Text>
           </TouchableOpacity>
@@ -1280,6 +1494,7 @@ const addRowStyles = StyleSheet.create({
   },
   label: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.xs),
     color: palette.gold.subtlest,
     textAlign: 'center',

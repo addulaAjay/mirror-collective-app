@@ -22,6 +22,8 @@ module.exports = {
     // Figma → RN render pitfalls (see .claude/skills/figma-to-rn/references/pitfalls.md).
     // P1: border/padding on LinearGradient double-renders under the New Architecture.
     'mc/no-gradient-box-styles': 'error',
+    // Pitfall P6: italic font without fontStyle renders upright on iOS.
+    'mc/italic-font-needs-style': 'error',
 
     // Block raw hex color literals outside the theme directory.
     // All colors must reference palette.* or theme.colors.* from '@theme'.
