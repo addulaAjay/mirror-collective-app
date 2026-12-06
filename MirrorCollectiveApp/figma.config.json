@@ -10,7 +10,7 @@
       "**/_dev/**"
     ],
     "importPaths": {
-      "src/components/*": "@/components/*",
+      "src/components/*": "@components/*",
       "src/theme/*": "@theme/*"
     },
     "documentUrlSubstitutions": {
