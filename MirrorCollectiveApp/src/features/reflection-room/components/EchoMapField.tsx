@@ -4,8 +4,10 @@
  * for handoff V1.1 §9 "Map encoding":
  *
  *  - YOU in the centre (7128:2755: 80pt disc, Brand-Subtle edge, radial glow).
- *  - Faint guide rings at the Low/Medium (0.40) and Medium/High (0.70)
- *    intensity bands and at the outer bound, so distance can be read.
+ *  - Faint dotted guide rings at the Low/Medium (0.40) and Medium/High (0.70)
+ *    intensity bands and at the outer bound, so distance can be read. They
+ *    use a darker, dotted stroke so they never look like a dashed grey
+ *    Building-history orbit.
  *  - One orbit per active family at radius = outer − intensity × (outer −
  *    inner) (see v11/mapLayout), stroked in its trend colour; Building history
  *    is neutral grey and dashed so it never reads as a trend.
@@ -66,7 +68,11 @@ const FIGMA_YOU_RADIUS = 40;
 const ICON_OPACITY = 0.25;
 /** Display band edges (handoff §5): Low < 0.40 ≤ Medium < 0.70 ≤ High. */
 const BAND_EDGES = [0.4, 0.7] as const;
-const GUIDE_OPACITY = 0.35;
+/** Guide rings: Inverse-Paragraph-1 navy, dotted, faint — distinct from the
+ *  Building-history grey (navy.light, dashed). */
+const GUIDE_COLOR = palette.navy.medium;
+const GUIDE_OPACITY = 0.3;
+const GUIDE_DASH = '1 5';
 /** One full pulse every 10 seconds (§9), half in and half out. */
 export const PULSE_PERIOD_MS = 10_000;
 const HALO_MIN = 0.04;
@@ -233,9 +239,11 @@ const Backdrop: React.FC<BackdropProps> = ({ geometry, placements }) => {
             cx={c}
             cy={c}
             r={r}
-            stroke={palette.navy.light}
+            stroke={GUIDE_COLOR}
             strokeOpacity={GUIDE_OPACITY}
             strokeWidth={borderWidth.regular}
+            strokeDasharray={GUIDE_DASH}
+            strokeLinecap="round"
             fill="none"
           />
         ))}
@@ -281,7 +289,7 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
   haloOpacity,
   onPress,
 }) => {
-  const { loop, x, y, radius } = placement;
+  const { loop, x, y } = placement;
   const colour = trendColor(loop.trend_state);
   const label = nodeLabel(loop);
   const halo = nodeSize + HALO_SPREAD * 2;
@@ -304,7 +312,6 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
       />
       <Pressable
         testID="rr-map-orbit"
-        data-orbit-radius={radius}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={orbitLabel(loop)}

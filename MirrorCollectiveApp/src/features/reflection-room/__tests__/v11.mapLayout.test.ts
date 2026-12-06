@@ -189,6 +189,20 @@ describe('layoutOrbits', () => {
       );
     });
 
+    it('never returns overlapping nodes when relaxing does not settle', () => {
+      // With no relaxation passes the home angles still overlap; the
+      // fallback must solve the orbit, not return the unsettled angles.
+      const ps = layoutOrbits(crowded, SMALL, 0);
+      expect(minPairDistance(ps)).toBeGreaterThanOrEqual(
+        SMALL.nodeSize + SMALL.gap - 0.01,
+      );
+      const { inner } = orbitBounds(SMALL);
+      ps.forEach(p => expect(p.radius).toBeCloseTo(inner));
+      const angle = (f: string) =>
+        ps.find(p => p.loop.loop_family === f)?.angleDeg ?? NaN;
+      expect(angle('overwhelm')).toBeLessThan(angle('pressure'));
+    });
+
     it('spreads families evenly when the orbit cannot fit them all', () => {
       const tiny: MapGeometry = {
         size: 200,
@@ -204,6 +218,35 @@ describe('layoutOrbits', () => {
       });
       const { inner } = orbitBounds(tiny);
       ps.forEach(p => expect(p.radius).toBeCloseTo(inner));
+    });
+  });
+
+  describe('on the app geometry (345pt field, 80pt nodes)', () => {
+    // EchoMapField.geometryFor(345): node 80, YOU radius 40, gap spacing.xs.
+    const APP: MapGeometry = { size: 345, nodeSize: 80, youRadius: 40, gap: 8 };
+    const clearance = APP.nodeSize + APP.gap;
+    const all = loopsOf(sixFamilies);
+
+    it('fits six intensity-1.0 families on the inner orbit without overlap', () => {
+      const ps = layoutOrbits(
+        all.map(l => withIntensity(l, 1)),
+        APP,
+      );
+      expect(minPairDistance(ps)).toBeGreaterThanOrEqual(clearance - 0.01);
+    });
+
+    it('never overlaps for any mix of strong intensities', () => {
+      const levels = [0.7, 0.85, 1];
+      for (let code = 0; code < levels.length ** all.length; code++) {
+        let rest = code;
+        const loops = all.map(l => {
+          const level = levels[rest % levels.length];
+          rest = Math.floor(rest / levels.length);
+          return withIntensity(l, level);
+        });
+        const ps = layoutOrbits(loops, APP);
+        expect(minPairDistance(ps)).toBeGreaterThanOrEqual(clearance - 0.01);
+      }
     });
   });
 });

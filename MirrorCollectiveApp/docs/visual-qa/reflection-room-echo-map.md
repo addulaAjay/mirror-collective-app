@@ -32,7 +32,7 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 - **Text legend:** always shown, always all four states, plus "Closer to YOU = stronger right now" and "Colour shows the trend, not how strong it is".
 - **Detail overlay:** tapping a node opens `LoopOverlay` with family, trend or Building history, the snapshot's `reflection_line` (the same line as the Signature card) and the intensity label. Tap anywhere to close.
 - **Pulse:** one shared 10-second cycle (5s in, 5s out) on every node's halo. Off when iOS/Android Reduce Motion is on (`AccessibilityInfo`, live via `reduceMotionChanged`; motion stays off until the OS answers).
-- **Accessibility:** each node announces "Family, Trend or Building history, intensity" and has the hint "Opens details"; the overlay announces the full line; the legend is one labelled element (§14).
+- **Accessibility:** each node announces "Family, Trend or Building history, intensity" and has the hint "Opens details"; the overlay announces the full line; the legend is one labelled element (§14). While the detail or info overlay is open, the screen content is hidden from VoiceOver/TalkBack and the detail scrim is `accessibilityViewIsModal`; Android back closes the detail overlay instead of leaving the screen. The open overlay follows the latest snapshot and closes if its family leaves the map.
 - **Empty / stale / no active / pending / errors:** identical rules and copy to Signature (F5): no calm claims, pending keeps the snapshot with a notice and is re-polled, a failed refresh keeps the map with "We couldn't refresh your Echo Map." and Retry.
 - **Continue:** VIEW MIRROR MOMENT opens `ReflectionRoomMirrorMoment`. Back goes back. The info icon opens the existing two-page info overlay.
 
@@ -45,7 +45,7 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 | Subhead | Body S 16/24, "See what's repeating, and ready to change." | 7128:2745 | `fontSize.s` · `lineHeight.m` | matches (copy updated to Figma) | ✓ |
 | Content column | 345 wide, 40 below header, 24 between sections | 7128:2736/2738 | `scale(345)` · `spacing.xxxl` · `spacing.xl` | matches | ✓ |
 | YOU | 80 disc, 1pt Brand-Subtle edge, radial glow, Heading S 24/28 | 7128:2755 | `palette.gold.subtle` · `gold.subtlest/warm/active` stops | matches | ✓ |
-| Guide rings | 1pt Border/Subtle | 7128:2749–2751 | `palette.navy.light` @ 35% | at band edges instead of fixed 16pt steps | ✓ by design |
+| Guide rings | 1pt Border/Subtle | 7128:2749–2751 | `palette.navy.medium` @ 30%, dotted `1 5` | at band edges instead of fixed 16pt steps; darker and dotted so they never read as the dashed grey Building-history orbit | ✓ by design |
 | Family orbit | 2pt trend-coloured ring | 7128:2752–2754 | `borderWidth.thick` · `trendColor()` | one per family at its intensity radius | ✓ by design |
 | Node | round, 0.5 border, Heading XS label, icon at 25% behind | 7128:2773 | `borderWidth.thin` · `fontSize.m` · `ICON_OPACITY` | 80pt (Figma 100) so radius can encode intensity; label 18 shrinks to fit | ✓ see gaps |
 | Node position | fixed slots | 7128:2764–2790 | `layoutOrbits` | same angular order; radius from intensity | ✓ by design |
@@ -77,7 +77,8 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 
 - **Trend colours:** steady `palette.trend.lavender` and softening `palette.trend.aqua` are still code-defined (same gap as F5). Rising uses `gold.dark`.
 - **Building history grey:** Border/Subtle `navy.light` #a3b3cc, dashed. No Figma frame or variable; the designer should confirm the grey and the dash.
-- **Opacities:** icon 25% (Figma group opacity), guide rings 35%, halo 4–22% pulse / 12% static, skeleton nodes 70%. Named constants in `EchoMapField.tsx`; no opacity tokens exist.
+- **Guide rings:** Inverse-Paragraph-1 `navy.medium` #60739f, dotted, 30%, instead of Figma's Border/Subtle, so grey keeps meaning Building history. No Figma variable for a guide-ring stroke; designer to confirm.
+- **Opacities:** icon 25% (Figma group opacity), guide rings 30%, halo 4–22% pulse / 12% static, skeleton nodes 70%. Named constants in `EchoMapField.tsx`; no opacity tokens exist.
 - **Node 80pt / label 18:** derived (Figma 100 / 20) so the intensity range fits a 345pt square.
 
 ## Designer list (Figma gaps)
@@ -86,8 +87,17 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 - **Grey orbit for Building history:** no frame; the app uses a dashed grey orbit and node border.
 - **Intensity-driven layout:** frames for 1, 3 and 6 families with nodes on intensity orbits; radius bounds and node size (handoff: "radius bounds and responsive spacing belong to Aneesha's component specification").
 - **Two families with equal intensity** share an orbit radius, so their rings overlap and only the top one's colour shows there (each node border still carries its own colour). Design may prefer arcs or offset strokes.
-- **Info overlay copy** ("As it softens, it moves outward"; "Outer orbit: Easing… Integration happening") ties distance to softening/improvement, which the handoff forbids (distance = intensity, trend is separate, no improvement claims). Copy is unchanged here; product to rewrite.
+- **Info overlay copy:** rewritten for V1.1 (distance = strength right now, colour = trend, grey = Building history, six families only, no improvement claims). Needs Product sign-off; the old Figma copy ("As it softens, it moves outward"; "Outer orbit: Easing… Integration happening") contradicted §9/§14.
 - No-evidence, stale, no-active, pending and refresh-failed states use the Signature layouts and handoff copy.
+
+## Known gaps / reviewer notes (for the F6 PR body)
+
+- **Older app builds lose the V1 Echo Map.** Acceptable: Reflection Room has no real users yet.
+- **§14 Private Mode** ("mask specifics until Reveal") is not applicable / deferred: the app has no Private Mode (PLAN §9).
+- **Trend colours:** steady and softening have no Figma variable (code-defined `palette.trend.*`); see PLAN §9 "Trend colour variables".
+- **Figma gaps:** the text legend, the grey dashed Building-history orbit, and 80pt nodes instead of Figma's 100pt (so intensity can drive radius inside 345pt) have no Figma frames.
+- **Equal-intensity orbits:** families with the same intensity share one radius, so their trend rings overlap and the ring shows one colour; node borders and halos keep each family's colour. Design follow-up (PLAN §9).
+- **Info overlay copy** is new and needs Product sign-off (PLAN §9).
 
 ## Pitfalls checked (references/pitfalls.md)
 

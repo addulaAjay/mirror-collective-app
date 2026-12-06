@@ -11,6 +11,10 @@ jest.mock('react-native', () => {
       create: obj => obj,
       flatten: obj => obj,
     },
+    BackHandler: {
+      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+      exitApp: jest.fn(),
+    },
     Dimensions: {
       get: jest.fn(() => ({ width: 375, height: 667 })),
       addEventListener: jest.fn(),

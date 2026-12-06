@@ -8,8 +8,10 @@
  *    Dev-Master 7128:2411 arrangement), so a family stays in the same place
  *    whichever other families are active.
  *  - Collisions are resolved by moving angles apart — never by changing the
- *    radius. If an orbit cannot fit all nodes, families are spread evenly in
- *    their home order.
+ *    radius. If relaxing from the home angles does not settle, the families
+ *    are swept round from the first slot with every neighbour gap at least
+ *    its required separation; if even that cannot fit (the separations add up
+ *    to more than 360°), families are spread evenly in their home order.
  *
  * Pure and deterministic; every coordinate is a node centre measured from the
  * field's top-left corner. Screen-space angles: 0° = right, 90° = down.
@@ -88,22 +90,54 @@ interface Slot {
   angle: number; // unwrapped degrees, sorted ascending
 }
 
-/** Push neighbouring slots apart until each pair clears; null if impossible. */
-function relax(slots: readonly Slot[], clearance: number): Slot[] | null {
+/** Smallest angle each slot needs to its clockwise neighbour (wrapping). */
+function requiredSeparations(
+  slots: readonly Slot[],
+  clearance: number,
+): number[] {
   const n = slots.length;
-  const needed = slots.map((s, i) =>
+  return slots.map((s, i) =>
     minSeparation(s.radius, slots[(i + 1) % n].radius, clearance),
   );
-  if (n > 1 && needed.reduce((a, b) => a + b, 0) > 360 + EPSILON) return null;
+}
 
+function fits(needed: readonly number[]): boolean {
+  return needed.reduce((a, b) => a + b, 0) <= 360 + EPSILON;
+}
+
+/** Angular gap from slot i to its clockwise neighbour (the last one wraps). */
+function gapAfter(angles: readonly number[], i: number): number {
+  const j = (i + 1) % angles.length;
+  return j === 0 ? angles[0] + 360 - angles[i] : angles[j] - angles[i];
+}
+
+/** True when every neighbour pair, including the wrap pair, clears. */
+function settled(
+  angles: readonly number[],
+  needed: readonly number[],
+): boolean {
+  if (angles.length < 2) return true;
+  return needed.every((need, i) => gapAfter(angles, i) >= need - EPSILON);
+}
+
+/**
+ * Push neighbouring slots apart from their home angles until each pair
+ * clears. Null if the pushes have not settled within RELAX_ITERATIONS, so a
+ * tight-but-feasible orbit never returns overlapping nodes.
+ */
+function relax(
+  slots: readonly Slot[],
+  needed: readonly number[],
+  iterations: number,
+): Slot[] | null {
+  const n = slots.length;
   let angles = slots.map(s => s.angle);
-  for (let iter = 0; iter < RELAX_ITERATIONS; iter++) {
+  for (let iter = 0; iter < iterations && n > 1; iter++) {
     const next = [...angles];
     let moved = false;
-    for (let i = 0; i < n && n > 1; i++) {
+    for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      const gap = j === 0 ? angles[0] + 360 - angles[i] : angles[j] - angles[i];
-      const short = needed[i] - gap;
+      const short = needed[i] - gapAfter(angles, i);
       if (short > EPSILON) {
         next[i] -= short / 2;
         next[j] += short / 2;
@@ -113,7 +147,23 @@ function relax(slots: readonly Slot[], clearance: number): Slot[] | null {
     angles = next;
     if (!moved) break;
   }
+  if (!settled(angles, needed)) return null;
   return slots.map((s, i) => ({ ...s, angle: angles[i] }));
+}
+
+/**
+ * Direct solution when relaxing does not settle: keep the first slot at its
+ * home angle and sweep clockwise, giving each pair its required separation
+ * plus an equal share of the spare angle. Requires fits(needed).
+ */
+function sweep(slots: readonly Slot[], needed: readonly number[]): Slot[] {
+  const spare = (360 - needed.reduce((a, b) => a + b, 0)) / slots.length;
+  let angle = slots[0]?.angle ?? 0;
+  return slots.map((s, i) => {
+    const placed = { ...s, angle };
+    angle += needed[i] + spare;
+    return placed;
+  });
 }
 
 function evenlySpread(slots: readonly Slot[]): Slot[] {
@@ -122,9 +172,14 @@ function evenlySpread(slots: readonly Slot[]): Slot[] {
   return slots.map((s, i) => ({ ...s, angle: start + i * step }));
 }
 
+/**
+ * Place each loop on its intensity orbit. `relaxIterations` caps the
+ * angle-relaxation pass (tests lower it to exercise the sweep fallback).
+ */
 export function layoutOrbits(
   loops: readonly LoopV11[],
   g: MapGeometry,
+  relaxIterations: number = RELAX_ITERATIONS,
 ): OrbitPlacement[] {
   const { inner, outer } = orbitBounds(g);
   const centre = g.size / 2;
@@ -138,7 +193,10 @@ export function layoutOrbits(
     }))
     .sort((a, b) => a.angle - b.angle || a.index - b.index);
 
-  const placed = relax(slots, clearance) ?? evenlySpread(slots);
+  const needed = requiredSeparations(slots, clearance);
+  const placed = !fits(needed)
+    ? evenlySpread(slots)
+    : relax(slots, needed, relaxIterations) ?? sweep(slots, needed);
   const byIndex = new Map(placed.map(s => [s.index, s]));
 
   return loops.map((loop, index) => {

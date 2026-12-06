@@ -11,10 +11,14 @@
  * The one reusable detail overlay of handoff V1.1 §9: the reflection line is
  * the snapshot's, the same line the Signature card shows. A null trend reads
  * "Building history", never a coerced trend. Tapping anywhere dismisses.
+ *
+ * Modal for assistive tech (§14): the scrim is accessibilityViewIsModal on
+ * iOS (the screen also hides its content from TalkBack while this is open),
+ * and the Android back button closes the overlay instead of the screen.
  */
 
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
 import {
@@ -52,39 +56,54 @@ export function loopDetailLabel(loop: LoopV11): string {
   } Tap anywhere to continue.`;
 }
 
-const LoopOverlay: React.FC<LoopOverlayProps> = ({ loop, onDismiss }) => (
-  <Pressable
-    style={styles.scrim}
-    onPress={onDismiss}
-    accessibilityRole="button"
-    accessibilityLabel={loopDetailLabel(loop)}
-    testID="rr-map-detail"
-  >
-    <View style={styles.card}>
-      <Text style={styles.family}>{displayLoopName(loop.loop_family)}</Text>
-      <Text style={styles.italicHeading}>
-        {trendMapLabel(loop.trend_state)}
-      </Text>
-      <View style={styles.lineBox}>
-        <LinearGradient
-          colors={[
-            glassGradient.echoPrimary.start,
-            glassGradient.echoPrimary.end,
-          ]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        <Text style={styles.line}>{loop.reflection_line}</Text>
+/** Android back closes the overlay (and is consumed) while it is open. */
+function useBackToDismiss(onDismiss: () => void): void {
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onDismiss();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onDismiss]);
+}
+
+const LoopOverlay: React.FC<LoopOverlayProps> = ({ loop, onDismiss }) => {
+  useBackToDismiss(onDismiss);
+  return (
+    <Pressable
+      style={styles.scrim}
+      onPress={onDismiss}
+      accessibilityRole="button"
+      accessibilityLabel={loopDetailLabel(loop)}
+      accessibilityViewIsModal
+      testID="rr-map-detail"
+    >
+      <View style={styles.card}>
+        <Text style={styles.family}>{displayLoopName(loop.loop_family)}</Text>
+        <Text style={styles.italicHeading}>
+          {trendMapLabel(loop.trend_state)}
+        </Text>
+        <View style={styles.lineBox}>
+          <LinearGradient
+            colors={[
+              glassGradient.echoPrimary.start,
+              glassGradient.echoPrimary.end,
+            ]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <Text style={styles.line}>{loop.reflection_line}</Text>
+        </View>
+        <Text style={styles.italicHeading}>
+          {intensityMapLabel(loop.intensity_label)}
+        </Text>
+        <Text style={styles.hint}>{ECHO_MAP.tapOverlayContinue}</Text>
       </View>
-      <Text style={styles.italicHeading}>
-        {intensityMapLabel(loop.intensity_label)}
-      </Text>
-      <Text style={styles.hint}>{ECHO_MAP.tapOverlayContinue}</Text>
-    </View>
-  </Pressable>
-);
+    </Pressable>
+  );
+};
 
 export default LoopOverlay;
 

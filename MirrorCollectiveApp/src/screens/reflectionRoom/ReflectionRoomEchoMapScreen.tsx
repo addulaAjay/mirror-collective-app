@@ -16,7 +16,7 @@
 
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -50,7 +50,7 @@ import type {
   SignatureMessage,
   SignatureNotice,
 } from '@features/reflection-room/v11/signatureView';
-import type { LoopV11 } from '@features/reflection-room/v11/types';
+import type { LoopFamily } from '@features/reflection-room/v11/types';
 import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
 import {
   fontFamily,
@@ -104,8 +104,19 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
   const { refresh, ...state } = useRRSnapshot({ refreshOnMount: true });
   const view = mapView(state);
   const reduceMotion = useReduceMotion();
-  const [selected, setSelected] = useState<LoopV11 | null>(null);
+  // Keep the family, not the loop: the overlay always shows the current
+  // snapshot's values and closes if that family is no longer on the map.
+  const [selectedFamily, setSelectedFamily] = useState<LoopFamily | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  const selected =
+    view.kind === 'cards' && selectedFamily !== null
+      ? view.loops.find(l => l.loop_family === selectedFamily) ?? null
+      : null;
+  useEffect(() => {
+    if (selectedFamily !== null && selected === null) setSelectedFamily(null);
+  }, [selected, selectedFamily]);
+  const closeDetail = useCallback(() => setSelectedFamily(null), []);
+  const overlayOpen = selected !== null || showInfo;
   usePendingAnalysisPoll(
     state.snapshot?.analysis_status === 'pending',
     refresh,
@@ -126,6 +137,12 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
+          // Hidden from TalkBack/VoiceOver while an overlay is open (§14).
+          accessibilityElementsHidden={overlayOpen}
+          importantForAccessibility={
+            overlayOpen ? 'no-hide-descendants' : 'auto'
+          }
+          testID="rr-map-content"
         >
           {view.kind === 'loading' && <LoadingBlock />}
           {view.kind === 'error' && (
@@ -174,7 +191,7 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
                 loops={view.loops}
                 size={FIELD_SIZE}
                 reduceMotion={reduceMotion}
-                onSelect={setSelected}
+                onSelect={l => setSelectedFamily(l.loop_family)}
               />
               <EchoMapLegend />
               <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
@@ -192,9 +209,7 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           )}
         </ScrollView>
 
-        {selected && (
-          <LoopOverlay loop={selected} onDismiss={() => setSelected(null)} />
-        )}
+        {selected && <LoopOverlay loop={selected} onDismiss={closeDetail} />}
         {showInfo && (
           <InfoOverlay
             pages={INFO_PAGES}
