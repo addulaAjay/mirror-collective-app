@@ -1,3 +1,4 @@
+// @visual-qa reflection-room-quiz
 
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
@@ -10,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import HomeIcon from '@assets/header/home.svg';
 import { useSession } from '@context/SessionContext';
 import { useUser } from '@context/UserContext';
 import { palette, spacing, scale, verticalScale } from '@theme';
@@ -18,6 +20,8 @@ import MirrorSideMenu from '../screens/NavigationMenuScreen';
 
 import CircularLogoMark from './CircularLogoMark';
 import HeaderTextSvg from './HeaderTextSvg';
+
+const HOME_ICON_SIZE = scale(24); // Figma "home" 24×24
 
 type LogoHeaderProps = {
   containerStyle?: StyleProp<ViewStyle>;
@@ -30,6 +34,12 @@ type LogoHeaderProps = {
   wrapperStyle?: StyleProp<ViewStyle>;
   navigation?: any;
   onMenuPress?: () => void;
+  /**
+   * Show the gold home icon on the right (Dev-Master header "Frame 382",
+   * node 7128:1707). Opt-in while screens are migrated to that header; when
+   * off, the right side stays an empty spacer that keeps the logo centered.
+   */
+  showHomeButton?: boolean;
 };
 
 const LogoHeader = ({
@@ -37,6 +47,7 @@ const LogoHeader = ({
   wrapperStyle,
   navigation: propNavigation,
   onMenuPress,
+  showHomeButton = false,
 }: LogoHeaderProps) => {
   const internalNavigation = useNavigation();
   const navigation = propNavigation || internalNavigation;
@@ -44,7 +55,7 @@ const LogoHeader = ({
   const { user } = useUser();
   const { state, signOut } = useSession();
   const { isAuthenticated } = state;
-  const displayName = user?.fullName  || 'Guest';
+  const displayName = user?.fullName || 'Guest';
 
   // Confirm before logging out so an accidental tap doesn't drop the session.
   const handleLogout = () => {
@@ -125,8 +136,20 @@ const LogoHeader = ({
           <HeaderTextSvg width={scale(93)} color={palette.neutral.white} />
         </Pressable>
 
-        {/* Right side spacer to keep logo perfectly centered */}
-        <View style={styles.rightContainer} />
+        {/* Right side: optional home icon; otherwise a spacer that keeps the logo centered */}
+        <View style={styles.rightContainer}>
+          {showHomeButton && isAuthenticated && (
+            <Pressable
+              onPress={handleHomePress}
+              hitSlop={spacing.s}
+              accessibilityRole="button"
+              accessibilityLabel="Go to home"
+              style={({ pressed }) => pressed && styles.containerPressed}
+            >
+              <HomeIcon width={HOME_ICON_SIZE} height={HOME_ICON_SIZE} />
+            </Pressable>
+          )}
+        </View>
       </View>
     </>
   );

@@ -1,3 +1,4 @@
+// @visual-qa reflection-room-quiz
 import React, { type ReactNode } from 'react';
 import {
   TouchableOpacity,
@@ -30,7 +31,12 @@ import StarIcon from '../StarIcon';
 // ---------------------------------------------------------------------------
 
 /** Figma: MC Component Library — Button (node 125:440) */
-export type ButtonVariant = 'gradient' | 'auth' | 'primary' | 'secondary' | 'link';
+export type ButtonVariant =
+  | 'gradient'
+  | 'auth'
+  | 'primary'
+  | 'secondary'
+  | 'link';
 
 /** Figma: Size=L (52px height) | Size=S (42px height) */
 export type ButtonSize = 'L' | 'S';
@@ -40,6 +46,8 @@ interface BaseProps {
   title: string;
   disabled?: boolean;
   testID?: string;
+  /** Screen-reader label; defaults to `title`. */
+  accessibilityLabel?: string;
 }
 
 // MC Component Library variants (Figma node 125:440)
@@ -96,20 +104,20 @@ const MC_BORDER_RADIUS = radius.m; // 16px — Figma: Radius/M (bound to node 12
 //   Heading XS → font/size/L  (20) / lineHeight 1.3 ≈ 26 — used at size S
 const SIZE = {
   L: {
-    paddingVertical: spacing.s,      // 12px → 12+28+12 = 52px total
-    paddingHorizontal: spacing.m,    // 16px — Figma: Spacing/M
+    paddingVertical: spacing.s, // 12px → 12+28+12 = 52px total
+    paddingHorizontal: spacing.m, // 16px — Figma: Spacing/M
     minHeight: 52,
-    gap: spacing.xs,                 // 8px between icon and label
-    fontSize: fontSize.xl,           // 24px — Figma: font/size/XL (Heading S)
-    lineHeight: fontSize['2xl'],     // 28px — Figma: font/size/2XL
+    gap: spacing.xs, // 8px between icon and label
+    fontSize: fontSize.xl, // 24px — Figma: font/size/XL (Heading S)
+    lineHeight: fontSize['2xl'], // 28px — Figma: font/size/2XL
   },
   S: {
-    paddingVertical: spacing.xs,     // 8px → 8+26+8 = 42px total
-    paddingHorizontal: spacing.s,    // 12px — Figma: Spacing/S
+    paddingVertical: spacing.xs, // 8px → 8+26+8 = 42px total
+    paddingHorizontal: spacing.s, // 12px — Figma: Spacing/S
     minHeight: 42,
-    gap: spacing.xs,                 // 8px
-    fontSize: fontSize.l,            // 20px — Figma: font/size/L (Heading XS)
-    lineHeight: 26,                  // Figma: 1.3 × 20 ≈ 26
+    gap: spacing.xs, // 8px
+    fontSize: fontSize.l, // 20px — Figma: font/size/L (Heading XS)
+    lineHeight: 26, // Figma: 1.3 × 20 ≈ 26
   },
 } as const;
 
@@ -118,10 +126,10 @@ const SIZE = {
 // the layer background and the button border. Spread:3 is absorbed into shadowRadius
 // (blur:10 + spread:3 → shadowRadius:13), which is the standard RN approximation.
 const ACTIVE_GLOW_SHADOW = {
-  shadowColor: palette.gold.glow,            // Figma: #F0D4A8 (palette.gold.glow)
+  shadowColor: palette.gold.glow, // Figma: #F0D4A8 (palette.gold.glow)
   shadowOffset: { width: 0, height: 0 },
-  shadowOpacity: 0.3,                // Figma: 30%
-  shadowRadius: 13,                  // Figma blur:10 + spread:3 absorbed
+  shadowOpacity: 0.3, // Figma: 30%
+  shadowRadius: 13, // Figma blur:10 + spread:3 absorbed
   elevation: 10,
 } as const;
 
@@ -157,18 +165,20 @@ const PrimaryButton = ({
   style,
   textStyle,
   testID,
+  accessibilityLabel,
 }: Omit<MCButtonBaseProps, 'variant'>) => {
   const sz = SIZE[size];
   return (
     <View style={[styles.mcGlowWrapper, disabled && styles.disabled, style]}>
-      {active && (
-        <View style={styles.activeGlowLayer} pointerEvents="none" />
-      )}
+      {active && <View style={styles.activeGlowLayer} pointerEvents="none" />}
       <TouchableOpacity
         onPress={onPress}
         disabled={disabled}
         activeOpacity={0.85}
         testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ disabled: !!disabled }}
         style={[
           styles.mcBase,
           {
@@ -184,7 +194,10 @@ const PrimaryButton = ({
         <Text
           style={[
             styles.mcLabel,
-            { fontSize: moderateScale(sz.fontSize, 0.3), lineHeight: sz.lineHeight },
+            {
+              fontSize: moderateScale(sz.fontSize, 0.3),
+              lineHeight: sz.lineHeight,
+            },
             textStyle,
           ]}
         >
@@ -216,8 +229,8 @@ const PrimaryButton = ({
 // ---------------------------------------------------------------------------
 
 const SECONDARY_GRADIENT = [
-  glassGradient.echoPrimary.start,  // rgba(253,253,249,0.03)
-  glassGradient.echoPrimary.end,    // rgba(253,253,249,0.20)
+  glassGradient.echoPrimary.start, // rgba(253,253,249,0.03)
+  glassGradient.echoPrimary.end, // rgba(253,253,249,0.20)
 ];
 
 const SecondaryButton = ({
@@ -231,18 +244,20 @@ const SecondaryButton = ({
   style,
   textStyle,
   testID,
+  accessibilityLabel,
 }: Omit<MCButtonBaseProps, 'variant'>) => {
   const sz = SIZE[size];
   return (
     <View style={[styles.mcGlowWrapper, disabled && styles.disabled, style]}>
-      {active && (
-        <View style={styles.activeGlowLayer} pointerEvents="none" />
-      )}
+      {active && <View style={styles.activeGlowLayer} pointerEvents="none" />}
       <TouchableOpacity
         onPress={onPress}
         disabled={disabled}
         activeOpacity={0.85}
         testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ disabled: !!disabled }}
         style={[
           styles.mcBase,
           styles.mcSecondaryBase,
@@ -266,7 +281,10 @@ const SecondaryButton = ({
         <Text
           style={[
             styles.mcSecondaryLabel,
-            { fontSize: moderateScale(sz.fontSize, 0.3), lineHeight: sz.lineHeight },
+            {
+              fontSize: moderateScale(sz.fontSize, 0.3),
+              lineHeight: sz.lineHeight,
+            },
             textStyle,
           ]}
         >
@@ -295,6 +313,7 @@ const LinkButton = ({
   style,
   textStyle,
   testID,
+  accessibilityLabel,
 }: Omit<MCButtonBaseProps, 'variant' | 'active'>) => {
   const sz = SIZE[size];
   return (
@@ -303,6 +322,9 @@ const LinkButton = ({
       disabled={disabled}
       activeOpacity={0.7}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled: !!disabled }}
       style={[
         styles.linkContainer,
         { gap: sz.gap },
@@ -314,7 +336,10 @@ const LinkButton = ({
       <Text
         style={[
           styles.linkLabel,
-          { fontSize: moderateScale(sz.fontSize, 0.3), lineHeight: sz.lineHeight },
+          {
+            fontSize: moderateScale(sz.fontSize, 0.3),
+            lineHeight: sz.lineHeight,
+          },
           textStyle,
         ]}
       >
@@ -330,8 +355,8 @@ const LinkButton = ({
 // ---------------------------------------------------------------------------
 
 const DEFAULT_GRADIENT = [
-  glassGradient.echoPrimary.start,  // rgba(253,253,249,0.03)
-  glassGradient.echoPrimary.end,    // rgba(253,253,249,0.20)
+  glassGradient.echoPrimary.start, // rgba(253,253,249,0.03)
+  glassGradient.echoPrimary.end, // rgba(253,253,249,0.20)
 ];
 
 const GradientButton = ({
@@ -345,16 +370,26 @@ const GradientButton = ({
   textStyle,
   gradientColors = DEFAULT_GRADIENT,
   testID,
+  accessibilityLabel,
 }: Omit<GradientProps, 'variant'>) => {
   const theme = useTheme();
 
   return (
-    <View style={[styles.gradientShadow, style, disabled && styles.gradientDisabled]}>
+    <View
+      style={[
+        styles.gradientShadow,
+        style,
+        disabled && styles.gradientDisabled,
+      ]}
+    >
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={onPress}
         disabled={disabled}
         testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ disabled: !!disabled }}
         style={[styles.gradientContainer, containerStyle]}
       >
         <LinearGradient
@@ -364,8 +399,17 @@ const GradientButton = ({
           style={[styles.gradientBackground, buttonStyle]}
           pointerEvents="none"
         />
-        <View style={[styles.gradientContent, contentStyle]} pointerEvents="none">
-          <Text style={[styles.gradientText, { color: theme.colors.text.paragraph2 }, textStyle]}>
+        <View
+          style={[styles.gradientContent, contentStyle]}
+          pointerEvents="none"
+        >
+          <Text
+            style={[
+              styles.gradientText,
+              { color: theme.colors.text.paragraph2 },
+              textStyle,
+            ]}
+          >
             {title}
           </Text>
         </View>
@@ -390,12 +434,16 @@ const AuthButtonInner = ({
   style,
   textStyle,
   testID,
+  accessibilityLabel,
 }: Omit<AuthProps, 'variant'>) => (
   <TouchableOpacity
     onPress={onPress}
     disabled={disabled}
     activeOpacity={0.8}
     testID={testID}
+    accessibilityRole="button"
+    accessibilityLabel={accessibilityLabel ?? title}
+    accessibilityState={{ disabled: !!disabled }}
     style={[styles.authContainer, disabled && styles.disabled, style]}
   >
     <StarIcon width={iconSize} height={iconSize} />
@@ -441,9 +489,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: borderWidth.thin,             // Figma: 0.5px
-    borderColor: palette.navy.light,           // Figma: Border/Subtle = #a3b3cc
-    backgroundColor: palette.navy.card,        // Solid navy — matches QuizWelcome card
+    borderWidth: borderWidth.thin, // Figma: 0.5px
+    borderColor: palette.navy.light, // Figma: Border/Subtle = #a3b3cc
+    backgroundColor: palette.navy.card, // Solid navy — matches QuizWelcome card
     overflow: 'hidden',
   },
 
@@ -458,7 +506,7 @@ const styles = StyleSheet.create({
   activeGlowLayer: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: MC_BORDER_RADIUS,
-    backgroundColor: palette.navy.card,  // solid dark — triggers iOS shadow rendering
+    backgroundColor: palette.navy.card, // solid dark — triggers iOS shadow rendering
     ...ACTIVE_GLOW_SHADOW,
   },
 
@@ -503,9 +551,9 @@ const styles = StyleSheet.create({
   // Matches the visual treatment used by "Back to Login" on the auth
   // screens (ForgotPassword, ResetPassword) per Figma 7009:979.
   linkLabel: {
-    fontFamily: fontFamily.heading,           // Figma: Cormorant Garamond Regular
+    fontFamily: fontFamily.heading, // Figma: Cormorant Garamond Regular
     fontWeight: '400',
-    color: palette.gold.DEFAULT,              // Figma: Bg/Brand = #f2e1b0
+    color: palette.gold.DEFAULT, // Figma: Bg/Brand = #f2e1b0
     textAlign: 'center',
     textDecorationLine: 'underline',
     textDecorationColor: palette.gold.DEFAULT,
@@ -580,17 +628,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.m,                            // 16px — Figma: Spacing/M
+    gap: spacing.m, // 16px — Figma: Spacing/M
   },
   authText: {
-    fontFamily: fontFamily.heading,            // Cormorant Garamond Regular
+    fontFamily: fontFamily.heading, // Cormorant Garamond Regular
     fontWeight: '400',
-    fontSize: fontSize.xl,                     // 24px — Figma: Heading S size
-    lineHeight: fontSize['2xl'],               // 28px — Figma: Heading S lineHeight
-    color: palette.gold.DEFAULT,               // #f2e2b1 — Text/Paragraph-1
+    fontSize: fontSize.xl, // 24px — Figma: Heading S size
+    lineHeight: fontSize['2xl'], // 28px — Figma: Heading S lineHeight
+    color: palette.gold.DEFAULT, // #f2e2b1 — Text/Paragraph-1
     textShadowColor: textShadow.warmGlow.color, // #E5D6B0 · 50%
     textShadowOffset: textShadow.warmGlow.offset,
-    textShadowRadius: 4,                       // Figma: blur 4
+    textShadowRadius: 4, // Figma: blur 4
     includeFontPadding: false,
   },
 });

@@ -35,6 +35,9 @@ sleep 1 # the override takes a moment to render; capturing immediately shows the
 
 OUT="$OUT_DIR/$STATE-rn.png"
 xcrun simctl io booted screenshot --type=png "$OUT" >/dev/null
+# Store at 1x (same scale as the Figma references) so captures stay under the
+# 500 KB asset budget in pre-commit. qa:compare resizes both sides anyway.
+node -e "const s=require('sharp');const f=process.argv[1];s(f).metadata().then(m=>s(f).resize({width:Math.round(m.width/3)}).png({compressionLevel:9,palette:true,quality:90}).toBuffer()).then(b=>require('fs').writeFileSync(f,b))" "$OUT"
 DEVICE="$(xcrun simctl list devices booted | grep Booted | head -1 | sed -E 's/^ *([^(]+) \(.*/\1/' | sed 's/ *$//')"
 echo "✓ $OUT  ($DEVICE)"
 echo "  next: npm run qa:compare -- $SLUG"
