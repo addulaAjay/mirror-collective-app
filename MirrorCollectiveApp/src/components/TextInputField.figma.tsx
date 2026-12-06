@@ -1,6 +1,9 @@
 /**
  * Figma Code Connect — TextInputField
- * Source node: Design-Master-File → MC Component Library → TextField (147:967)
+ * Source node: MC Component Library → Text Field (147:967)
+ * Figma properties: Field Size (L|S), State (Active|Inactive),
+ * Helper Text (Default|No|Yes); text layers "Label", "Input",
+ * "Helper text if needed".
  */
 import figma from '@figma/code-connect';
 import React from 'react';
@@ -8,23 +11,23 @@ import React from 'react';
 import TextInputField from './TextInputField';
 
 const NODE_URL =
-  'https://www.figma.com/design/CKupz8fZOJEx3IQyUsm4ia/Design-Master-File?node-id=147-967';
+  'https://www.figma.com/design/qhHkoRlenVWZ03nkGi9LEp/MC-Component-Library?node-id=147-967';
 
 figma.connect(TextInputField, NODE_URL, {
   props: {
-    label: figma.string('Label'),
-    helperText: figma.string('Helper text'),
-    placeholder: figma.string('Placeholder'),
-    size: figma.enum('Size', { S: 'S', M: 'M', L: 'L' }),
-    secureTextEntry: figma.boolean('Secure'),
+    label: figma.textContent('Label'),
+    placeholder: figma.textContent('Input'),
+    size: figma.enum('Field Size', { L: 'L', S: 'S' }),
+    helperText: figma.enum('Helper Text', {
+      Yes: figma.textContent('Helper text if needed'),
+    }),
   },
-  example: ({ label, helperText, placeholder, size, secureTextEntry }) => (
+  example: ({ label, placeholder, size, helperText }) => (
     <TextInputField
       label={label}
-      helperText={helperText}
       placeholder={placeholder}
       size={size}
-      secureTextEntry={secureTextEntry}
+      helperText={helperText}
     />
   ),
 });
