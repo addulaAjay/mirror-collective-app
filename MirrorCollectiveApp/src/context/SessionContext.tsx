@@ -9,6 +9,7 @@ import React, {
   useMemo,
 } from 'react';
 
+import { resetReflectionRoomV11 } from '@features/reflection-room/v11';
 import { authApiService } from '@services/api';
 import { authEvents } from '@services/authEvents';
 import PushNotificationService from '@services/PushNotificationService';
@@ -53,6 +54,19 @@ type SessionAction =
   | { type: 'LOGOUT_SUCCESS' }
   | { type: 'SET_ERROR'; payload: string }
   | { type: 'CLEAR_ERROR' };
+
+/**
+ * Drop user-scoped data held outside the auth tokens (Reflection Room derived
+ * patterns and motif session) so the next account on this device never sees
+ * it. Best-effort: a storage failure must never block logout.
+ */
+const clearUserScopedData = async (): Promise<void> => {
+  try {
+    await resetReflectionRoomV11();
+  } catch (error) {
+    if (__DEV__) console.warn('Clearing user-scoped data failed:', error);
+  }
+};
 
 // Initial State
 const initialState: SessionState = {
@@ -137,6 +151,10 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
           }
         }
 
+        if (!restored) {
+          // A previous account's persisted data must not carry over.
+          await clearUserScopedData();
+        }
         if (!isMountedRef.current || !isInitializing) return;
         safeDispatch({ type: restored ? 'LOGIN_SUCCESS' : 'LOGOUT_SUCCESS' });
       } catch (error) {
@@ -181,6 +199,7 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     const unsubscribe = authEvents.onSessionExpired(() => {
       if (isMountedRef.current) {
         authApiService.clearTokens().catch(() => {});
+        clearUserScopedData();
         safeDispatch({ type: 'LOGOUT_SUCCESS' });
       }
     });
@@ -301,6 +320,7 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     } catch (error) {
       if (__DEV__) console.warn('Token clear failed during logout:', error);
     }
+    await clearUserScopedData();
     if (isMountedRef.current) {
       safeDispatch({ type: 'LOGOUT_SUCCESS' });
     }
@@ -324,6 +344,7 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
       if (__DEV__)
         console.warn('Token clear failed during account delete:', error);
     }
+    await clearUserScopedData();
     if (isMountedRef.current) {
       safeDispatch({ type: 'LOGOUT_SUCCESS' });
     }

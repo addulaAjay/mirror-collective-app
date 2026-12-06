@@ -5,7 +5,13 @@
  * contract tests use.
  */
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  type RenderResult,
+} from '@testing-library/react-native';
 import React from 'react';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
@@ -21,6 +27,9 @@ jest.mock('@react-navigation/native', () => {
   return {
     ...actual,
     useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+    // Always focused in these tests: run the focus effect like useEffect.
+    useFocusEffect: (cb: () => void | (() => void)) =>
+      require('react').useEffect(cb, [cb]),
   };
 });
 
@@ -41,7 +50,15 @@ jest.mock('@components/LogoHeader', () => {
 
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
 
-import { __setRRClientV11ForTests } from '../v11';
+import {
+  __setRRClientV11ForTests,
+  getSnapshotStore,
+  resetReflectionRoomV11,
+} from '../v11';
+import analysisPending from '../v11/__fixtures__/analysis_pending.json';
+import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
+import noActive from '../v11/__fixtures__/no_active.json';
+import section6 from '../v11/__fixtures__/section6_rising_high.json';
 import { MockRRClientV11, type MockScenario } from '../v11/client';
 import type { RRClientV11 } from '../v11/client';
 
@@ -51,10 +68,28 @@ function useScenario(scenario: MockScenario): MockRRClientV11 {
   return client;
 }
 
-async function renderScreen() {
-  render(<ReflectionRoomEchoSignatureScreen />);
+async function renderScreen(): Promise<RenderResult> {
+  const r = render(<ReflectionRoomEchoSignatureScreen />);
   await act(async () => {});
+  return r;
 }
+
+function useSnapshots(...bodies: unknown[]): jest.Mock {
+  const getSnapshot = jest.fn();
+  bodies.forEach(b =>
+    b instanceof Error
+      ? getSnapshot.mockRejectedValueOnce(b)
+      : getSnapshot.mockResolvedValueOnce(b),
+  );
+  __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+  return getSnapshot;
+}
+
+const EMPTY_RESULT_COPY = [
+  /No strong patterns/,
+  /Share a reflection to begin/,
+  /Share a new reflection to refresh/,
+];
 
 beforeEach(() => {
   mockNavigate.mockReset();
@@ -199,6 +234,134 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
     expect(
       screen.queryByText('We couldn’t refresh your Echo Signature.'),
     ).toBeNull();
+  });
+
+  it('after sign-out, the previous account’s cards never show (§14)', async () => {
+    // Account A loads its patterns, then signs out; B's first fetch fails.
+    useSnapshots(section6, new Error('401'));
+    const a = await renderScreen();
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+    a.unmount();
+
+    await act(async () => {
+      await resetReflectionRoomV11();
+    });
+    expect(getSnapshotStore().getState().snapshot).toBeNull();
+
+    await renderScreen();
+    expect(screen.queryByTestId('rr-signature-card')).toBeNull();
+    expect(screen.queryByText('OVERWHELM')).toBeNull();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+  });
+
+  it.each([
+    ['insufficient_evidence', insufficientEvidence],
+    ['no_active', noActive],
+  ])(
+    'pending analysis with no loops (%s): processing state, no empty-result claim',
+    async (_name, fixture) => {
+      useSnapshots({ ...(fixture as object), analysis_status: 'pending' });
+      await renderScreen();
+      expect(
+        screen.getByText('We’re still reading your latest reflection.'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('rr-signature-pending-retry')).toBeTruthy();
+      EMPTY_RESULT_COPY.forEach(re =>
+        expect(screen.queryByText(re)).toBeNull(),
+      );
+      expect(screen.queryByLabelText('Open Mirror Chat')).toBeNull();
+    },
+  );
+
+  it('failed analysis with no loops: error layout with Try again, no empty-result claim', async () => {
+    const getSnapshot = useSnapshots(
+      { ...insufficientEvidence, analysis_status: 'error' },
+      section6,
+    );
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expect(
+      screen.getByText('We couldn’t read your latest reflection yet.'),
+    ).toBeTruthy();
+    EMPTY_RESULT_COPY.forEach(re => expect(screen.queryByText(re)).toBeNull());
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Try again'));
+    });
+    expect(getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+  });
+
+  it('analysis pending notice offers Retry', async () => {
+    useScenario('analysis_pending');
+    await renderScreen();
+    expect(screen.getByTestId('rr-signature-retry')).toBeTruthy();
+  });
+
+  describe('polling while analysis is pending', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const complete = {
+      ...section6,
+      snapshot_id: 'snap_after_extraction',
+      generated_at: '2026-09-28T12:01:00Z',
+      loops: [
+        ...section6.loops,
+        { ...section6.loops[0], loop_family: 'grief' },
+      ],
+    };
+
+    async function advance(ms: number): Promise<void> {
+      await act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    }
+
+    it('swaps in the new cards once extraction completes', async () => {
+      const getSnapshot = useSnapshots(analysisPending, complete);
+      await renderScreen();
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+
+      await advance(4_999);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+      await advance(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(2);
+      expect(
+        screen.queryByText('We’re still reading your latest reflection.'),
+      ).toBeNull();
+
+      // No longer pending: polling stops.
+      await advance(60_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+    });
+
+    it('backs off 5s, 10s, 20s and then stops', async () => {
+      const getSnapshot = jest.fn().mockResolvedValue(analysisPending);
+      __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+      await renderScreen();
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+      await advance(5_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      await advance(9_999);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      await advance(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(3);
+      await advance(20_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(4);
+      await advance(120_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(4);
+    });
+
+    it('stops polling when the screen unmounts', async () => {
+      const getSnapshot = jest.fn().mockResolvedValue(analysisPending);
+      __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+      const r = await renderScreen();
+      r.unmount();
+      await advance(60_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('back arrow goes back', async () => {

@@ -16,8 +16,10 @@
 | building-history (`first_observation`) | no Figma frame yet | — | ![](reflection-room-echo-signature/building-history-rn.png) | — |
 | stale (`stale`) | no Figma frame yet (message layout of 7128:7137) | — | ![](reflection-room-echo-signature/stale-rn.png) | — |
 | analysis-pending (`analysis_pending`) | no Figma frame yet | — | ![](reflection-room-echo-signature/analysis-pending-rn.png) | — |
+| analysis-pending-empty (no loops, `analysis_status: pending`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 (loading layout; processing copy from handoff) | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/analysis-pending-empty-rn.png) | — |
+| analysis-error-empty (no loops, `analysis_status: error`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 (error layout; copy from handoff) | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/analysis-error-empty-rn.png) | — |
 
-The error capture forces a failed first fetch (the QA helper points the mock at an unknown scenario, so `parseSnapshot` rejects it). The loading capture uses 120s of mock latency.
+The analysis-pending, analysis-pending-empty and analysis-error-empty captures were retaken after the architect-review fixes (Retry on the pending notice; no empty-result copy while analysis is pending or failed). The error capture forces a failed first fetch (the QA helper points the mock at an unknown scenario, so `parseSnapshot` rejects it). The loading capture uses 120s of mock latency.
 
 ## Behavior
 
@@ -29,8 +31,11 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 - **No evidence** (`insufficient_evidence`): "Your map is taking shape. Share a reflection to begin noticing patterns." and OPEN MIRROR CHAT, which opens chat without sending anything.
 - **Stale:** "Share a new reflection to refresh your map." and OPEN MIRROR CHAT. History is kept on the server, and the screen does not label lack of use as improvement.
 - **Ready, no loops:** "No strong patterns to show from your recent reflections." and OPEN MIRROR CHAT. The old "All quiet for now." was a claim of calm, so it is removed (§14).
-- **Analysis pending:** keeps the last snapshot and adds the note "We're still reading your latest reflection." with a spinner and "Showing patterns as of <observed_through>".
+- **Analysis pending:** keeps the last snapshot and adds the note "We're still reading your latest reflection." with a spinner, "Showing patterns as of <time>" and **Retry**. While the snapshot is pending and the screen is focused, it is re-fetched after 5s, 10s and 20s, then polling stops (blur or unmount cancels it); Retry covers the time after that.
 - **Analysis error / failed refresh:** keeps the last snapshot and adds a note, the time it reflects, and **Retry**.
+- **As-of time:** every notice shows the evidence time, `observed_through`, falling back to `generated_at` when there is no evidence yet.
+- **Pending or failed analysis with no loops:** never shows the empty-result copy (§7, §14). Pending uses the loading layout (7128:7468) with "We're still reading your latest reflection." and Retry. A failed analysis uses the error layout (7128:6806): RESULTS NOT AVAILABLE, "We couldn't read your latest reflection yet." and TRY AGAIN. Retry only re-reads `/echo/snapshot`; recovering from a failed extraction depends on the backend re-queuing it (PLAN.md §9).
+- **Sign-out:** every session end (sign-out, account deletion, forced logout on 401, launch without a restored session) clears the shared snapshot and the stored motif session (`resetReflectionRoomV11`), and drops responses still in flight, so the next account never sees the previous account's patterns (§14 data handling).
 - **First fetch failed:** RESULTS NOT AVAILABLE and TRY AGAIN.
 - **Accessibility:** each card announces "Family, Trend or Building history, intensity. Reflection line." (§14).
 - **Back** goes back. The header uses `LogoHeader showHomeButton`. The info icon is decorative here, as it was before (info overlays are out of scope).
@@ -69,7 +74,7 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 
 ## Token gaps
 
-- **Steady #b18df3 and softening #55d2de:** raw fills in Figma with no variable, so they were added as `palette.trend.lavender` and `palette.trend.aqua` (code-defined). Rising uses `gold.dark` (#c59e5f, 1 off Figma's #c59d5f).
+- **Steady #b18df3 and softening #55d2de:** raw fills in Figma with no variable, so they were added as `palette.trend.lavender` and `palette.trend.aqua` (code-defined). Rising uses `gold.dark` (#c59e5f, 1 off Figma's #c59d5f). **Design ask:** add Trend/Steady and Trend/Softening variables to Dev-Master so these move into `design/figma-tokens/tokens.json` before the Map (F6, §9 Map encoding) reuses them.
 - **Building history grey:** there is no frame or variable for it, so it uses Border/Subtle (`navy.light` #a3b3cc). The designer should confirm.
 - **180 / 85 state offsets:** Figma positions these absolutely (7128:7441, 7128:7775). They are kept as named constants.
 - **Inter optical size:** the app bundles Inter's 18pt optical cut, so some lines wrap one word later (app-wide).
@@ -79,6 +84,7 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 - **Building history** card. The long first-observed line makes the card about 140pt tall, and "OVERWHELM - Building history" wraps to two lines.
 - No-evidence, stale and no-active states. They use the 7128:7137 layout with the handoff copy, and the headers ("NO PATTERNS YET", "NO RECENT REFLECTIONS", "NO LOOPS FOUND") are placeholders.
 - The pending, analysis-error and refresh-failed notice, with its as-of line and Retry.
+- Pending and failed analysis with no loops yet. They reuse the loading (7128:7468, plus a Retry link) and error (7128:6806) layouts with the handoff's processing copy.
 - **Loading:** Figma's icon row renders at 10pt and its body copy is from the quiz tuning screen, so the app shows a spinner and only "Your reflection is taking shape."
 - The Figma three-cards frame still implies a practice flow in its user-story note. The handoff removes it (§9).
 

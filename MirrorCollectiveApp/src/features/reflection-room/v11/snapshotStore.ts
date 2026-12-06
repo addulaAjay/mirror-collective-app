@@ -41,6 +41,8 @@ export class SnapshotStore {
   private listeners = new Set<Listener>();
   private requested = 0;
   private applied = 0;
+  /** Requests numbered at or below this were started before the last clear(). */
+  private clearedThrough = 0;
 
   constructor(
     private readonly fetchSnapshot: () => Promise<unknown>,
@@ -64,7 +66,7 @@ export class SnapshotStore {
     this.set({ ...this.state, loading: true });
     try {
       const snapshot = parseSnapshot(await this.fetchSnapshot());
-      if (seq < this.applied || isOlder(snapshot, this.state.snapshot)) {
+      if (this.isDropped(seq) || isOlder(snapshot, this.state.snapshot)) {
         this.finish(seq);
         return;
       }
@@ -76,7 +78,7 @@ export class SnapshotStore {
         error: null,
       });
     } catch (err) {
-      if (seq < this.applied) {
+      if (this.isDropped(seq)) {
         this.finish(seq);
         return;
       }
@@ -88,10 +90,19 @@ export class SnapshotStore {
     }
   }
 
-  /** Drop everything (sign-out, account switch). */
+  /**
+   * Drop everything (sign-out, account switch). Requests already in flight
+   * belong to the previous session, so their responses and errors are ignored.
+   */
   clear(): void {
+    this.clearedThrough = this.requested;
     this.applied = this.requested;
     this.set(INITIAL);
+  }
+
+  /** Superseded by a newer applied response, or started before clear(). */
+  private isDropped(seq: number): boolean {
+    return seq < this.applied || seq <= this.clearedThrough;
   }
 
   private finish(seq: number): void {

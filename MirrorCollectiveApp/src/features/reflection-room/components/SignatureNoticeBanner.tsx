@@ -3,7 +3,8 @@
  * Freshness notice over a kept Echo Signature snapshot (handoff V1.1 §14):
  * extraction pending, extraction failed, or the latest refresh failed. It
  * states that what is shown is not newly analysed, with the evidence time,
- * and offers Retry where retrying can help. No Figma frame yet (designer list
+ * and always offers Retry. A pending analysis is also re-polled by the screen
+ * (usePendingAnalysisPoll); Retry covers the time after polling stops. No Figma frame yet (designer list
  * in docs/visual-qa/reflection-room-echo-signature.md).
  */
 
@@ -59,15 +60,13 @@ const SignatureNoticeBanner: React.FC<SignatureNoticeBannerProps> = ({
           style={styles.asOf}
         >{`${ECHO_SIGNATURE.asOfPrefix} ${asOf}.`}</Text>
       )}
-      {!pending && (
-        <Button
-          variant="link"
-          size="S"
-          title={ECHO_SIGNATURE.retry}
-          onPress={onRetry}
-          testID="rr-signature-retry"
-        />
-      )}
+      <Button
+        variant="link"
+        size="S"
+        title={ECHO_SIGNATURE.retry}
+        onPress={onRetry}
+        testID="rr-signature-retry"
+      />
     </View>
   );
 };

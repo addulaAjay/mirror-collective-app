@@ -9,6 +9,8 @@
  *  - stale                 → "Share a new reflection to refresh your map."
  *  - ready, no loops       → "No strong patterns to show…"
  *  - ready with loops      → the first 3 loops, in the backend's ranking
+ *  - no loops while analysis is pending/failed → a processing or retry message,
+ *    never one of the empty-result messages above (§7, §14)
  *
  * On top of a snapshot, a notice says when what is shown is not freshly
  * analysed: extraction pending/failed, or the latest refresh failed. Neither
@@ -21,11 +23,19 @@ import type { LoopV11 } from './types';
 /** Signature shows at most three families (handoff §9). */
 export const SIGNATURE_MAX_CARDS = 3;
 
-export type SignatureMessage = 'insufficient_evidence' | 'stale' | 'no_active';
+export type SignatureMessage =
+  | 'insufficient_evidence'
+  | 'stale'
+  | 'no_active'
+  | 'analysis_pending'
+  | 'analysis_error';
 
 export interface SignatureNotice {
   kind: 'analysis_pending' | 'analysis_error' | 'refresh_failed';
-  /** ISO time the shown data reflects; null when the snapshot has none. */
+  /**
+   * ISO evidence time the shown data reflects: observed_through, or
+   * generated_at when there is no evidence yet.
+   */
   asOf: string | null;
 }
 
@@ -46,15 +56,16 @@ export type SignatureView =
 function noticeFor(state: SnapshotStoreState): SignatureNotice | null {
   const snap = state.snapshot;
   if (snap === null) return null;
+  const asOf = snap.observed_through ?? snap.generated_at;
   // A failed refresh matters most: what is on screen may be out of date.
   if (state.error !== null) {
-    return { kind: 'refresh_failed', asOf: snap.generated_at };
+    return { kind: 'refresh_failed', asOf };
   }
   if (snap.analysis_status === 'pending') {
-    return { kind: 'analysis_pending', asOf: snap.observed_through };
+    return { kind: 'analysis_pending', asOf };
   }
   if (snap.analysis_status === 'error') {
-    return { kind: 'analysis_error', asOf: snap.observed_through };
+    return { kind: 'analysis_error', asOf };
   }
   return null;
 }
@@ -68,6 +79,18 @@ export function signatureView(state: SnapshotStoreState): SignatureView {
   }
 
   const notice = noticeFor(state);
+  if (snap.loops.length === 0 && snap.analysis_status !== 'complete') {
+    // Nothing analysed to show yet: say so, never an empty-result claim.
+    // Only a failed refresh is worth a notice on top of that.
+    return {
+      kind: 'message',
+      message:
+        snap.analysis_status === 'pending'
+          ? 'analysis_pending'
+          : 'analysis_error',
+      notice: notice?.kind === 'refresh_failed' ? notice : null,
+    };
+  }
   if (snap.status === 'insufficient_evidence') {
     return { kind: 'message', message: 'insufficient_evidence', notice };
   }

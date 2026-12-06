@@ -11,6 +11,9 @@
  * that refresh runs. What to show is decided by `signatureView` (handoff V1.1
  * §7, §9, §14). Cards show the backend's top three in its order; every
  * dynamic line comes from the snapshot. There is no practice CTA (§9).
+ * While extraction is pending the snapshot is re-polled with bounded backoff
+ * (usePendingAnalysisPoll); with no loops yet, pending shows the loading
+ * layout and a failed analysis the error layout, never an empty result.
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -40,6 +43,7 @@ import {
   type SignatureNotice,
 } from '@features/reflection-room/v11/signatureView';
 import type { LoopV11 } from '@features/reflection-room/v11/types';
+import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
 import {
   fontFamily,
   fontSize,
@@ -53,8 +57,14 @@ import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
+/** Messages about the evidence itself; each offers Open Mirror Chat. */
+type EvidenceMessage = Exclude<
+  SignatureMessage,
+  'analysis_pending' | 'analysis_error'
+>;
+
 const MESSAGE_COPY: Readonly<
-  Record<SignatureMessage, { header: string; body: string }>
+  Record<EvidenceMessage, { header: string; body: string }>
 > = {
   insufficient_evidence: {
     header: ECHO_SIGNATURE.noEvidenceHeader,
@@ -71,6 +81,10 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { refresh, ...state } = useRRSnapshot({ refreshOnMount: true });
   const view = signatureView(state);
+  usePendingAnalysisPoll(
+    state.snapshot?.analysis_status === 'pending',
+    refresh,
+  );
 
   // The store keeps its own error state; nothing else to do on failure here.
   const retry = useCallback(() => {
@@ -99,6 +113,26 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
             showsVerticalScrollIndicator={false}
           >
             {view.kind === 'loading' && <LoadingBlock />}
+            {view.kind === 'message' && view.message === 'analysis_pending' && (
+              <>
+                {view.notice && (
+                  <SignatureNoticeBanner notice={view.notice} onRetry={retry} />
+                )}
+                <LoadingBlock
+                  body={ECHO_SIGNATURE.analysisPending}
+                  onRetry={retry}
+                />
+              </>
+            )}
+            {view.kind === 'message' && view.message === 'analysis_error' && (
+              <StateBlock
+                header={ECHO_SIGNATURE.errorHeader}
+                body={ECHO_SIGNATURE.analysisError}
+                cta={ECHO_SIGNATURE.tryAgain}
+                ctaLabel="Try again"
+                onPress={retry}
+              />
+            )}
             {view.kind === 'error' && (
               <StateBlock
                 header={ECHO_SIGNATURE.errorHeader}
@@ -108,7 +142,7 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
                 onPress={retry}
               />
             )}
-            {view.kind === 'message' && (
+            {view.kind === 'message' && isEvidenceMessage(view.message) && (
               <>
                 {view.notice && (
                   <SignatureNoticeBanner notice={view.notice} onRetry={retry} />
@@ -203,13 +237,36 @@ const CardsState: React.FC<CardsStateProps> = ({
   </ScrollView>
 );
 
-const LoadingBlock: React.FC = () => (
+function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
+  return m !== 'analysis_pending' && m !== 'analysis_error';
+}
+
+interface LoadingBlockProps {
+  body?: string;
+  /** Shown for a pending analysis, so the user can ask again after polling. */
+  onRetry?: () => void;
+}
+
+/** Figma 7128:7468 — loading header, spinner, body. */
+const LoadingBlock: React.FC<LoadingBlockProps> = ({
+  body = ECHO_SIGNATURE.loadingBody,
+  onRetry,
+}) => (
   <View style={styles.stateBlock} accessibilityLiveRegion="polite">
     <Text style={styles.stateHeader} accessibilityRole="header">
       {ECHO_SIGNATURE.loadingHeader}
     </Text>
     <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
-    <Text style={styles.loadingBody}>{ECHO_SIGNATURE.loadingBody}</Text>
+    <Text style={styles.loadingBody}>{body}</Text>
+    {onRetry && (
+      <Button
+        variant="link"
+        size="S"
+        title={ECHO_SIGNATURE.retry}
+        onPress={onRetry}
+        testID="rr-signature-pending-retry"
+      />
+    )}
   </View>
 );
 

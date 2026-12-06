@@ -5,11 +5,12 @@
  * and Mirror Moment always read the same snapshot (handoff §9).
  */
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { REFLECTION_ROOM_USE_MOCK } from '@constants/config';
 
 import { MockRRClientV11, RealRRClientV11, type RRClientV11 } from './client';
+import { clearMotifSession } from './motifSession';
 import { SnapshotStore, type SnapshotStoreState } from './snapshotStore';
 
 let client: RRClientV11 | null = null;
@@ -30,6 +31,18 @@ export function getSnapshotStore(): SnapshotStore {
     store = new SnapshotStore(() => c.getSnapshot());
   }
   return store;
+}
+
+/**
+ * Forget everything Reflection Room holds for the signed-in user: the shared
+ * snapshot (derived patterns) and the persisted motif session. Call on every
+ * session end (sign-out, account deletion, forced logout) so the next account
+ * on this device never sees them (handoff §14 data handling). Responses still
+ * in flight for the old session are dropped by SnapshotStore.clear().
+ */
+export async function resetReflectionRoomV11(): Promise<void> {
+  store?.clear();
+  await clearMotifSession();
 }
 
 /** Test-only: inject a client (and reset the store built on it). */
@@ -58,7 +71,8 @@ export function useRRSnapshot(
       s.refresh().catch(() => undefined);
     }
   }, [refreshOnMount, s]);
-  return { ...state, refresh: () => s.refresh() };
+  const refresh = useCallback(() => s.refresh(), [s]);
+  return { ...state, refresh };
 }
 
 export * from './types';

@@ -126,9 +126,10 @@ describe('signatureView', () => {
     const v = signatureView(state(section6, { error: new Error('offline') }));
     if (v.kind !== 'cards') throw new Error(v.kind);
     expect(v.loops).toHaveLength(1);
+    // The evidence time, same as the analysis notices (§14).
     expect(v.notice).toEqual({
       kind: 'refresh_failed',
-      asOf: section6.generated_at,
+      asOf: section6.observed_through,
     });
   });
 
@@ -143,13 +144,61 @@ describe('signatureView', () => {
     });
   });
 
-  it('pending analysis on an empty snapshot is not shown as a calm result', () => {
+  it.each([
+    ['insufficient_evidence', insufficientEvidence],
+    ['stale', stale],
+    ['no_active', noActive],
+  ])(
+    'pending analysis with no loops (%s) is a processing message, not an empty result',
+    (_name, fixture) => {
+      const raw = { ...(fixture as object), analysis_status: 'pending' };
+      expect(signatureView(state(raw))).toEqual({
+        kind: 'message',
+        message: 'analysis_pending',
+        notice: null,
+      });
+    },
+  );
+
+  it.each([
+    ['insufficient_evidence', insufficientEvidence],
+    ['stale', stale],
+    ['no_active', noActive],
+  ])(
+    'failed analysis with no loops (%s) is a retry message, not an empty result',
+    (_name, fixture) => {
+      const raw = { ...(fixture as object), analysis_status: 'error' };
+      expect(signatureView(state(raw))).toEqual({
+        kind: 'message',
+        message: 'analysis_error',
+        notice: null,
+      });
+    },
+  );
+
+  it('a failed refresh over a pending empty snapshot keeps the refresh notice', () => {
     const raw = { ...insufficientEvidence, analysis_status: 'pending' };
-    expect(signatureView(state(raw))).toMatchObject({
+    expect(
+      signatureView(state(raw, { error: new Error('offline') })),
+    ).toMatchObject({
       kind: 'message',
-      message: 'insufficient_evidence',
-      notice: { kind: 'analysis_pending' },
+      message: 'analysis_pending',
+      notice: { kind: 'refresh_failed' },
     });
+  });
+
+  it('as-of falls back to generated_at when there is no evidence time', () => {
+    const raw = { ...section6, observed_through: null };
+    for (const extra of [
+      {},
+      { error: new Error('offline') },
+    ] as Partial<SnapshotStoreState>[]) {
+      for (const analysis_status of ['pending', 'error']) {
+        const v = signatureView(state({ ...raw, analysis_status }, extra));
+        if (v.kind !== 'cards') throw new Error(v.kind);
+        expect(v.notice?.asOf).toBe(section6.generated_at);
+      }
+    }
   });
 
   it('does not mutate the snapshot loops', () => {
