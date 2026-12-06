@@ -101,6 +101,14 @@ jest.mock('react-native', () => {
       removeAllListeners: jest.fn(),
       scheduleLayoutAnimation: jest.fn(),
     },
+    // Reduce Motion and screen-reader queries. Real RN returns a Subscription
+    // with .remove(). Tests that need Reduce Motion on override via spyOn.
+    AccessibilityInfo: {
+      isReduceMotionEnabled: jest.fn(() => Promise.resolve(false)),
+      isScreenReaderEnabled: jest.fn(() => Promise.resolve(false)),
+      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+      announceForAccessibility: jest.fn(),
+    },
     AppState: {
       // currentState is read at import time by some libs; default to
       // 'active'. Tests that care override via spyOn.

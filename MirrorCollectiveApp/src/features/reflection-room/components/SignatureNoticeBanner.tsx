@@ -1,4 +1,5 @@
 // @visual-qa reflection-room-echo-signature
+// Also shown on Echo Map (docs/visual-qa/reflection-room-echo-map.md).
 /**
  * Freshness notice over a kept Echo Signature snapshot (handoff V1.1 §14):
  * extraction pending, extraction failed, or the latest refresh failed. It
@@ -20,6 +21,8 @@ import type { SignatureNotice } from '../v11/signatureView';
 export interface SignatureNoticeBannerProps {
   notice: SignatureNotice;
   onRetry: () => void;
+  /** Screen-specific "couldn't refresh" line; defaults to the Signature's. */
+  refreshFailedMessage?: string;
 }
 
 const MESSAGE: Readonly<Record<SignatureNotice['kind'], string>> = {
@@ -44,7 +47,12 @@ export function formatAsOf(iso: string | null): string | null {
 const SignatureNoticeBanner: React.FC<SignatureNoticeBannerProps> = ({
   notice,
   onRetry,
+  refreshFailedMessage = ECHO_SIGNATURE.refreshFailed,
 }) => {
+  const message =
+    notice.kind === 'refresh_failed'
+      ? refreshFailedMessage
+      : MESSAGE[notice.kind];
   const asOf = formatAsOf(notice.asOf);
   const pending = notice.kind === 'analysis_pending';
   return (
@@ -53,7 +61,7 @@ const SignatureNoticeBanner: React.FC<SignatureNoticeBannerProps> = ({
         {pending && (
           <ActivityIndicator size="small" color={palette.gold.DEFAULT} />
         )}
-        <Text style={styles.message}>{MESSAGE[notice.kind]}</Text>
+        <Text style={styles.message}>{message}</Text>
       </View>
       {asOf !== null && (
         <Text

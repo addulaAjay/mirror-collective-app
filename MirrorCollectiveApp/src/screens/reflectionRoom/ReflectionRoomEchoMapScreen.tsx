@@ -1,34 +1,23 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-echo-map
 /**
- * Reflection Room — Echo Map (§5 + §12.9, Figma nodes 7128:2411 / 7128:2795 /
- * 7128:3134).
+ * Reflection Room — Echo Map (rr-1.1). Dev-Master:
+ *  - map     7128:2411 — title row, subhead, orbit field, footer, CTA
+ *  - detail  7744:2750 — tap overlay (LoopOverlay)
+ *  - loading 7128:3134 — title + icon-only field
+ *  - error   7128:2795 — RESULTS NOT AVAILABLE + TRY AGAIN
  *
- * Visualizes the cached `/echo/snapshot` as 6 loop nodes arranged around a
- * concentric-ring field with a glowing "YOU" center (baked into ECHO_MAP_SVG):
- *   - Each loop sits in a fixed Figma slot (top / right / bottom-right / …).
- *   - Tone-state drives a soft colored glow (rising=amber, softening=aqua,
- *     steady=lavender) per UI handoff §5.1.
- *   - `intensity_score` remains available on the loop payload for overlays.
- *
- * Tap a node → 5-element overlay (§12.9).
- * Tap "i"    → 2-page info overlay (§12.9 overlays 1 + 2).
- *
- * States (each matched to its Figma frame):
- *   - loading → 7128:3134 "Echo Map Loading" (title + dimmed icon-only field).
- *   - active  → 7128:2411 "Echo Map" (labeled nodes + footer + CTA).
- *   - empty   → canonical §12.9 strings, centered.
- *   - error   → 7128:2795 "Echo Map - error" (heading + body + retry).
- *
- * Reduced motion: respected via `useReflectionRoomPrefs().reduced_motion`.
- * V1 ships with no orbit animation regardless — Phase 9 may add a subtle
- * 10s pulse for the prefers-motion case.
+ * Reads the shared rr-1.1 snapshot store, so it shows the same families,
+ * trends and order as Echo Signature (handoff V1.1 §9). State selection is
+ * `mapView` (the Signature rules, up to six loops). The field encodes
+ * intensity as distance from YOU and trend as colour (grey for Building
+ * history), with an always-visible text legend; the shared 10s pulse is off
+ * when Reduce Motion is on. Continue opens Mirror Moment.
  */
 
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  Dimensions,
   Image,
   Pressable,
   ScrollView,
@@ -37,93 +26,64 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 
-import {
-  CONNECTING_LINES_SVG,
-  ECHO_MAP_SVG,
-} from '@assets/reflection-room-ech0-map-assets/ReflectionRoomEchoMapAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
+import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
-import { getReflectionRoomClient } from '@features/reflection-room/api';
-import {
-  ReflectionRoomApiError,
-  type LoopState,
-} from '@features/reflection-room/api/types';
+import EchoMapField, {
+  EchoMapSkeleton,
+} from '@features/reflection-room/components/EchoMapField';
+import EchoMapLegend from '@features/reflection-room/components/EchoMapLegend';
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
-import { loopNodeXml } from '@features/reflection-room/components/loopNodeIcons';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
-import { toneColor } from '@features/reflection-room/components/toneColors';
+import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
+import { useReduceMotion } from '@features/reflection-room/components/useReduceMotion';
 import {
   ECHO_MAP,
-  LANDING,
-  displayLoopName,
+  ECHO_SIGNATURE,
 } from '@features/reflection-room/copy/strings';
-import { useJourney } from '@features/reflection-room/state/JourneyContext';
-import type { LoopId } from '@features/reflection-room/types/ids';
+import { useRRSnapshot } from '@features/reflection-room/v11';
+import { mapView } from '@features/reflection-room/v11/mapView';
+import type {
+  SignatureMessage,
+  SignatureNotice,
+} from '@features/reflection-room/v11/signatureView';
+import type { LoopV11 } from '@features/reflection-room/v11/types';
+import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
 import {
-  borderWidth,
   fontFamily,
   fontSize,
   lineHeight,
-  moderateScale,
   palette,
-  radius,
   scale,
   spacing,
   textShadow,
-  verticalScale,
 } from '@theme';
 import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-type Status = 'loading' | 'active' | 'empty' | 'error';
 
-const { width: screenWidth } = Dimensions.get('window');
+type EvidenceMessage = Exclude<
+  SignatureMessage,
+  'analysis_pending' | 'analysis_error'
+>;
 
-// ---------------------------------------------------------------------------
-// Layout — the field is a fixed 345 × 452 canvas (Figma "Group 142"). The
-// concentric-ring SVG (272 × 272, "YOU" baked in) is centered, connecting
-// lines overlay the full canvas, and each loop occupies a fixed 100 × 100
-// slot. We scale the whole canvas to the device width so proportions hold.
-// ---------------------------------------------------------------------------
-
-const FIELD_W = 345;
-const FIELD_H = 452;
-const FIELD_SCALE = Math.min((screenWidth - scale(48)) / FIELD_W, 1);
-
-const RING_SIZE = 272; // Figma "Frame 594" — ECHO_MAP_SVG native viewBox.
-const RING_LEFT = 37; // Figma "Group 141" x within the 345-wide field.
-const RING_TOP = 66; // Figma "Group 141" y within the 452-tall field.
-
-const NODE_SIZE = 100; // Figma node frame (100 × 100 / 100 × 98).
-const NODE_ICON = 48; // Figma icon glyph box inside a node.
-
-/** Loop_id → fixed top-left offset of its 100 × 100 slot in the field. */
-const NODE_SLOT: Record<LoopId, { left: number; top: number }> = {
-  self_silencing: { left: 12, top: 14 }, // top-left
-  overwhelm: { left: 123, top: 0 }, // top-center
-  pressure: { left: 243, top: 82 }, // right
-  agency: { left: 245, top: 312 }, // bottom-right
-  transition: { left: 117, top: 352 }, // bottom-center
-  grief: { left: 0, top: 284 }, // bottom-left
+/** Same handoff copy as the Signature: the messages describe the evidence. */
+const MESSAGE_COPY: Readonly<
+  Record<EvidenceMessage, { header: string; body: string }>
+> = {
+  insufficient_evidence: {
+    header: ECHO_SIGNATURE.noEvidenceHeader,
+    body: ECHO_SIGNATURE.noEvidenceBody,
+  },
+  stale: { header: ECHO_SIGNATURE.staleHeader, body: ECHO_SIGNATURE.staleBody },
+  no_active: {
+    header: ECHO_SIGNATURE.noActiveHeader,
+    body: ECHO_SIGNATURE.noActiveBody,
+  },
 };
-
-/** Stable render order (matches Figma z-order top→bottom). */
-const LOOP_RENDER_ORDER: LoopId[] = [
-  'self_silencing',
-  'overwhelm',
-  'pressure',
-  'agency',
-  'transition',
-  'grief',
-];
-
-// ---------------------------------------------------------------------------
-// Info overlay pages (§12.9)
-// ---------------------------------------------------------------------------
 
 const INFO_PAGES: InfoPage[] = [
   {
@@ -139,279 +99,101 @@ const INFO_PAGES: InfoPage[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Field — shared ring + connecting-lines backdrop.
-// ---------------------------------------------------------------------------
-
-const RingField: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <View
-    style={styles.field}
-    accessibilityRole="image"
-    accessibilityLabel="Echo map field with loop nodes"
-  >
-    <View style={styles.fieldInner}>
-      <SvgXml
-        xml={CONNECTING_LINES_SVG}
-        width={FIELD_W}
-        height={FIELD_H}
-        style={styles.lines}
-      />
-      <SvgXml
-        xml={ECHO_MAP_SVG}
-        width={RING_SIZE}
-        height={RING_SIZE}
-        style={styles.ring}
-      />
-      {children}
-    </View>
-  </View>
-);
-
-// ---------------------------------------------------------------------------
-// Screen
-// ---------------------------------------------------------------------------
-
 const ReflectionRoomEchoMapScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
-  // Stable destructure — see Landing/EchoSignature for the rationale.
-  const { sessionId, snapshot, setSnapshot } = useJourney();
-  const [status, setStatus] = useState<Status>(snapshot ? 'active' : 'loading');
-  const [selectedLoop, setSelectedLoop] = useState<LoopState | null>(null);
+  const { refresh, ...state } = useRRSnapshot({ refreshOnMount: true });
+  const view = mapView(state);
+  const reduceMotion = useReduceMotion();
+  const [selected, setSelected] = useState<LoopV11 | null>(null);
   const [showInfo, setShowInfo] = useState(false);
-
-  const fetchSnapshot = useCallback(async () => {
-    if (!sessionId) {
-      setStatus('error');
-      return;
-    }
-    setStatus('loading');
-    try {
-      const snap = await getReflectionRoomClient().getSnapshot(sessionId);
-      setSnapshot(snap);
-      setStatus(snap.loops.length === 0 ? 'empty' : 'active');
-    } catch (err) {
-      if (
-        err instanceof ReflectionRoomApiError &&
-        err.code === 'NO_ACTIVE_LOOPS'
-      ) {
-        setStatus('empty');
-      } else {
-        setStatus('error');
-      }
-    }
-  }, [sessionId, setSnapshot]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (snapshot) {
-        setStatus(snapshot.loops.length === 0 ? 'empty' : 'active');
-        return;
-      }
-      void fetchSnapshot();
-    }, [fetchSnapshot, snapshot]),
+  usePendingAnalysisPoll(
+    state.snapshot?.analysis_status === 'pending',
+    refresh,
   );
 
-  useEffect(() => {
-    if (!snapshot && status === 'loading') {
-      void fetchSnapshot();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // The store keeps its own error state; nothing else to do on failure here.
+  const retry = useCallback(() => {
+    refresh().catch(() => undefined);
+  }, [refresh]);
+  const openChat = () => navigation.navigate('MirrorChat');
+  const notice =
+    view.kind === 'cards' || view.kind === 'message' ? view.notice : null;
 
-  const loops = status === 'active' && snapshot ? snapshot.loops : [];
-  const loopById = new Map(loops.map(l => [l.loop_id, l]));
-
-  // -------------------------------------------------------------------------
-  // Error — Figma 7128:2795. Centered heading + body + retry, no title row.
-  // -------------------------------------------------------------------------
-  if (status === 'error') {
-    return (
-      <BackgroundWrapper style={styles.bg}>
-        <SafeAreaView style={styles.safe}>
-          <LogoHeader />
-          <View style={styles.centeredState}>
-            <Text style={styles.stateHeader}>{ECHO_MAP.errorHeader}</Text>
-            <Text style={styles.stateBody}>{ECHO_MAP.errorBody}</Text>
-            <Pressable
-              onPress={() => void fetchSnapshot()}
-              accessibilityRole="button"
-              accessibilityLabel={LANDING.failRetry}
-              style={({ pressed }) => [
-                styles.button,
-                styles.stateButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.buttonText}>{LANDING.failRetry}</Text>
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </BackgroundWrapper>
-    );
-  }
-
-  // -------------------------------------------------------------------------
-  // Loading — Figma 7128:3134. Title above a dimmed, icon-only ring field.
-  // -------------------------------------------------------------------------
-  if (status === 'loading') {
-    return (
-      <BackgroundWrapper style={styles.bg}>
-        <SafeAreaView style={styles.safe}>
-          <LogoHeader />
-          <View style={styles.loadingWrap}>
-            <Text
-              style={styles.loadingHeader}
-              accessibilityRole="header"
-              accessibilityLabel={ECHO_MAP.loadingHeader}
-            >
-              {ECHO_MAP.loadingHeader}
-            </Text>
-            <RingField>
-              {LOOP_RENDER_ORDER.map(loopId => {
-                const slot = NODE_SLOT[loopId];
-                return (
-                  <View
-                    key={loopId}
-                    style={[
-                      styles.node,
-                      styles.nodeLoading,
-                      { left: slot.left, top: slot.top },
-                    ]}
-                  >
-                    <SvgXml
-                      xml={loopNodeXml(loopId)}
-                      width={NODE_ICON}
-                      height={NODE_ICON}
-                    />
-                  </View>
-                );
-              })}
-            </RingField>
-          </View>
-        </SafeAreaView>
-      </BackgroundWrapper>
-    );
-  }
-
-  // -------------------------------------------------------------------------
-  // Active + empty — Figma 7128:2411 (title row + field + footer + CTA).
-  // -------------------------------------------------------------------------
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader />
+        <LogoHeader showHomeButton />
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          {/* Title row: back arrow, title, info icon */}
-          <View style={styles.titleRow}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              hitSlop={8}
-              style={styles.iconButton}
-            >
-              <Image
-                source={require('@assets/back-arrow.png')}
-                style={styles.iconImg}
-                resizeMode="contain"
-              />
-            </Pressable>
-            <Text
-              style={styles.eyebrow}
-              accessibilityRole="header"
-              accessibilityLabel={ECHO_MAP.eyebrow}
-            >
-              {ECHO_MAP.eyebrow}
-            </Text>
-            <Pressable
-              onPress={() => setShowInfo(true)}
-              accessibilityRole="button"
-              accessibilityLabel="About the Echo Map"
-              hitSlop={8}
-              style={styles.iconButton}
-            >
-              <Image
-                source={require('@assets/rr-info-icon.png')}
-                style={styles.iconImg}
-                resizeMode="contain"
-              />
-            </Pressable>
-          </View>
-
-          <Text style={styles.subhead}>{ECHO_MAP.subhead}</Text>
-
-          {status === 'empty' ? (
-            <View style={styles.centeredState}>
-              <Text style={styles.stateHeader}>{ECHO_MAP.emptyHeader}</Text>
-              <Text style={styles.stateBody}>{ECHO_MAP.emptyBody}</Text>
-            </View>
-          ) : (
-            <RingField>
-              {LOOP_RENDER_ORDER.map(loopId => {
-                const loop = loopById.get(loopId);
-                if (!loop) return null;
-                const slot = NODE_SLOT[loopId];
-                const glow = toneColor(loop.tone_state);
-                return (
-                  <Pressable
-                    key={loopId}
-                    onPress={() => setSelectedLoop(loop)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${loop.loop_id} ${loop.tone_state}, intensity ${loop.intensity_label}`}
-                    hitSlop={4}
-                    style={({ pressed }) => [
-                      styles.node,
-                      {
-                        left: slot.left,
-                        top: slot.top,
-                        borderColor: `${glow}66`, // tone tint on the ring edge
-                        shadowColor: glow,
-                      },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <SvgXml
-                      xml={loopNodeXml(loop.loop_id)}
-                      width={NODE_ICON}
-                      height={NODE_ICON}
-                    />
-                    <Text style={styles.nodeLabel} numberOfLines={2}>
-                      {displayLoopName(loop.loop_id)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </RingField>
+          {view.kind === 'loading' && <LoadingBlock />}
+          {view.kind === 'error' && (
+            <StateBlock
+              header={ECHO_MAP.errorHeader}
+              body={ECHO_MAP.errorBody}
+              cta={ECHO_SIGNATURE.tryAgain}
+              ctaLabel="Try again"
+              onPress={retry}
+            />
           )}
-
-          {/* Footer fixed string */}
-          <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
-
-          {status === 'active' && (
-            <Pressable
-              onPress={() => navigation.navigate('ReflectionRoomMirrorMoment')}
-              accessibilityRole="button"
-              accessibilityLabel={LANDING.ctaMirrorMoment}
-              style={({ pressed }) => [
-                styles.button,
-                styles.bottomCta,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.buttonText}>{LANDING.ctaMirrorMoment}</Text>
-            </Pressable>
+          {view.kind === 'message' && view.message === 'analysis_pending' && (
+            <LoadingBlock
+              body={ECHO_SIGNATURE.analysisPending}
+              onRetry={retry}
+            />
+          )}
+          {view.kind === 'message' && view.message === 'analysis_error' && (
+            <StateBlock
+              header={ECHO_MAP.errorHeader}
+              body={ECHO_SIGNATURE.analysisError}
+              cta={ECHO_SIGNATURE.tryAgain}
+              ctaLabel="Try again"
+              onPress={retry}
+            />
+          )}
+          {view.kind === 'message' && isEvidenceMessage(view.message) && (
+            <>
+              <Notice notice={notice} onRetry={retry} />
+              <StateBlock
+                {...MESSAGE_COPY[view.message]}
+                cta={ECHO_SIGNATURE.openMirrorChat}
+                ctaLabel="Open Mirror Chat"
+                onPress={openChat}
+              />
+            </>
+          )}
+          {view.kind === 'cards' && (
+            <>
+              <TitleBlock
+                onBack={() => navigation.goBack()}
+                onInfo={() => setShowInfo(true)}
+              />
+              <Notice notice={notice} onRetry={retry} />
+              <EchoMapField
+                loops={view.loops}
+                size={FIELD_SIZE}
+                reduceMotion={reduceMotion}
+                onSelect={setSelected}
+              />
+              <EchoMapLegend />
+              <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
+              <Button
+                variant="primary"
+                size="L"
+                title={ECHO_MAP.viewMirrorMoment}
+                accessibilityLabel="View Mirror Moment"
+                onPress={() =>
+                  navigation.navigate('ReflectionRoomMirrorMoment')
+                }
+                testID="rr-map-continue"
+              />
+            </>
           )}
         </ScrollView>
 
-        {/* Tap overlays — modal-style, last-mounted-on-top */}
-        {selectedLoop && (
-          <LoopOverlay
-            loop={selectedLoop}
-            onDismiss={() => setSelectedLoop(null)}
-          />
+        {selected && (
+          <LoopOverlay loop={selected} onDismiss={() => setSelected(null)} />
         )}
         {showInfo && (
           <InfoOverlay
@@ -426,48 +208,176 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
 
 export default ReflectionRoomEchoMapScreen;
 
+function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
+  return m !== 'analysis_pending' && m !== 'analysis_error';
+}
+
+// ---------------------------------------------------------------------------
+// Pieces
+// ---------------------------------------------------------------------------
+
+const Notice: React.FC<{
+  notice: SignatureNotice | null;
+  onRetry: () => void;
+}> = ({ notice, onRetry }) =>
+  notice ? (
+    <SignatureNoticeBanner
+      notice={notice}
+      onRetry={onRetry}
+      refreshFailedMessage={ECHO_MAP.refreshFailed}
+    />
+  ) : null;
+
+/** Figma 7128:2739 — back · ECHO MAP · info, then the subhead (16 gap). */
+const TitleBlock: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
+  onBack,
+  onInfo,
+}) => (
+  <View style={styles.headerBlock}>
+    <View style={styles.titleRow}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        hitSlop={8}
+        style={({ pressed }) => [styles.iconSlot, pressed && styles.pressed]}
+      >
+        <Image
+          source={require('@assets/back-arrow.png')}
+          style={styles.icon}
+          resizeMode="contain"
+        />
+      </Pressable>
+      <Text style={styles.heading} accessibilityRole="header">
+        {ECHO_MAP.eyebrow}
+      </Text>
+      <Pressable
+        onPress={onInfo}
+        accessibilityRole="button"
+        accessibilityLabel="About the Echo Map"
+        hitSlop={8}
+        style={({ pressed }) => [styles.iconSlot, pressed && styles.pressed]}
+      >
+        <Image
+          source={require('@assets/rr-info-icon.png')}
+          style={styles.icon}
+          resizeMode="contain"
+        />
+      </Pressable>
+    </View>
+    <Text style={styles.subhead}>{ECHO_MAP.subhead}</Text>
+  </View>
+);
+
+/** Figma 7128:3134 — loading title over the icon-only field. */
+const LoadingBlock: React.FC<{ body?: string; onRetry?: () => void }> = ({
+  body,
+  onRetry,
+}) => (
+  <View style={styles.loadingBlock} accessibilityLiveRegion="polite">
+    <Text style={styles.heading} accessibilityRole="header">
+      {ECHO_MAP.loadingHeader}
+    </Text>
+    {body !== undefined && <Text style={styles.stateBody}>{body}</Text>}
+    {onRetry && (
+      <Button
+        variant="link"
+        size="S"
+        title={ECHO_SIGNATURE.retry}
+        onPress={onRetry}
+        testID="rr-map-pending-retry"
+      />
+    )}
+    <EchoMapSkeleton size={FIELD_SIZE} />
+  </View>
+);
+
+interface StateBlockProps {
+  header: string;
+  body: string;
+  cta: string;
+  ctaLabel: string;
+  onPress: () => void;
+}
+
+/** Figma 7128:3099 — header, body, CTA, 40 gap. */
+const StateBlock: React.FC<StateBlockProps> = ({
+  header,
+  body,
+  cta,
+  ctaLabel,
+  onPress,
+}) => (
+  <View style={styles.stateBlock}>
+    <Text style={styles.heading} accessibilityRole="header">
+      {header}
+    </Text>
+    <Text style={styles.stateBody}>{body}</Text>
+    <Button
+      variant="primary"
+      size="L"
+      title={cta}
+      accessibilityLabel={ctaLabel}
+      onPress={onPress}
+    />
+  </View>
+);
+
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
 
-const ICON_BTN = scale(24);
+const ICON_SIZE = 24;
+const CONTENT_WIDTH = scale(345);
+const FIELD_SIZE = CONTENT_WIDTH;
+/** Figma 7128:3099: the error block sits ~180 below the header. */
+const STATE_TOP_GAP = 180;
+
+const headingGlow = {
+  textShadowColor: textShadow.glow.color,
+  textShadowOffset: textShadow.glow.offset,
+  textShadowRadius: textShadow.glow.radius,
+};
 
 const styles = StyleSheet.create({
   bg: { flex: 1 },
-  safe: { flex: 1 },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  // Figma 7128:2736/2738: 40 below the header, 24 between sections.
   scroll: {
-    paddingHorizontal: scale(24),
-    paddingBottom: verticalScale(40),
-    gap: verticalScale(spacing.m),
+    alignSelf: 'center',
+    width: CONTENT_WIDTH,
+    paddingTop: spacing.xxxl,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.xl,
+    alignItems: 'center',
   },
+  headerBlock: { alignSelf: 'stretch', gap: spacing.m },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: verticalScale(spacing.m),
   },
-  iconButton: {
-    width: ICON_BTN,
-    height: ICON_BTN,
+  iconSlot: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconImg: {
-    width: ICON_BTN,
-    height: ICON_BTN,
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
     tintColor: palette.gold.DEFAULT,
   },
-  eyebrow: {
+  // Heading M (Cormorant) 28/32, paragraph-1, glow.
+  heading: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
     color: palette.gold.DEFAULT,
-    letterSpacing: 2,
     textAlign: 'center',
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
+    ...headingGlow,
   },
+  // Body S 16/24, paragraph-2.
   subhead: {
     fontFamily: fontFamily.body,
     fontSize: fontSize.s,
@@ -475,103 +385,7 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  // --- Field ---------------------------------------------------------------
-  field: {
-    width: FIELD_W * FIELD_SCALE,
-    height: FIELD_H * FIELD_SCALE,
-    alignSelf: 'center',
-  },
-  fieldInner: {
-    width: FIELD_W,
-    height: FIELD_H,
-    transform: [{ scale: FIELD_SCALE }],
-    transformOrigin: 'top left',
-  },
-  lines: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
-  ring: {
-    position: 'absolute',
-    left: RING_LEFT,
-    top: RING_TOP,
-  },
-  node: {
-    position: 'absolute',
-    width: NODE_SIZE,
-    height: NODE_SIZE,
-    borderRadius: NODE_SIZE / 2,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: verticalScale(spacing.xxs),
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 12,
-    shadowOpacity: 0.5,
-  },
-  nodeLoading: {
-    opacity: 0.55,
-    borderColor: `${palette.gold.active}55`,
-  },
-  nodeLabel: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
-    textAlign: 'center',
-  },
-  // --- Loading -------------------------------------------------------------
-  loadingWrap: {
-    flex: 1,
-    paddingHorizontal: scale(24),
-    paddingTop: verticalScale(spacing.xxl),
-    gap: verticalScale(spacing.xl),
-    alignItems: 'center',
-  },
-  loadingHeader: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 2,
-    textAlign: 'center',
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  // --- Centered states (empty / error) -------------------------------------
-  centeredState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: verticalScale(spacing.xl),
-    paddingHorizontal: scale(24),
-    minHeight: verticalScale(320),
-  },
-  stateHeader: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize['2xl'],
-    lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
-    textAlign: 'center',
-    letterSpacing: 1,
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
-  },
-  stateBody: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
-    textAlign: 'center',
-  },
-  stateButton: {
-    marginTop: verticalScale(spacing.s),
-  },
-  // --- Footer + CTA --------------------------------------------------------
+  // Body S Italic 16/24 (7128:2793).
   footer: {
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
@@ -579,28 +393,19 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
-    paddingHorizontal: scale(spacing.s),
   },
-  button: {
-    minWidth: scale(159),
-    paddingVertical: verticalScale(spacing.s),
-    paddingHorizontal: scale(spacing.xl),
-    borderRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
+  loadingBlock: { alignItems: 'center', gap: spacing.xxxl },
+  stateBlock: {
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.xxxl,
+    paddingTop: STATE_TOP_GAP - spacing.xxxl,
   },
-  buttonText: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    letterSpacing: moderateScale(2),
+  stateBody: {
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: palette.gold.subtlest,
     textAlign: 'center',
-  },
-  bottomCta: {
-    alignSelf: 'center',
   },
   pressed: { opacity: 0.7 },
 });
