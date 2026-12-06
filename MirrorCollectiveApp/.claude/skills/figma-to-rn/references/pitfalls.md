@@ -102,8 +102,9 @@ content between them. Header, progress, content and nav row should line up.
 ## P6 — Italic font renders upright on iOS
 
 **Symptom:** text set to `fontFamily: 'CormorantGaramond-Italic'` shows upright on device.
-**Fix:** also set `fontStyle: 'italic'`. Check every Figma italic on the simulator capture.
-Other screens using `fontFamily.headingItalic` without `fontStyle` likely have the same miss.
+**Fix:** also set `fontStyle: 'italic'` (or spread a `semantic.typography.styles.*Italic` preset,
+which already includes it). Applies to every italic face — Cormorant, Inter, Playfair.
+**Enforced by:** ESLint `mc/italic-font-needs-style` (auto-fixable: `npx eslint --fix`).
 
 ## P7 — Capture shows stale state
 

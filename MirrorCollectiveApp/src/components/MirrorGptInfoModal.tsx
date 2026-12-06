@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * "CAPTURE YOUR REFLECTION" info modal for the MirrorGPT screen.
  *
@@ -173,6 +174,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xs, // 14
     lineHeight: lineHeight.s, // 20
     color: palette.gold.DEFAULT,

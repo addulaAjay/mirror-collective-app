@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Reflection Room — Echo Map (§5 + §12.9, Figma nodes 7128:2411 / 7128:2795 /
  * 7128:3134).
@@ -55,7 +56,11 @@ import InfoOverlay, {
 import { loopNodeXml } from '@features/reflection-room/components/loopNodeIcons';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
 import { toneColor } from '@features/reflection-room/components/toneColors';
-import { ECHO_MAP, LANDING, displayLoopName } from '@features/reflection-room/copy/strings';
+import {
+  ECHO_MAP,
+  LANDING,
+  displayLoopName,
+} from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { LoopId } from '@features/reflection-room/types/ids';
 import {
@@ -72,7 +77,6 @@ import {
   verticalScale,
 } from '@theme';
 import type { RootStackParamList } from '@types';
-
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type Status = 'loading' | 'active' | 'empty' | 'error';
@@ -171,9 +175,7 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   // Stable destructure — see Landing/EchoSignature for the rationale.
   const { sessionId, snapshot, setSnapshot } = useJourney();
-  const [status, setStatus] = useState<Status>(
-    snapshot ? 'active' : 'loading',
-  );
+  const [status, setStatus] = useState<Status>(snapshot ? 'active' : 'loading');
   const [selectedLoop, setSelectedLoop] = useState<LoopState | null>(null);
   const [showInfo, setShowInfo] = useState(false);
 
@@ -572,6 +574,7 @@ const styles = StyleSheet.create({
   // --- Footer + CTA --------------------------------------------------------
   footer: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,

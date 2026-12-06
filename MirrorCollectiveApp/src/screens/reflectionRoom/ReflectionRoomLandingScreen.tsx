@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useState } from 'react';
@@ -179,9 +180,7 @@ const ReflectionRoomLandingScreen: React.FC = () => {
           </View>
 
           {/* Description: Inter 16 palette.gold.subtlest, 317w, centered */}
-          <Text style={styles.description}>
-            {QUIZ_ENTRY.body}
-          </Text>
+          <Text style={styles.description}>{QUIZ_ENTRY.body}</Text>
 
           {/* START: Component 2 — 104x52, r=12, border=Border/Subtle 0.5 */}
           <TouchableOpacity
@@ -508,6 +507,7 @@ const styles = StyleSheet.create({
   },
   infoSub: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: 15,
     color: theme.colors.text.paragraph1,
     textAlign: 'center',
@@ -522,6 +522,7 @@ const styles = StyleSheet.create({
   },
   infoItalicLine: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: theme.typography.sizes.lg,
     color: palette.neutral.white,
     textAlign: 'center',

@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 import React from 'react';
 import {
   Animated,
@@ -38,10 +39,10 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
  * On the 393×852 reference device this produces a 353×762 drawer.
  * We derive pixel values from the same percentages so any screen scales correctly.
  */
-const DRAWER_TOP    = Math.round(SCREEN_HEIGHT * 0.0563);  // ~48px
-const DRAWER_BOTTOM = Math.round(SCREEN_HEIGHT * 0.0493);  // ~42px
+const DRAWER_TOP = Math.round(SCREEN_HEIGHT * 0.0563); // ~48px
+const DRAWER_BOTTOM = Math.round(SCREEN_HEIGHT * 0.0493); // ~42px
 const DRAWER_HEIGHT = SCREEN_HEIGHT - DRAWER_TOP - DRAWER_BOTTOM; // ~762px
-const DRAWER_WIDTH  = Math.round(SCREEN_WIDTH  * 0.8982);  // ~89.82% ≈ 353px
+const DRAWER_WIDTH = Math.round(SCREEN_WIDTH * 0.8982); // ~89.82% ≈ 353px
 
 type MirrorSideMenuProps = {
   isOpen: boolean;
@@ -54,19 +55,19 @@ type MirrorSideMenuProps = {
 // ── Nav item definitions ────────────────────────────────────────────────────
 // Figma node 2336:3805 — primary items with dividers between each
 const PRIMARY_ITEMS = [
-  { label: 'Home',            route: 'TalkToMirror' },
-  { label: 'MirrorGPT',       route: 'MirrorChat' },
-  { label: 'Echo Vault',      route: 'MirrorEchoVaultHome' },
+  { label: 'Home', route: 'TalkToMirror' },
+  { label: 'MirrorGPT', route: 'MirrorChat' },
+  { label: 'Echo Vault', route: 'MirrorEchoVaultHome' },
   { label: 'Reflection Room', route: 'ReflectionRoom' },
-  { label: 'Pledge',          route: 'TheMirrorPledge' },
+  { label: 'Pledge', route: 'TheMirrorPledge' },
 ] as const;
 
 // Figma node 2336:3816 — secondary items, no dividers
 const SECONDARY_ITEMS = [
-  { label: 'Profile',      route: 'Profile' },
+  { label: 'Profile', route: 'Profile' },
   { label: 'Subscription', route: 'MySubscription' },
-  { label: 'About Us',     route: 'About' },
-  { label: 'FAQ',          route: 'FAQ' },
+  { label: 'About Us', route: 'About' },
+  { label: 'FAQ', route: 'FAQ' },
 ] as const;
 
 // ── Close icon ──────────────────────────────────────────────────────────────
@@ -104,9 +105,9 @@ const NavDivider: React.FC = () => (
 // Open: slightly longer with ease-out (decelerates as it settles into place).
 // Close: a touch faster with ease-in (accelerates as it exits) so the user
 //        gets immediate feedback on tap-to-close.
-const OPEN_DURATION_MS  = 280;
+const OPEN_DURATION_MS = 280;
 const CLOSE_DURATION_MS = 220;
-const BACKDROP_OPEN_MS  = 240;
+const BACKDROP_OPEN_MS = 240;
 const BACKDROP_CLOSE_MS = 200;
 
 const MirrorSideMenu: React.FC<MirrorSideMenuProps> = ({
@@ -127,8 +128,10 @@ const MirrorSideMenu: React.FC<MirrorSideMenuProps> = ({
   const { features } = useSubscription();
 
   const [mounted, setMounted] = React.useState(isOpen);
-  const slideAnim     = React.useRef(new Animated.Value(isOpen ? 0 : -DRAWER_WIDTH)).current;
-  const backdropAnim  = React.useRef(new Animated.Value(isOpen ? 1 : 0)).current;
+  const slideAnim = React.useRef(
+    new Animated.Value(isOpen ? 0 : -DRAWER_WIDTH),
+  ).current;
+  const backdropAnim = React.useRef(new Animated.Value(isOpen ? 1 : 0)).current;
 
   React.useEffect(() => {
     if (isOpen) {
@@ -385,11 +388,11 @@ const styles = StyleSheet.create<{
     // Soft right-edge shadow so the drawer reads as elevated above the
     // content it slides over. Subtle on purpose — the backdrop scrim
     // does most of the depth-layering work.
-    shadowColor:   palette.neutral.black,
-    shadowOffset:  { width: 4, height: 0 },
+    shadowColor: palette.neutral.black,
+    shadowOffset: { width: 4, height: 0 },
     shadowOpacity: 0.25,
-    shadowRadius:  12,
-    elevation:     8,
+    shadowRadius: 12,
+    elevation: 8,
   },
 
   // ── Panel ────────────────────────────────────────────────────────────────
@@ -443,6 +446,7 @@ const styles = StyleSheet.create<{
   // Cormorant Italic 28px, gold.DEFAULT (#f2e2b1)
   userName: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: scale(fontSize['2xl']), // 28px
     fontWeight: fontWeight.regular,
     lineHeight: scale(fontSize['2xl']) * 1.3, // 1.3 line height ratio

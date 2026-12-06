@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Reusable Practice Overlay — used by both Echo Signature (§4.2) and
  * Mirror Moment (§6) per UI handoff. **Build ONCE per the spec.**
@@ -72,8 +73,18 @@ export interface PracticeOverlayProps {
 
 type Status =
   | { kind: 'loading' }
-  | { kind: 'ready'; practice: PracticePayload; pattern: PatternInfo; ruleId: string }
-  | { kind: 'submitting'; practice: PracticePayload; pattern: PatternInfo; ruleId: string }
+  | {
+      kind: 'ready';
+      practice: PracticePayload;
+      pattern: PatternInfo;
+      ruleId: string;
+    }
+  | {
+      kind: 'submitting';
+      practice: PracticePayload;
+      pattern: PatternInfo;
+      ruleId: string;
+    }
   | { kind: 'error'; retryAfterSec: number | null };
 
 const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
@@ -169,7 +180,9 @@ const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
       >
         {status.kind === 'loading' && (
           <View style={styles.center}>
-            <Text style={styles.loadingHeader}>{MIRROR_MOMENT.loadingHeader}</Text>
+            <Text style={styles.loadingHeader}>
+              {MIRROR_MOMENT.loadingHeader}
+            </Text>
             <ActivityIndicator
               size="large"
               color={palette.gold.DEFAULT}
@@ -192,7 +205,10 @@ const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
               onPress={() => void fetchPractice()}
               accessibilityRole="button"
               accessibilityLabel="Try again"
-              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.button,
+                pressed && styles.pressed,
+              ]}
             >
               <LinearGradient
                 colors={GLASS_GRADIENT}
@@ -264,7 +280,9 @@ const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
                   disabled={status.kind === 'submitting'}
                   accessibilityRole="button"
                   accessibilityLabel="Done"
-                  accessibilityState={{ disabled: status.kind === 'submitting' }}
+                  accessibilityState={{
+                    disabled: status.kind === 'submitting',
+                  }}
                   style={({ pressed }) => [
                     styles.button,
                     pressed && styles.pressed,
@@ -418,6 +436,7 @@ const styles = StyleSheet.create({
   },
   privateGateLabel: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,

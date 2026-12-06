@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * New Echo Screen
  * Figma: Design-Master-File → New Echo (211:1597)
@@ -27,23 +28,12 @@
  *   Radius/S 12, Radius/M 16, Spacing/XS 8, Spacing/S 12, Spacing/M 16, Spacing/L 20
  */
 
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  borderWidth,
-  fontFamily,
-  fontSize,
-  fontWeight,
-  lineHeight,
-  moderateScale,
-  palette,
-  radius,
-  scale,
-  spacing,
-  theme,
-  verticalScale,
-} from '@theme';
-import type { RootStackParamList } from '@types';
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import {
   Image,
@@ -68,8 +58,26 @@ import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button/Button';
 import LogoHeader from '@components/LogoHeader';
 import TextInputField from '@components/TextInputField';
+import {
+  borderWidth,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  moderateScale,
+  palette,
+  radius,
+  scale,
+  spacing,
+  theme,
+  verticalScale,
+} from '@theme';
+import type { RootStackParamList } from '@types';
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'NewEchoScreen'>;
+type NavigationProp = NativeStackNavigationProp<
+  RootStackParamList,
+  'NewEchoScreen'
+>;
 
 // ── Category options ──────────────────────────────────────────────────────────
 // Categories per Figma 734:1308
@@ -79,7 +87,10 @@ const CATEGORIES = ['Grief', 'Love', 'Healing', 'Loss', 'Memory'];
 const CheckboxIcon: React.FC<{ checked: boolean }> = ({ checked }) => (
   <Svg width={scale(20)} height={scale(20)} viewBox="0 0 20 20" fill="none">
     <Rect
-      x={0.5} y={0.5} width={19} height={19}
+      x={0.5}
+      y={0.5}
+      width={19}
+      height={19}
       rx={3.5}
       stroke={palette.gold.DEFAULT}
       strokeWidth={1}
@@ -122,7 +133,11 @@ interface ActionBtnProps {
   selected: boolean;
   onPress: () => void;
 }
-const ActionBtn: React.FC<ActionBtnProps> = ({ children, selected, onPress }) => (
+const ActionBtn: React.FC<ActionBtnProps> = ({
+  children,
+  selected,
+  onPress,
+}) => (
   <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
     <View style={[styles.actionBtn, selected && styles.actionBtnSelected]}>
       {children}
@@ -137,12 +152,20 @@ const TextModeIcon: React.FC = () => (
 
 // Mic button — Figma: 24×24 Material mic icon in 29×32 container
 const MicModeIcon: React.FC = () => (
-  <Image source={require('@assets/mic.png')} style={styles.actionImgIcon} resizeMode="contain" />
+  <Image
+    source={require('@assets/mic.png')}
+    style={styles.actionImgIcon}
+    resizeMode="contain"
+  />
 );
 
 // Video button — Figma: 24×24 Material videocam icon in 32×32 container
 const VideoModeIcon: React.FC = () => (
-  <Image source={require('@assets/videocam.png')} style={styles.actionImgIcon} resizeMode="contain" />
+  <Image
+    source={require('@assets/videocam.png')}
+    style={styles.actionImgIcon}
+    resizeMode="contain"
+  />
 );
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -289,7 +312,10 @@ const NewEchoScreen: React.FC = () => {
                       as the same softly-lit panel as the title input above. */}
                   {!categoryOpen && (
                     <LinearGradient
-                      colors={['rgba(253,253,249,0.04)', 'rgba(253,253,249,0.01)']}
+                      colors={[
+                        'rgba(253,253,249,0.04)',
+                        'rgba(253,253,249,0.01)',
+                      ]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 0, y: 1 }}
                       style={StyleSheet.absoluteFill}
@@ -428,7 +454,6 @@ const NewEchoScreen: React.FC = () => {
 export default NewEchoScreen;
 
 // ── Styles ────────────────────────────────────────────────────────────────────
-
 
 const styles = StyleSheet.create<{
   bg: ViewStyle;
@@ -662,6 +687,7 @@ const styles = StyleSheet.create<{
   // flex:1 + flexShrink:1 allow label to shrink if total row overflows
   recipientLabel: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: moderateScale(fontSize.s),
     lineHeight: moderateScale(24),
     color: palette.gold.subtlest,

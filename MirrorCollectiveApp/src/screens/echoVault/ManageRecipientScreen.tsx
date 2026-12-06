@@ -1,7 +1,6 @@
+// @visual-qa italic-fonts
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { palette, fontFamily, scale, textShadow } from '@theme';
-import { RootStackParamList } from '@types';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -23,8 +22,13 @@ import Button from '@components/Button/Button';
 import { CachedImage } from '@components/CachedImage';
 import LogoHeader from '@components/LogoHeader';
 import { echoApiService, Recipient } from '@services/api/echo';
+import { palette, fontFamily, scale, textShadow } from '@theme';
+import { RootStackParamList } from '@types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'ManageRecipientScreen'>;
+type Props = NativeStackScreenProps<
+  RootStackParamList,
+  'ManageRecipientScreen'
+>;
 
 const GOLD = palette.gold.mid;
 
@@ -71,7 +75,10 @@ const ManageRecipientScreen: React.FC<Props> = ({ navigation }) => {
               if (response.success) {
                 setRecipients(prev => prev.filter(r => r.recipient_id !== id));
               } else {
-                Alert.alert('Error', response.error || 'Failed to remove recipient');
+                Alert.alert(
+                  'Error',
+                  response.error || 'Failed to remove recipient',
+                );
               }
             } catch {
               Alert.alert('Error', 'Failed to remove recipient');
@@ -161,13 +168,20 @@ const ManageRecipientScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <BackgroundWrapper style={styles.root}>
       <SafeAreaView style={styles.safe}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+        <StatusBar
+          barStyle="light-content"
+          translucent
+          backgroundColor="transparent"
+        />
         <LogoHeader navigation={navigation} />
 
         <View style={styles.container}>
           {/* Title row */}
           <View style={styles.titleRow}>
-            <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
               <Image
                 source={require('@assets/back-arrow.png')}
                 style={styles.backArrow}
@@ -179,15 +193,24 @@ const ManageRecipientScreen: React.FC<Props> = ({ navigation }) => {
           </View>
 
           {/* Subtitle */}
-          <Text style={styles.subtitle}>Choose who can access echoes you share.</Text>
+          <Text style={styles.subtitle}>
+            Choose who can access echoes you share.
+          </Text>
 
           {/* Recipient list */}
           {loading ? (
-            <ActivityIndicator size="large" color={GOLD} style={styles.loader} />
+            <ActivityIndicator
+              size="large"
+              color={GOLD}
+              style={styles.loader}
+            />
           ) : error ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{error}</Text>
-              <TouchableOpacity onPress={fetchRecipients} style={styles.retryBtn}>
+              <TouchableOpacity
+                onPress={fetchRecipients}
+                style={styles.retryBtn}
+              >
                 <Text style={styles.retryText}>Retry</Text>
               </TouchableOpacity>
             </View>
@@ -348,6 +371,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: palette.neutral.white,
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
   },
 
   /* SHARED badge */
@@ -371,8 +395,24 @@ const styles = StyleSheet.create({
   /* States */
   loader: { marginTop: 40 },
   errorBox: { alignItems: 'center', marginTop: 40 },
-  errorText: { color: palette.status.errorHover, fontSize: 14, textAlign: 'center', marginBottom: 12 },
-  retryBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: GOLD },
+  errorText: {
+    color: palette.status.errorHover,
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  retryBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: GOLD,
+  },
   retryText: { color: GOLD, fontSize: 14 },
-  emptyText: { color: 'rgba(253,253,249,0.5)', fontSize: 14, textAlign: 'center', marginTop: 40 },
+  emptyText: {
+    color: 'rgba(253,253,249,0.5)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 40,
+  },
 });

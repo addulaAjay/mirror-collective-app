@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * My Subscription screen — Figma Dev-Master-File node 2323-2774.
  *
@@ -45,7 +46,6 @@ import {
 } from '@theme';
 import type { RootStackParamList } from '@types';
 
-
 type Props = NativeStackScreenProps<RootStackParamList, 'MySubscription'>;
 
 const Bullet: React.FC<{ lead: string; rest: string }> = ({ lead, rest }) => (
@@ -82,7 +82,11 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
       refreshSubscriptionStatus();
     }, [refreshSubscriptionStatus]),
   );
-  const monthlyPrice = localizedPrice(products, PRODUCT_IDS.CORE_MONTHLY, '$9.99');
+  const monthlyPrice = localizedPrice(
+    products,
+    PRODUCT_IDS.CORE_MONTHLY,
+    '$9.99',
+  );
   const yearlyPrice = localizedPrice(products, PRODUCT_IDS.CORE_YEARLY, '$89');
   const [restoring, setRestoring] = useState(false);
 
@@ -110,16 +114,16 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
         ? `Cancelled · access until ${renewLabel}`
         : "Cancelled · won't renew"
       : renewLabel
-        ? `Active · renews ${renewLabel}`
-        : 'Active subscription';
+      ? `Active · renews ${renewLabel}`
+      : 'Active subscription';
 
   const statusLine = isInTrial
     ? `${trialDaysRemaining || 14}-day free trial`
     : status === 'active'
-      ? activeLine
-      : status === 'expired' || status === 'trial_expired'
-        ? 'Subscription expired'
-        : 'No active subscription';
+    ? activeLine
+    : status === 'expired' || status === 'trial_expired'
+    ? 'Subscription expired'
+    : 'No active subscription';
 
   const openLink = async (url: string) => {
     try {
@@ -135,12 +139,12 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
     // so they must cancel it too if they no longer want it (Apple treats them as
     // independent subscriptions; we can't cancel one from the other).
     const message = storageSubscription
-      ? 'Change your plan or cancel in the App Store.\n\n'
-        + 'Note: cancelling Mirror Basic also ends your Echo Vault Storage '
-        + 'add-on. The add-on is billed separately, so cancel it too in the '
-        + 'App Store if you no longer want it.\n\nOpen Manage Subscriptions now?'
-      : 'Change your plan (monthly or yearly) or cancel your subscription in the '
-        + 'App Store. Open Manage Subscriptions now?';
+      ? 'Change your plan or cancel in the App Store.\n\n' +
+        'Note: cancelling Mirror Basic also ends your Echo Vault Storage ' +
+        'add-on. The add-on is billed separately, so cancel it too in the ' +
+        'App Store if you no longer want it.\n\nOpen Manage Subscriptions now?'
+      : 'Change your plan (monthly or yearly) or cancel your subscription in the ' +
+        'App Store. Open Manage Subscriptions now?';
     Alert.alert('Manage subscription', message, [
       { text: 'Not now', style: 'cancel' },
       {
@@ -168,14 +172,15 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+        <StatusBar
+          translucent
+          backgroundColor="transparent"
+          barStyle="light-content"
+        />
         {/* Negative margin cancels `safe`'s 24px padding so the header is
             full-bleed and its menu button sits at the same inset as every
             other screen. */}
-        <LogoHeader
-          navigation={navigation}
-          wrapperStyle={styles.headerBleed}
-        />
+        <LogoHeader navigation={navigation} wrapperStyle={styles.headerBleed} />
 
         {/* Header row: ← | SUBSCRIPTION | spacer */}
         <View style={styles.headerRow}>
@@ -202,7 +207,10 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
         </Text>
 
         {loading ? (
-          <ActivityIndicator color={palette.gold.DEFAULT} style={styles.loader} />
+          <ActivityIndicator
+            color={palette.gold.DEFAULT}
+            style={styles.loader}
+          />
         ) : (
           <View style={styles.card}>
             <ScrollView
@@ -210,7 +218,9 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
               showsVerticalScrollIndicator={false}
             >
               <Text style={styles.cardTitle}>Mirror Basic</Text>
-              <Text style={styles.cardSubtitle}>Your daily reflective companion.</Text>
+              <Text style={styles.cardSubtitle}>
+                Your daily reflective companion.
+              </Text>
 
               {/* Star divider */}
               <View style={styles.starDividerRow}>
@@ -220,7 +230,11 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
                   end={{ x: 1, y: 0.5 }}
                   style={styles.starDividerLine}
                 />
-                <StarIcon width={scale(18)} height={scale(18)} color={palette.gold.DEFAULT} />
+                <StarIcon
+                  width={scale(18)}
+                  height={scale(18)}
+                  color={palette.gold.DEFAULT}
+                />
                 <LinearGradient
                   colors={[palette.gold.rich, palette.gold.DEFAULT]}
                   start={{ x: 0, y: 0.5 }}
@@ -230,7 +244,10 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
               </View>
 
               <View style={styles.bullets}>
-                <Bullet lead="MirrorGPT" rest=" — reflect, process, and gain clarity" />
+                <Bullet
+                  lead="MirrorGPT"
+                  rest=" — reflect, process, and gain clarity"
+                />
                 <Bullet
                   lead="Echo Map + micro-practices"
                   rest=" — see patterns and shift them"
@@ -274,7 +291,9 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
                 accessibilityRole="button"
                 onPress={() => navigation.navigate('AddStorage')}
               >
-                <Text style={styles.storageAddLink}>+ Add Storage (100 GB)</Text>
+                <Text style={styles.storageAddLink}>
+                  + Add Storage (100 GB)
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -297,11 +316,17 @@ const MySubscriptionScreen: React.FC<Props> = ({ navigation }) => {
             />
           )}
           <View style={styles.footerLinksRow}>
-            <TouchableOpacity accessibilityRole="link" onPress={() => openLink(LEGAL_LINKS.TERMS)}>
+            <TouchableOpacity
+              accessibilityRole="link"
+              onPress={() => openLink(LEGAL_LINKS.TERMS)}
+            >
               <Text style={styles.footerLinkText}>Terms</Text>
             </TouchableOpacity>
             <Text style={styles.footerLinkText}>•</Text>
-            <TouchableOpacity accessibilityRole="link" onPress={() => openLink(LEGAL_LINKS.PRIVACY)}>
+            <TouchableOpacity
+              accessibilityRole="link"
+              onPress={() => openLink(LEGAL_LINKS.PRIVACY)}
+            >
               <Text style={styles.footerLinkText}>Privacy</Text>
             </TouchableOpacity>
             <Text style={styles.footerLinkText}>•</Text>
@@ -427,15 +452,42 @@ const styles = StyleSheet.create({
 
   dividerLine: { height: 1, width: '70%', marginVertical: 16 },
 
-  priceLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'center' },
-  priceAmount: { fontFamily: 'CormorantGaramond-Regular', fontSize: 24, color: palette.neutral.white },
-  pricePer: { fontFamily: fontFamily.bodyLight, fontSize: 16, color: palette.neutral.white },
-  priceOr: { fontFamily: fontFamily.bodyItalic, fontSize: 16, color: palette.neutral.white },
-  priceYear: { fontFamily: 'CormorantGaramond-Regular', fontSize: 24, color: GOLD },
-  priceYearSuffix: { fontFamily: fontFamily.bodyLight, fontSize: 16, color: GOLD },
+  priceLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  priceAmount: {
+    fontFamily: 'CormorantGaramond-Regular',
+    fontSize: 24,
+    color: palette.neutral.white,
+  },
+  pricePer: {
+    fontFamily: fontFamily.bodyLight,
+    fontSize: 16,
+    color: palette.neutral.white,
+  },
+  priceOr: {
+    fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
+    fontSize: 16,
+    color: palette.neutral.white,
+  },
+  priceYear: {
+    fontFamily: 'CormorantGaramond-Regular',
+    fontSize: 24,
+    color: GOLD,
+  },
+  priceYearSuffix: {
+    fontFamily: fontFamily.bodyLight,
+    fontSize: 16,
+    color: GOLD,
+  },
 
   cancelText: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: 14,
     color: palette.neutral.white,
     marginTop: 16,

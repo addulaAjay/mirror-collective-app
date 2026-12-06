@@ -1,18 +1,5 @@
+// @visual-qa italic-fonts
 import { useFocusEffect } from '@react-navigation/native';
-import {
-  palette,
-  fontFamily,
-  fontSize,
-  fontWeight,
-  lineHeight,
-  textShadow,
-  spacing,
-  radius,
-  borderWidth,
-  scale,
-  verticalScale,
-  moderateScale,
-} from '@theme';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,6 +14,20 @@ import Video from 'react-native-video';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import {
+  palette,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  textShadow,
+  spacing,
+  radius,
+  borderWidth,
+  scale,
+  verticalScale,
+  moderateScale,
+} from '@theme';
 
 const VIDEO_URL =
   'https://mirror-app-video.s3.us-east-1.amazonaws.com/Mirror+App+Explainer+Video.mp4';
@@ -49,7 +50,6 @@ const AboutScreen: React.FC = () => {
       <SafeAreaView style={styles.safe}>
         <LogoHeader />
         <View style={styles.container}>
-
           {/* Title Row */}
           <View style={styles.titleRow}>
             <Text style={styles.title}>OUR STORY</Text>
@@ -79,7 +79,10 @@ const AboutScreen: React.FC = () => {
                 controls
                 paused={paused}
                 onLoad={() => setIsLoading(false)}
-                onError={() => { setIsLoading(false); setHasError(true); }}
+                onError={() => {
+                  setIsLoading(false);
+                  setHasError(true);
+                }}
               />
             )}
           </View>
@@ -87,7 +90,8 @@ const AboutScreen: React.FC = () => {
           {/* Description */}
           <View style={styles.descriptionContainer}>
             <Text style={styles.description}>
-              We look at AI differently.Where others build systems to answer questions, we built one to reveal what’s driving them.
+              We look at AI differently.Where others build systems to answer
+              questions, we built one to reveal what’s driving them.
             </Text>
           </View>
         </View>
@@ -122,8 +126,8 @@ const styles = StyleSheet.create<{
   },
   container: {
     flex: 1,
-    paddingHorizontal: scale(spacing.xl),         // 24px
-    paddingBottom: verticalScale(spacing.xxxl),   // 40px
+    paddingHorizontal: scale(spacing.xl), // 24px
+    paddingBottom: verticalScale(spacing.xxxl), // 40px
     alignItems: 'center',
     width: '100%',
   },
@@ -132,16 +136,16 @@ const styles = StyleSheet.create<{
   titleRow: {
     width: '100%',
     alignItems: 'center',
-    marginTop: verticalScale(spacing.xxxl),       // 40px from LogoHeader
-    marginBottom: verticalScale(spacing.xl),      // 24px — Figma gap to video
+    marginTop: verticalScale(spacing.xxxl), // 40px from LogoHeader
+    marginBottom: verticalScale(spacing.xl), // 24px — Figma gap to video
   },
 
   // Heading L — Cormorant Light 32px, gold, letter-spaced, warm glow shadow
   title: {
     fontFamily: fontFamily.headingLight,
-    fontSize: moderateScale(fontSize['3xl']),      // 32px
+    fontSize: moderateScale(fontSize['3xl']), // 32px
     fontWeight: fontWeight.regular,
-    lineHeight: lineHeight.xxl,                    // 40px
+    lineHeight: lineHeight.xxl, // 40px
     color: palette.gold.DEFAULT,
     textAlign: 'center',
     letterSpacing: 4,
@@ -154,9 +158,9 @@ const styles = StyleSheet.create<{
   videoContainer: {
     flex: 1,
     width: '100%',
-    borderRadius: radius.m,                       // 16px
+    borderRadius: radius.m, // 16px
     overflow: 'hidden',
-    borderWidth: borderWidth.hairline,            // 0.25px
+    borderWidth: borderWidth.hairline, // 0.25px
     borderColor: palette.navy.muted,
     backgroundColor: palette.neutral.black,
     shadowColor: palette.neutral.black,
@@ -178,7 +182,8 @@ const styles = StyleSheet.create<{
   // Body XS Italic — Inter Italic 16px, gold @ low opacity
   errorText: {
     fontFamily: fontFamily.bodyItalic,
-    fontSize: moderateScale(fontSize.s),          // 16px
+    fontStyle: 'italic',
+    fontSize: moderateScale(fontSize.s), // 16px
     fontWeight: fontWeight.light,
     color: palette.gold.DEFAULT,
     opacity: 0.7,
@@ -188,15 +193,15 @@ const styles = StyleSheet.create<{
   descriptionContainer: {
     width: '100%',
     alignItems: 'center',
-    marginTop: verticalScale(spacing.xl),          // 24px — Figma gap from video
+    marginTop: verticalScale(spacing.xl), // 24px — Figma gap from video
   },
 
   // Body M Light — Inter Light 16px / lineHeight 24px, gold subtlest
   description: {
     fontFamily: fontFamily.bodyLight,
-    fontSize: moderateScale(fontSize.s),          // 16px
+    fontSize: moderateScale(fontSize.s), // 16px
     fontWeight: fontWeight.light,
-    lineHeight: lineHeight.m,                     // 24px
+    lineHeight: lineHeight.m, // 24px
     color: palette.gold.subtlest,
     textAlign: 'center',
   },

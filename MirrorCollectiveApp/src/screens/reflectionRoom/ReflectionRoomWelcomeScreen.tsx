@@ -1,3 +1,4 @@
+// @visual-qa italic-fonts
 /**
  * Reflection Room — Welcome onboarding (3 swipeable overlays).
  *
@@ -28,10 +29,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import BackgroundWrapper from '@components/BackgroundWrapper';
 import GlassCard from '@components/_internal/GlassCard';
+import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
 import StarIcon from '@components/StarIcon';
+import { WELCOME_OVERLAYS } from '@features/reflection-room/copy/strings';
+import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import {
   fontFamily,
   fontSize,
@@ -43,9 +46,6 @@ import {
   textShadow,
 } from '@theme';
 import type { RootStackParamList } from '@types';
-
-import { WELCOME_OVERLAYS } from '@features/reflection-room/copy/strings';
-import { useJourney } from '@features/reflection-room/state/JourneyContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -66,7 +66,11 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
   onNext,
 }) => (
   <View style={styles.page}>
-    <GlassCard style={styles.card} padding={spacing.xxl} borderRadius={radius.l}>
+    <GlassCard
+      style={styles.card}
+      padding={spacing.xxl}
+      borderRadius={radius.l}
+    >
       <Text
         style={styles.eyebrow}
         accessibilityRole="header"
@@ -130,7 +134,11 @@ const ReflectionRoomWelcomeScreen: React.FC = () => {
   const [pageIndex, setPageIndex] = useState(0);
 
   const goToPage = useCallback((index: number) => {
-    scrollRef.current?.scrollTo({ x: index * PAGE_WIDTH, y: 0, animated: true });
+    scrollRef.current?.scrollTo({
+      x: index * PAGE_WIDTH,
+      y: 0,
+      animated: true,
+    });
     setPageIndex(index);
   }, []);
 
@@ -258,6 +266,7 @@ const styles = StyleSheet.create({
   },
   headline: {
     fontFamily: fontFamily.headingItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xl,
     lineHeight: lineHeight.l,
     color: palette.gold.DEFAULT,
@@ -278,6 +287,7 @@ const styles = StyleSheet.create({
   },
   tagline: {
     fontFamily: fontFamily.bodyItalic,
+    fontStyle: 'italic',
     fontSize: fontSize.xs,
     lineHeight: lineHeight.s,
     color: palette.gold.DEFAULT,
