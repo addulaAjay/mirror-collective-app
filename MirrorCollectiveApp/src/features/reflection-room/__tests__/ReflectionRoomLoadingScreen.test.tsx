@@ -2,7 +2,7 @@
  * Quiz loading screen: the decorative icon stagger honours the user's
  * reduced-motion preference and the OS setting (handoff V1.1 §14).
  */
-import { act, render } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 
@@ -30,7 +30,9 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-import ReflectionRoomLoadingScreen from '@screens/reflectionRoom/ReflectionRoomLoadingScreen';
+import ReflectionRoomLoadingScreen, {
+  MOTION_WAIT_MS,
+} from '@screens/reflectionRoom/ReflectionRoomLoadingScreen';
 
 import { JourneyProvider } from '../state/JourneyContext';
 import { __setPrefsClientForTests } from '../v11';
@@ -86,4 +88,35 @@ it('skips it when the OS Reduce Motion setting is on', async () => {
   __setPrefsClientForTests(new MockPrefsClient());
   await renderScreen();
   expect(staggerStarted()).toBe(false);
+});
+
+it('shows the icons at once, unanimated, when the flags are slow to load', async () => {
+  jest.useFakeTimers();
+  try {
+    const prefs = new MockPrefsClient();
+    jest
+      .spyOn(prefs, 'getPreferences')
+      .mockImplementation(() => new Promise(() => undefined));
+    __setPrefsClientForTests(prefs);
+    await renderScreen();
+    // Animated.Value is a mock (jest.setup): read what setValue was given.
+    const opacitySets = () =>
+      screen
+        .getAllByTestId('rr-loading-icon', { includeHiddenElements: true })
+        .map(icon => {
+          const parts = icon.props.style as { opacity?: unknown }[];
+          const value = parts.find(p => p && 'opacity' in p)?.opacity as {
+            setValue: jest.Mock;
+          };
+          return value.setValue.mock.calls.map(c => c[0]);
+        });
+    expect(opacitySets()).toEqual([[], [], [], []]);
+    await act(async () => {
+      jest.advanceTimersByTime(MOTION_WAIT_MS);
+    });
+    expect(opacitySets()).toEqual([[1], [1], [1], [1]]);
+    expect(staggerStarted()).toBe(false);
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -10,6 +10,10 @@
  * tested against the same payloads, including the practice fixtures in
  * practice/. `--check` exits 1 if the copies differ or the app keeps a
  * fixture the backend does not ship.
+ *
+ * Also copies the backend's display content (`content.rr-1.1.yaml`, the
+ * handoff §10 lines and action labels) verbatim; the action-label guard test
+ * reads every label from it.
  */
 
 import {
@@ -33,6 +37,11 @@ const backend = resolve(
     join(APP, '../../mirror_collective_python_api'),
 );
 const SRC = join(backend, 'contracts/rr-1.1/fixtures');
+const CONTENT_SRC = join(backend, 'src/app/data/patterns/content.rr-1.1.yaml');
+const CONTENT_DEST = join(
+  APP,
+  'src/features/reflection-room/v11/__content__/content.rr-1.1.yaml',
+);
 
 if (!existsSync(SRC)) {
   console.error(`✗ no fixtures at ${SRC} (pass the backend repo path)`);
@@ -77,6 +86,26 @@ for (const f of extra) {
   } else {
     unlinkSync(join(DEST, f));
     console.log(`✗ removed ${f}`);
+  }
+}
+if (!existsSync(CONTENT_SRC)) {
+  console.error(`✗ no content file at ${CONTENT_SRC}`);
+  process.exit(1);
+}
+{
+  const body = readFileSync(CONTENT_SRC, 'utf8');
+  const current = existsSync(CONTENT_DEST)
+    ? readFileSync(CONTENT_DEST, 'utf8')
+    : null;
+  if (current !== body) {
+    drift += 1;
+    if (check) {
+      console.error('✗ content.rr-1.1.yaml differs from backend');
+    } else {
+      mkdirSync(dirname(CONTENT_DEST), { recursive: true });
+      writeFileSync(CONTENT_DEST, body);
+      console.log('✓ content.rr-1.1.yaml');
+    }
   }
 }
 if (check && drift) process.exit(1);

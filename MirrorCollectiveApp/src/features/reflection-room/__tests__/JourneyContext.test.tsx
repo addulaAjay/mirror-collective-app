@@ -10,6 +10,7 @@ import React from 'react';
 
 import type { MotifPayload } from '../api/types';
 import { JourneyProvider, useJourney } from '../state/JourneyContext';
+import { resetReflectionRoomV11 } from '../v11';
 
 const mockMotif: MotifPayload = {
   motif_id: 'spiral',
@@ -115,5 +116,17 @@ describe('JourneyContext', () => {
     });
     expect(result.current).toBeInstanceOf(Error);
     expect((result.current as Error).message).toMatch(/JourneyProvider/);
+  });
+
+  it('drops the motif when the session ends (resetReflectionRoomV11)', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+    const { result } = renderHook(() => useJourney(), { wrapper });
+    act(() => result.current.setSession({ sessionId: 's1', motif: mockMotif }));
+    expect(result.current.motif?.motif_id).toBe('spiral');
+    await act(async () => {
+      await resetReflectionRoomV11();
+    });
+    expect(result.current.motif).toBeNull();
+    expect(result.current.sessionId).toBeNull();
   });
 });

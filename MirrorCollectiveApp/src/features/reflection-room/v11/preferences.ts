@@ -9,7 +9,12 @@
  * sign-out with the rest of the Reflection Room data.
  *
  * Until the flags arrive, or when reading them fails, the store holds the
- * defaults (all false). The OS Reduce Motion setting is combined with the
+ * defaults (all false) with status idle/loading/error; screens read the
+ * status and keep Private Mode on (masked) until it is 'loaded'
+ * (useRoomPrivacy). The flags are cached for the session: a change made
+ * elsewhere (PUT /me/preferences/flags, a future Settings toggle) shows up
+ * after the next sign-in, or after clear() + load(). In the 'error' state
+ * every screen mount (and Reveal) retries the read. The OS Reduce Motion setting is combined with the
  * user flag in useReflectionRoomPrefs, so motion is still off when the OS
  * asks for it.
  */

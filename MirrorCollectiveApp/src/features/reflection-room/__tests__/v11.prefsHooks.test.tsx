@@ -14,7 +14,7 @@ import {
   resetReflectionRoomV11,
 } from '../v11';
 import { MockPrefsClient } from '../v11/preferences';
-import { usePrivateReveal } from '../v11/usePrivateReveal';
+import { usePrivateReveal, useRoomPrivacy } from '../v11/usePrivateReveal';
 
 let mockFocusCleanup: (() => void) | undefined;
 jest.mock('@react-navigation/native', () => ({
@@ -90,14 +90,27 @@ describe('useReflectionRoomPrefs', () => {
     );
   });
 
-  it('falls back to the defaults when the flags cannot be read', async () => {
-    const client = new MockPrefsClient({ private_mode: true });
+  it('fails closed (Private Mode on) when the flags cannot be read', async () => {
+    const client = new MockPrefsClient();
     jest.spyOn(client, 'getPreferences').mockRejectedValue(new Error('x'));
     __setPrefsClientForTests(client);
     render(<PrefsProbe />);
     await act(async () => {});
     expect(screen.getByTestId('prefs')).toHaveTextContent(
-      'motion:false private:false',
+      'motion:false private:true',
+    );
+  });
+
+  it('keeps Private Mode on and motion off while the flags load', async () => {
+    const client = new MockPrefsClient();
+    jest
+      .spyOn(client, 'getPreferences')
+      .mockImplementation(() => new Promise(() => undefined));
+    __setPrefsClientForTests(client);
+    render(<PrefsProbe />);
+    await act(async () => {});
+    expect(screen.getByTestId('prefs')).toHaveTextContent(
+      'motion:true private:true',
     );
   });
 
@@ -151,5 +164,80 @@ describe('usePrivateReveal', () => {
     act(() => screen.getByTestId('reveal').props.onPress());
     act(() => mockFocusCleanup?.());
     expect(screen.getByTestId('reveal')).toHaveTextContent('masked');
+  });
+});
+
+function RoomPrivacyProbe() {
+  const { masked, reveal } = useRoomPrivacy('echo_signature');
+  return (
+    <Text testID="room" onPress={reveal}>
+      {masked ? 'masked' : 'shown'}
+    </Text>
+  );
+}
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+describe('useRoomPrivacy (fails closed, §14)', () => {
+  it('is masked while the flags load, then shows when Private Mode is off', async () => {
+    const client = new MockPrefsClient();
+    const d = deferred<{
+      no_breathwork: boolean;
+      reduced_motion: boolean;
+      private_mode: boolean;
+    }>();
+    jest.spyOn(client, 'getPreferences').mockReturnValue(d.promise);
+    __setPrefsClientForTests(client);
+    render(<RoomPrivacyProbe />);
+    await act(async () => {});
+    expect(screen.getByTestId('room')).toHaveTextContent('masked');
+    await act(async () => {
+      d.resolve({
+        no_breathwork: false,
+        reduced_motion: false,
+        private_mode: false,
+      });
+    });
+    expect(screen.getByTestId('room')).toHaveTextContent('shown');
+  });
+
+  it('stays masked after a failed read; Reveal shows and retries the read, with no beacon', async () => {
+    const client = new MockPrefsClient();
+    const get = jest
+      .spyOn(client, 'getPreferences')
+      .mockRejectedValue(new Error('x'));
+    const beacon = jest.spyOn(client, 'sendRevealBeacon');
+    __setPrefsClientForTests(client);
+    render(<RoomPrivacyProbe />);
+    await act(async () => {});
+    expect(screen.getByTestId('room')).toHaveTextContent('masked');
+    const callsBefore = get.mock.calls.length;
+    await act(async () => {
+      screen.getByTestId('room').props.onPress();
+    });
+    expect(screen.getByTestId('room')).toHaveTextContent('shown');
+    expect(get.mock.calls.length).toBe(callsBefore + 1);
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('sends the beacon on Reveal when Private Mode is on', async () => {
+    const client = new MockPrefsClient({ private_mode: true });
+    const beacon = jest.spyOn(client, 'sendRevealBeacon');
+    __setPrefsClientForTests(client);
+    render(<RoomPrivacyProbe />);
+    await act(async () => {});
+    expect(screen.getByTestId('room')).toHaveTextContent('masked');
+    await act(async () => {
+      screen.getByTestId('room').props.onPress();
+    });
+    expect(beacon).toHaveBeenCalledWith('echo_signature');
   });
 });

@@ -2,15 +2,31 @@
  * Action-label guard (handoff V1.1 §7, §10): Mirror Moment shows the
  * snapshot's `action_label`; no screen or component may hardcode one.
  *
- * The labels come from the shared rr-1.1 fixtures (the backend's own
- * output), so the guard follows the contract instead of a local matrix.
- * The V1 `labelFor` matrix it used to read is removed with the V1 data path.
+ * The labels come from the backend's display content (handoff §10 table),
+ * copied verbatim into `v11/__content__/content.rr-1.1.yaml` by
+ * `node scripts/sync-rr-fixtures.mjs` (`--check` catches drift): every
+ * family × trend label plus every first-observed label, so the guard covers
+ * the whole §10 set, not just the labels a fixture happens to use. The
+ * fixtures' labels must all be in that set too.
  */
 
 import fs from 'fs';
 import path from 'path';
 
 const FIXTURES_DIR = path.resolve(__dirname, '..', 'v11', '__fixtures__');
+const CONTENT_FILE = path.resolve(
+  __dirname,
+  '..',
+  'v11',
+  '__content__',
+  'content.rr-1.1.yaml',
+);
+
+/** Handoff §10: 6 families × 3 trends, plus 6 first-observed labels. */
+const TREND_LABEL_COUNT = 18;
+const FIRST_OBSERVED_LABEL_COUNT = 6;
+/** Distinct labels: first-observed reuses Ease Pressure and Ease Overwhelm. */
+const DISTINCT_LABEL_COUNT = 22;
 
 const SCREENS_DIR = path.resolve(
   __dirname,
@@ -59,11 +75,42 @@ function fixtureActionLabels(): string[] {
   return [...labels].sort();
 }
 
-const MATRIX_LABELS = fixtureActionLabels();
+/**
+ * Reads the labels without a YAML dependency: each trend entry is a
+ * one-line flow map with `label: "…"`; first-observed labels are the
+ * `family: "…"` lines under `first_observed.labels`. The counts below pin
+ * the parse, so a format change fails loudly instead of shrinking the set.
+ */
+function contentLabels(): { trend: string[]; firstObserved: string[] } {
+  const text = fs.readFileSync(CONTENT_FILE, 'utf8');
+  const trend = [...text.matchAll(/\blabel:\s*"([^"]+)"/g)].map(m => m[1]);
+  const block =
+    /first_observed:\n(?:.*\n)*?\s+labels:\n((?:\s{4,}\w+:\s*"[^"]+"\n)+)/.exec(
+      text,
+    );
+  const firstObserved = block
+    ? [...block[1].matchAll(/\w+:\s*"([^"]+)"/g)].map(m => m[1])
+    : [];
+  return { trend, firstObserved };
+}
+
+const CONTENT = contentLabels();
+const MATRIX_LABELS = [
+  ...new Set([...CONTENT.trend, ...CONTENT.firstObserved]),
+].sort();
 
 describe('action-label guard — no hardcoded snapshot labels in screens', () => {
-  it('reads labels from the fixtures', () => {
-    expect(MATRIX_LABELS.length).toBeGreaterThanOrEqual(6);
+  it('reads the full §10 label set from the backend content', () => {
+    expect(CONTENT.trend).toHaveLength(TREND_LABEL_COUNT);
+    expect(CONTENT.firstObserved).toHaveLength(FIRST_OBSERVED_LABEL_COUNT);
+    expect(MATRIX_LABELS).toHaveLength(DISTINCT_LABEL_COUNT);
+  });
+
+  it('every fixture label is in the §10 set', () => {
+    const unknown = fixtureActionLabels().filter(
+      l => !MATRIX_LABELS.includes(l),
+    );
+    expect(unknown).toEqual([]);
   });
 
   const screenFiles = SCAN_DIRS.flatMap(d => listFiles(d));

@@ -1,0 +1,58 @@
+# Reflection Room V1.1 — display content (handoff §7, §10, §14).
+#
+# Signature and Map detail show `line`; Mirror Moment shows `label`.
+# 17 pairs are preserved from the Echo Signature Tone Library (R06) and the
+# action-label dictionary (R02). agency/softening is the V1.1 correction (§10).
+version: rr-1.1
+
+icon_keys:
+  pressure: fire
+  overwhelm: water_droplet
+  grief: candle
+  self_silencing: feather
+  agency: zigzag_line
+  transition: spiral
+
+trends:
+  pressure:
+    rising:    { line: "You’re pushing toward perfection again—breathe before the next move.", label: "Ease Pressure" }
+    steady:    { line: "Pressure builds where your care runs deepest.", label: "Reclaim Balance" }
+    softening: { line: "Ease isn’t giving up; it’s trust in your own rhythm.", label: "Soften Pressure" }
+  overwhelm:
+    rising:    { line: "Everything feels like too much at once—start with one breath.", label: "Ease Overwhelm" }
+    steady:    { line: "You’re holding more than any one person should.", label: "Reclaim Calm" }
+    softening: { line: "Even a pause counts as progress.", label: "Soften Overwhelm" }
+  grief:
+    rising:    { line: "A heaviness in you is asking to be seen.", label: "Face Grief" }
+    steady:    { line: "Tenderness still lives beneath the surface.", label: "Reclaim Presence" }
+    softening: { line: "Something heavy is finally beginning to ease.", label: "Soften Grief" }
+  self_silencing:
+    rising:    { line: "Your truth is trembling just beneath the surface.", label: "Speak Up" }
+    steady:    { line: "You’ve stayed quiet to keep the peace.", label: "Reclaim Voice" }
+    softening: { line: "Your voice is returning—gently, but surely.", label: "Soften Silence" }
+  agency:
+    rising:    { line: "The key is already in your hand.", label: "Ignite Agency" }
+    steady:    { line: "Clarity comes when you take one small action.", label: "Reclaim Agency" }
+    softening: { line: "A smaller next step may feel more manageable right now.", label: "Support Agency" }
+  transition:
+    rising:    { line: "You’re standing between what was and what’s becoming.", label: "Enter Transition" }
+    steady:    { line: "The bridge is steady beneath your feet.", label: "Reclaim Clarity" }
+    softening: { line: "You’ve already started to cross—trust the motion.", label: "Soften Change" }
+
+# trend_state null + trend_status insufficient_history (§7): "Building history".
+first_observed:
+  line: "This pattern is showing up in what you shared. More reflections will help show how it changes."
+  labels:
+    pressure: "Ease Pressure"
+    overwhelm: "Ease Overwhelm"
+    grief: "Support Grief"
+    self_silencing: "Find Your Voice"
+    agency: "Choose a Small Step"
+    transition: "Find Your Next Step"
+
+messages:
+  building_history: "Building history"
+  insufficient_evidence: "Your map is taking shape. Share a reflection to begin noticing patterns."
+  stale: "Share a new reflection to refresh your map."
+  no_active: "No strong patterns to show from your recent reflections."
+  practice_saved: "Practice saved. One small step taken."

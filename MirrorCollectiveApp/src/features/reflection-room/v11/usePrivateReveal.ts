@@ -16,7 +16,7 @@ import { useUserPrefsState } from '../state/useReflectionRoomPrefs';
 
 import type { RevealSurface } from './preferences';
 
-import { getPrefsClient } from './index';
+import { getPreferencesStore, getPrefsClient } from './index';
 
 export interface PrivateReveal {
   /** True when specifics must be hidden. Always false with Private Mode off. */
@@ -49,17 +49,34 @@ export function usePrivateReveal(privateMode: boolean): PrivateReveal {
  * flag plus this screen's reveal. Reveal also sends the backend's
  * private-mode telemetry beacon (surface only, never content) for the
  * surfaces it accepts; a failed beacon is ignored.
+ *
+ * Fails closed: until the flags are loaded (idle, loading) or when reading
+ * them failed, the screen is masked as if Private Mode were on, so a
+ * snapshot already held in memory is never shown before we know the user
+ * allows it. On a read failure Reveal also retries the flags.
  */
 export function useRoomPrivacy(surface: RevealSurface | null): PrivateReveal {
-  const { private_mode } = useUserPrefsState().prefs;
-  const { masked, reveal } = usePrivateReveal(private_mode);
+  const { prefs, status } = useUserPrefsState();
+  const flagsLoaded = status === 'loaded';
+  const { masked, reveal } = usePrivateReveal(
+    !flagsLoaded || prefs.private_mode,
+  );
+  const sendBeacon = flagsLoaded && prefs.private_mode;
+  const failed = status === 'error';
   const revealAndReport = useCallback(() => {
     reveal();
-    if (surface !== null) {
+    if (failed) {
+      getPreferencesStore()
+        .load()
+        .catch(() => undefined);
+    }
+    // The beacon counts Private Mode reveals only; a reveal while the flags
+    // are unknown is not one.
+    if (surface !== null && sendBeacon) {
       getPrefsClient()
         .sendRevealBeacon(surface)
         .catch(() => undefined);
     }
-  }, [reveal, surface]);
+  }, [reveal, surface, sendBeacon, failed]);
   return { masked, reveal: revealAndReport };
 }

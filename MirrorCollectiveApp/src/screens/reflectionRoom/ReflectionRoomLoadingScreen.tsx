@@ -24,7 +24,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -77,6 +77,12 @@ const ICON_START_SCALE = 0.15;
 const STAGGER_DELAY_MS = 400;
 const ANIM_DURATION_MS = 500;
 const MIN_DISPLAY_MS = 1500;
+/**
+ * Longest wait for the motion answer (user flags + OS setting). After it the
+ * icons appear at once without animation, so a slow GET /me/preferences
+ * never leaves the screen without icons.
+ */
+export const MOTION_WAIT_MS = 300;
 
 const ReflectionRoomLoadingScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -90,12 +96,19 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
 
   // Decorative stagger animation — runs once, after the user's
   // reduced-motion preference and the OS setting are both known. With
-  // reduced motion the icons appear at once, fully visible (§14).
+  // reduced motion the icons appear at once, fully visible (§14). If the
+  // answer takes longer than MOTION_WAIT_MS, reduced motion is assumed.
   const started = useRef(false);
+  const [motionTimedOut, setMotionTimedOut] = useState(false);
   useEffect(() => {
-    if (!motion_known || started.current) return;
+    const timer = setTimeout(() => setMotionTimedOut(true), MOTION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (started.current) return;
+    if (!motion_known && !motionTimedOut) return;
     started.current = true;
-    if (reduced_motion) {
+    if (reduced_motion || !motion_known) {
       scales.forEach(v => v.setValue(1));
       opacities.forEach(v => v.setValue(1));
       return;
@@ -119,7 +132,7 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
       ]),
     );
     Animated.parallel(animations).start();
-  }, [motion_known, opacities, reduced_motion, scales]);
+  }, [motion_known, motionTimedOut, opacities, reduced_motion, scales]);
 
   // API call gated by min display time.
   useEffect(() => {
@@ -184,6 +197,7 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
             {ICONS.map((icon, i) => (
               <Animated.View
                 key={i}
+                testID="rr-loading-icon"
                 style={[
                   styles.iconContainer,
                   {

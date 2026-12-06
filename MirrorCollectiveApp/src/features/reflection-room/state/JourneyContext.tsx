@@ -4,7 +4,10 @@
  *
  * The pattern snapshot is not here: Echo Signature, Echo Map and Mirror
  * Moment read the shared rr-1.1 SnapshotStore (v11/index.ts). The motif is
- * set from the persisted rr-1.1 motif session (v11/roomEntry.ts).
+ * set from the persisted rr-1.1 motif session (v11/roomEntry.ts) and is
+ * dropped with the rest of the user's Reflection Room data on every session
+ * end (resetReflectionRoomV11 → onReflectionRoomReset), so the next account
+ * on this device never sees it (handoff §14 data handling).
  */
 
 import React, {
@@ -17,6 +20,7 @@ import React, {
 } from 'react';
 
 import type { MotifPayload } from '../api/types';
+import { onReflectionRoomReset } from '../v11';
 
 import { hasSeenWelcome, markWelcomeSeen } from './welcomeFlag';
 
@@ -92,6 +96,8 @@ export const JourneyProvider: React.FC<JourneyProviderProps> = ({
   const reset = useCallback(() => {
     setState({ sessionId: null, motif: null });
   }, []);
+
+  useEffect(() => onReflectionRoomReset(reset), [reset]);
 
   const value = useMemo<JourneyContextValue>(
     () => ({

@@ -81,6 +81,22 @@ function useSnapshots(...bodies: unknown[]): jest.Mock {
   return getSnapshot;
 }
 
+/** A prefs client whose GET /me/preferences resolves when the test says. */
+function deferredPrefs(): { resolve: (privateMode: boolean) => void } {
+  const prefs = new MockPrefsClient();
+  let resolve!: (privateMode: boolean) => void;
+  const pending = new Promise<boolean>(res => {
+    resolve = res;
+  });
+  jest.spyOn(prefs, 'getPreferences').mockImplementation(async () => ({
+    no_breathwork: false,
+    reduced_motion: false,
+    private_mode: await pending,
+  }));
+  __setPrefsClientForTests(prefs);
+  return { resolve };
+}
+
 async function renderScreen(): Promise<RenderResult> {
   const r = render(<ReflectionRoomEchoMapScreen />);
   await act(async () => {});
@@ -472,6 +488,17 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Reveal patterns'));
     });
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
+  });
+
+  it('Private Mode: hides the orbits while the flags are unknown, then shows them once it is off', async () => {
+    const prefs = deferredPrefs();
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+    expect(screen.queryAllByTestId('rr-map-orbit')).toHaveLength(0);
+    await act(async () => prefs.resolve(false));
+    expect(screen.queryByText('PRIVATE MODE')).toBeNull();
     expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
   });
 

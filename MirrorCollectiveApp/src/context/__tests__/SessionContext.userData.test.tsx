@@ -91,6 +91,37 @@ describe('SessionContext clears Reflection Room data on session end', () => {
     expect(session.current.state.isAuthenticated).toBe(false);
   });
 
+  it('on forced logout, clears the tokens before the user data', async () => {
+    const { authApiService } = jest.requireMock('@services/api') as {
+      authApiService: { clearTokens: jest.Mock };
+    };
+    const order: string[] = [];
+    authApiService.clearTokens.mockImplementationOnce(async () => {
+      await Promise.resolve();
+      order.push('tokens');
+    });
+    mockReset.mockImplementationOnce(async () => {
+      order.push('userData');
+    });
+    await renderSession(true);
+    await act(async () => {
+      authEvents.emitSessionExpired();
+    });
+    expect(order).toEqual(['tokens', 'userData']);
+  });
+
+  it('on forced logout, still clears the user data when clearing tokens fails', async () => {
+    const { authApiService } = jest.requireMock('@services/api') as {
+      authApiService: { clearTokens: jest.Mock };
+    };
+    authApiService.clearTokens.mockRejectedValueOnce(new Error('keychain'));
+    await renderSession(true);
+    await act(async () => {
+      authEvents.emitSessionExpired();
+    });
+    expect(mockReset).toHaveBeenCalledTimes(1);
+  });
+
   it('still logs out when clearing fails', async () => {
     const session = await renderSession(true);
     mockReset.mockRejectedValueOnce(new Error('storage'));

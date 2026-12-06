@@ -106,6 +106,22 @@ function useClient(...snapshots: unknown[]): Fake {
   return fake;
 }
 
+/** A prefs client whose GET /me/preferences resolves when the test says. */
+function deferredPrefs(): { resolve: (privateMode: boolean) => void } {
+  const prefs = new MockPrefsClient();
+  let resolve!: (privateMode: boolean) => void;
+  const pending = new Promise<boolean>(res => {
+    resolve = res;
+  });
+  jest.spyOn(prefs, 'getPreferences').mockImplementation(async () => ({
+    no_breathwork: false,
+    reduced_motion: false,
+    private_mode: await pending,
+  }));
+  __setPrefsClientForTests(prefs);
+  return { resolve };
+}
+
 async function renderScreen(): Promise<RenderResult> {
   const r = render(<ReflectionRoomMirrorMomentScreen />);
   await act(async () => {});
@@ -218,6 +234,58 @@ describe('Mirror Moment — global states (§14)', () => {
     await press({ label: 'Reveal patterns' });
     expect(options()).toHaveLength(3);
     expect(beacon).toHaveBeenCalledWith('mirror_moment');
+  });
+});
+
+describe('Mirror Moment — Private Mode while the flags are unknown (§14)', () => {
+  it('hides the options until the flags say Private Mode is off', async () => {
+    const prefs = deferredPrefs();
+    useClient(sixFamilies);
+    await renderScreen();
+    expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+    expect(screen.queryAllByTestId(/^rr-moment-option-/)).toHaveLength(0);
+    expect(screen.queryByLabelText('Ease Overwhelm')).toBeNull();
+    await act(async () => prefs.resolve(false));
+    expect(screen.queryByText('PRIVATE MODE')).toBeNull();
+    expect(options()).toHaveLength(3);
+  });
+});
+
+describe('Mirror Moment — Private Mode during a practice (§14)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('re-masks on background, and Reveal resumes the same practice with the helpful answer kept', async () => {
+    const { AppState } = require('react-native');
+    let appStateListener: ((s: string) => void) | null = null;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _: string,
+      l: (s: string) => void,
+    ) => {
+      appStateListener = l;
+      return { remove: jest.fn() };
+    }) as never);
+    __setPrefsClientForTests(new MockPrefsClient({ private_mode: true }));
+    const fake = useClient(sixFamilies);
+    await renderScreen();
+    await press({ label: 'Reveal patterns' });
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    await press({ id: 'rr-practice-helpful-yes' });
+
+    await act(async () => appStateListener?.('inactive'));
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+
+    await act(async () => appStateListener?.('active'));
+    await press({ label: 'Reveal patterns' });
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
+    expect(
+      screen.getByTestId('rr-practice-helpful-yes').props.accessibilityState
+        .selected,
+    ).toBe(true);
+    expect(fake.recommendPractice).toHaveBeenCalledTimes(1);
   });
 });
 

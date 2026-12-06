@@ -2,11 +2,12 @@
  * Reflection Room preferences for screens (handoff V1.1 §14 "Private Mode
  * and accessibility").
  *
- *  - `private_mode`, `no_breathwork`: the user's flags from
- *    `GET /me/preferences`, loaded once per signed-in session into the shared
- *    PreferencesStore (defaults, all false, until they arrive or if reading
- *    them fails). `no_breathwork` is applied by the backend; the app only
- *    reads it.
+ *  - `private_mode`: the user's flag from `GET /me/preferences`, loaded once
+ *    per signed-in session into the shared PreferencesStore. Fails closed:
+ *    true until the flags are loaded and when reading them fails, so
+ *    specifics are never shown before we know Private Mode is off.
+ *  - `no_breathwork`: applied by the backend; the app only reads it
+ *    (false until it arrives).
  *  - `reduced_motion`: on when the user flag is on OR the OS Reduce Motion
  *    setting is on. Until both answers are in (useReduceMotion starts on;
  *    the flags may still be loading) motion stays off, so nothing animates
@@ -49,6 +50,7 @@ export function useReflectionRoomPrefs(): ReflectionRoomPrefs {
 
   return {
     ...prefs,
+    private_mode: prefs.private_mode || status !== 'loaded',
     reduced_motion:
       prefs.reduced_motion || osReduceMotion !== false || !flagsKnown,
     motion_known: flagsKnown && osReduceMotion !== null,

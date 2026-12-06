@@ -109,6 +109,22 @@ afterEach(() => {
   __setPrefsClientForTests(null);
 });
 
+/** A prefs client whose GET /me/preferences resolves when the test says. */
+function deferredPrefs(): { resolve: (privateMode: boolean) => void } {
+  const prefs = new MockPrefsClient();
+  let resolve!: (privateMode: boolean) => void;
+  const pending = new Promise<boolean>(res => {
+    resolve = res;
+  });
+  jest.spyOn(prefs, 'getPreferences').mockImplementation(async () => ({
+    no_breathwork: false,
+    reduced_motion: false,
+    private_mode: await pending,
+  }));
+  __setPrefsClientForTests(prefs);
+  return { resolve };
+}
+
 const OFFLINE = () => new RRApiErrorV11('network_error', 'offline');
 
 describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
@@ -239,6 +255,28 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
       });
       expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
       expect(beacon).toHaveBeenCalledWith('echo_signature');
+    });
+
+    it('stays masked while the flags are unknown, then shows once Private Mode is off', async () => {
+      const prefs = deferredPrefs();
+      useScenario('section6_rising_high');
+      await renderScreen();
+      expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+      expect(screen.queryByTestId('rr-signature-card')).toBeNull();
+      expect(screen.queryByText('OVERWHELM')).toBeNull();
+      await act(async () => prefs.resolve(false));
+      expect(screen.queryByText('PRIVATE MODE')).toBeNull();
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+    });
+
+    it('stays masked when the flags cannot be read', async () => {
+      const prefs = new MockPrefsClient();
+      jest.spyOn(prefs, 'getPreferences').mockRejectedValue(new Error('x'));
+      __setPrefsClientForTests(prefs);
+      useScenario('section6_rising_high');
+      await renderScreen();
+      expect(screen.getByText('PRIVATE MODE')).toBeTruthy();
+      expect(screen.queryByTestId('rr-signature-card')).toBeNull();
     });
 
     it('does not mask state messages that carry no specifics', async () => {
