@@ -112,48 +112,23 @@ describe('RealRRClientV11', () => {
     expect(res.motif_session.expires_at).toBe(MOTIF.expires_at);
   });
 
-  // TEMPORARY (legacyQuizBridge): the backend still serves the V1 quiz.
-  it('talks to the V1 quiz: legacy q3 id out, 24h session back', async () => {
-    const f = mockFetch(200, {
+  it('reads the quiz response inside the backend envelope', async () => {
+    mockFetch(200, {
       success: true,
       data: {
-        session_id: 'sess-1',
-        motif: {
-          motif_id: 'water_drop',
-          motif_name: 'Water Drop',
-          icon: '💧',
-          element: 'Water',
-          tone_tag: 'Expression',
-          why_text: 'Let it move.',
-          room_skin: 'Water Drop Room',
-          scores: { expression: 4 },
-          explanation: [],
-          override_allowed: false,
-        },
+        session_id: 'motif_1',
+        motif_session: MOTIF,
+        icon: 'pyramid',
+        scores: {},
       },
     });
-    const before = Date.now();
     const res = await client.postQuiz({
-      q1: 'heavy',
-      q2: 'healing',
-      q3: 'tear',
-      q4: 'gentle',
+      q1: 'scattered',
+      q2: 'clarity',
+      q3: 'pyramid',
+      q4: 'focus',
     });
-    expect(sent(f).body).toEqual({
-      answers: { q1: 'heavy', q2: 'healing', q3: 'water_drop', q4: 'gentle' },
-    });
-    expect(res.motif_session).toMatchObject({
-      id: 'sess-1',
-      motif_id: 'tear',
-      why_text: 'Let it move.',
-    });
-    const span =
-      Date.parse(res.motif_session.expires_at) -
-      Date.parse(res.motif_session.assigned_at);
-    expect(span).toBe(24 * 60 * 60 * 1000);
-    expect(Date.parse(res.motif_session.assigned_at)).toBeGreaterThanOrEqual(
-      before - 1000,
-    );
+    expect(res.motif_session).toEqual(MOTIF);
   });
 
   it('turns an unusable quiz response into contract_violation', async () => {

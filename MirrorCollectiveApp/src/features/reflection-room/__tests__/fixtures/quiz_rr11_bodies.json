@@ -1,0 +1,480 @@
+[
+ {
+  "success": true,
+  "data": {
+   "session_id": "6bf96f26-e90a-461f-b489-f750c18eb6b5",
+   "motif_session": {
+    "id": "6bf96f26-e90a-461f-b489-f750c18eb6b5",
+    "motif_id": "compass",
+    "motif_name": "Compass",
+    "why_text": "You know more than you think you know. Trust the next small step.",
+    "assigned_at": "2026-12-06T19:43:12.372685Z",
+    "expires_at": "2026-12-07T19:43:12.372685Z"
+   },
+   "icon": "compass",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "direction": 3
+   },
+   "motif": {
+    "motif_id": "compass",
+    "motif_name": "Compass",
+    "icon": "🧭",
+    "element": "Air",
+    "tone_tag": "Direction / Choice",
+    "why_text": "You know more than you think you know. Trust the next small step.",
+    "room_skin": "Compass Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "direction": 3
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=compass (×2 → direction)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "19274339-e88c-4321-8d99-f5a0c68fea37",
+   "motif_session": {
+    "id": "19274339-e88c-4321-8d99-f5a0c68fea37",
+    "motif_id": "mirror",
+    "motif_name": "Mirror",
+    "why_text": "You're being asked to slow down and look — what does the surface show you?",
+    "assigned_at": "2026-12-06T19:43:12.375018Z",
+    "expires_at": "2026-12-07T19:43:12.375018Z"
+   },
+   "icon": "mirror",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "reflection": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "mirror",
+    "motif_name": "Mirror",
+    "icon": "🪞",
+    "element": "Water",
+    "tone_tag": "Reflection / Stillness",
+    "why_text": "You're being asked to slow down and look — what does the surface show you?",
+    "room_skin": "Mirror Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "reflection": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=mirror (×2 → reflection)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "caea9d9b-9596-4e31-84c2-664b7ee48349",
+   "motif_session": {
+    "id": "caea9d9b-9596-4e31-84c2-664b7ee48349",
+    "motif_id": "blocks",
+    "motif_name": "Blocks",
+    "why_text": "You're learning to define what is yours and what is not. Both matter.",
+    "assigned_at": "2026-12-06T19:43:12.377220Z",
+    "expires_at": "2026-12-07T19:43:12.377220Z"
+   },
+   "icon": "blocks",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "boundary": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "blocks",
+    "motif_name": "Blocks",
+    "icon": "🟦",
+    "element": "Earth",
+    "tone_tag": "Boundary / Protection",
+    "why_text": "You're learning to define what is yours and what is not. Both matter.",
+    "room_skin": "Blocks Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "boundary": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=blocks (×2 → boundary)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "ac28a966-f298-4d41-9d95-6c7d0c28184f",
+   "motif_session": {
+    "id": "ac28a966-f298-4d41-9d95-6c7d0c28184f",
+    "motif_id": "spiral",
+    "motif_name": "Spiral",
+    "why_text": "You're in a season of growth and integration — every loop brings you closer to wholeness.",
+    "assigned_at": "2026-12-06T19:43:12.379614Z",
+    "expires_at": "2026-12-07T19:43:12.379614Z"
+   },
+   "icon": "spiral",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "evolution": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "spiral",
+    "motif_name": "Spiral",
+    "icon": "🌀",
+    "element": "Fire",
+    "tone_tag": "Evolution / Integration",
+    "why_text": "You're in a season of growth and integration — every loop brings you closer to wholeness.",
+    "room_skin": "Spiral Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "evolution": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=spiral (×2 → evolution)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "4fdab3df-07e7-4c28-b8d3-6b24546b1049",
+   "motif_session": {
+    "id": "4fdab3df-07e7-4c28-b8d3-6b24546b1049",
+    "motif_id": "feather",
+    "motif_name": "Feather",
+    "why_text": "You're crossing a threshold — light touch, steady steps.",
+    "assigned_at": "2026-12-06T19:43:12.381918Z",
+    "expires_at": "2026-12-07T19:43:12.381918Z"
+   },
+   "icon": "feather",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "transition": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "feather",
+    "motif_name": "Feather",
+    "icon": "🪶",
+    "element": "Air",
+    "tone_tag": "Transition / Crossing",
+    "why_text": "You're crossing a threshold — light touch, steady steps.",
+    "room_skin": "Feather Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "transition": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=feather (×2 → transition)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "03ef4c65-df32-453e-968e-0b41a4dcdc2f",
+   "motif_session": {
+    "id": "03ef4c65-df32-453e-968e-0b41a4dcdc2f",
+    "motif_id": "burst",
+    "motif_name": "Radiant Burst",
+    "why_text": "A flash of clarity is moving through you — let it land.",
+    "assigned_at": "2026-12-06T19:43:12.384220Z",
+    "expires_at": "2026-12-07T19:43:12.384220Z"
+   },
+   "icon": "burst",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "illumination": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "radiant_burst",
+    "motif_name": "Radiant Burst",
+    "icon": "✨",
+    "element": "Fire",
+    "tone_tag": "Illumination / Insight",
+    "why_text": "A flash of clarity is moving through you — let it land.",
+    "room_skin": "Radiant Burst Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "illumination": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=radiant_burst (×2 → illumination)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "41bc50a5-c764-49ee-b4cf-2d38e8facbef",
+   "motif_session": {
+    "id": "41bc50a5-c764-49ee-b4cf-2d38e8facbef",
+    "motif_id": "waves",
+    "motif_name": "Waves",
+    "why_text": "Stop pushing — let movement carry you for a while.",
+    "assigned_at": "2026-12-06T19:43:12.386593Z",
+    "expires_at": "2026-12-07T19:43:12.386593Z"
+   },
+   "icon": "waves",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "flow": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "waves",
+    "motif_name": "Waves",
+    "icon": "🌊",
+    "element": "Water",
+    "tone_tag": "Flow / Surrender",
+    "why_text": "Stop pushing — let movement carry you for a while.",
+    "room_skin": "Waves Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "flow": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=waves (×2 → flow)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "62a53bfc-acb4-4950-a76f-be8378772ff5",
+   "motif_session": {
+    "id": "62a53bfc-acb4-4950-a76f-be8378772ff5",
+    "motif_id": "pyramid",
+    "motif_name": "Pyramid",
+    "why_text": "You're seeking sharpened clarity — let what's true rise to the surface.",
+    "assigned_at": "2026-12-06T19:43:12.388888Z",
+    "expires_at": "2026-12-07T19:43:12.388888Z"
+   },
+   "icon": "pyramid",
+   "scores": {
+    "structure": 2,
+    "clarity": 4,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "pyramid",
+    "motif_name": "Pyramid",
+    "icon": "🔺",
+    "element": "Air",
+    "tone_tag": "Clarity / Insight",
+    "why_text": "You're seeking sharpened clarity — let what's true rise to the surface.",
+    "room_skin": "Pyramid Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 4,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=pyramid (×2 → clarity)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "008b3685-2c2c-48af-b24d-fe24c2612d8a",
+   "motif_session": {
+    "id": "008b3685-2c2c-48af-b24d-fe24c2612d8a",
+    "motif_id": "tear",
+    "motif_name": "Water Drop",
+    "why_text": "Something inside is asking to be spoken or released. Make space.",
+    "assigned_at": "2026-12-06T19:43:12.391181Z",
+    "expires_at": "2026-12-07T19:43:12.391181Z"
+   },
+   "icon": "tear",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "expression": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "water_drop",
+    "motif_name": "Water Drop",
+    "icon": "💧",
+    "element": "Water",
+    "tone_tag": "Expression / Release",
+    "why_text": "Something inside is asking to be spoken or released. Make space.",
+    "room_skin": "Water Drop Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "expression": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=water_drop (×2 → expression)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "8db57665-20eb-4d39-ad73-ecfd3d49fde4",
+   "motif_session": {
+    "id": "8db57665-20eb-4d39-ad73-ecfd3d49fde4",
+    "motif_id": "brick",
+    "motif_name": "Brick Stack",
+    "why_text": "You're rebuilding what holds you up — steady, deliberate, grounded.",
+    "assigned_at": "2026-12-06T19:43:12.393582Z",
+    "expires_at": "2026-12-07T19:43:12.393582Z"
+   },
+   "icon": "brick",
+   "scores": {
+    "structure": 4,
+    "clarity": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "brick_stack",
+    "motif_name": "Brick Stack",
+    "icon": "🧱",
+    "element": "Earth",
+    "tone_tag": "Structure / Foundation",
+    "why_text": "You're rebuilding what holds you up — steady, deliberate, grounded.",
+    "room_skin": "Brick Stack Room",
+    "scores": {
+     "structure": 4,
+     "clarity": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=brick_stack (×2 → structure)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ },
+ {
+  "success": true,
+  "data": {
+   "session_id": "e3109c76-38da-46c8-a85d-6137ca163114",
+   "motif_session": {
+    "id": "e3109c76-38da-46c8-a85d-6137ca163114",
+    "motif_id": "sprout",
+    "motif_name": "Sprout",
+    "why_text": "Something new is taking root — give it light and patience.",
+    "assigned_at": "2026-12-06T19:43:12.396274Z",
+    "expires_at": "2026-12-07T19:43:12.396274Z"
+   },
+   "icon": "sprout",
+   "scores": {
+    "structure": 2,
+    "clarity": 2,
+    "growth": 2,
+    "direction": 1
+   },
+   "motif": {
+    "motif_id": "sprout",
+    "motif_name": "Sprout",
+    "icon": "🌱",
+    "element": "Earth",
+    "tone_tag": "Growth / Becoming",
+    "why_text": "Something new is taking root — give it light and patience.",
+    "room_skin": "Sprout Room",
+    "scores": {
+     "structure": 2,
+     "clarity": 2,
+     "growth": 2,
+     "direction": 1
+    },
+    "explanation": [
+     "Q1=grounded (×1 → structure)",
+     "Q2=clarity (×2 → clarity)",
+     "Q3=sprout (×2 → growth)",
+     "Q4=direct (×1 → structure, direction)"
+    ],
+    "override_allowed": false
+   }
+  },
+  "message": "Reflection quiz scored successfully"
+ }
+]
