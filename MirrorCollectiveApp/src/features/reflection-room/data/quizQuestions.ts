@@ -12,13 +12,8 @@
  * backend wire enum.
  */
 
+import type { Q1Answer, Q2Answer, Q3Answer, Q4Answer } from '../api/types';
 import { QUIZ_FOOTER, QUIZ_PROMPTS } from '../copy/strings';
-import type {
-  Q1Answer,
-  Q2Answer,
-  Q3Answer,
-  Q4Answer,
-} from '../api/types';
 
 interface BaseQuestion {
   id: 1 | 2 | 3 | 4;
@@ -77,7 +72,7 @@ export const Q3: IconQuestion<Q3Answer> = {
   prompt: QUIZ_PROMPTS.q3,
   footer: QUIZ_FOOTER.icon,
   options: [
-    { label: 'RADIANT BURST', value: 'radiant_burst', motifKey: 'radiant_burst' },
+    { label: 'RADIANT BURST', value: 'burst', motifKey: 'burst' },
     { label: 'BLOCKS', value: 'blocks', motifKey: 'blocks' },
     { label: 'MIRROR', value: 'mirror', motifKey: 'mirror' },
     { label: 'COMPASS', value: 'compass', motifKey: 'compass' },
@@ -100,9 +95,16 @@ export const Q4: WordQuestion<Q4Answer> = {
   ],
 };
 
-export type AnyQuestion = WordQuestion<Q1Answer | Q2Answer | Q4Answer> | IconQuestion<Q3Answer>;
+export type AnyQuestion =
+  | WordQuestion<Q1Answer | Q2Answer | Q4Answer>
+  | IconQuestion<Q3Answer>;
 
-export const QUIZ_QUESTIONS: ReadonlyArray<AnyQuestion> = [Q1, Q2, Q3, Q4] as const;
+export const QUIZ_QUESTIONS: ReadonlyArray<AnyQuestion> = [
+  Q1,
+  Q2,
+  Q3,
+  Q4,
+] as const;
 
 /**
  * Partial in-progress answers built up as the user moves through the quiz.

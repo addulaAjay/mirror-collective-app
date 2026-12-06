@@ -1,4 +1,4 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-entry
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useState } from 'react';
@@ -23,6 +23,10 @@ import {
   WELCOME_OVERLAYS,
 } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
+import {
+  resolveRoomEntry,
+  toJourneyMotif,
+} from '@features/reflection-room/v11/roomEntry';
 import {
   borderWidth,
   fontFamily,
@@ -49,7 +53,11 @@ const INFO_PAGES = WELCOME_OVERLAYS.map(page => ({
 
 const ReflectionRoomLandingScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
-  const { welcomeChecked, welcomeSeen } = useJourney();
+  const { welcomeChecked, welcomeSeen, setSession } = useJourney();
+  // Handoff §9: a valid 24h motif session opens the room; otherwise entry.
+  // Nothing renders until that check finishes, so returning users never
+  // see the entry screen flash.
+  const [entryReady, setEntryReady] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const [infoPage, setInfoPage] = useState(0);
   // Fail-state variant (Figma node 7128:10048 "Reflection Room - fail state").
@@ -59,11 +67,42 @@ const ReflectionRoomLandingScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
-      if (welcomeChecked && !welcomeSeen) {
+      if (!welcomeChecked) return undefined;
+      if (!welcomeSeen) {
         navigation.replace('ReflectionRoomWelcome');
+        return undefined;
       }
-    }, [welcomeChecked, welcomeSeen, navigation]),
+      let active = true;
+      resolveRoomEntry(Date.now())
+        .then(entry => {
+          if (!active) return;
+          if (entry.kind === 'room') {
+            setSession({
+              sessionId: entry.session.id,
+              motif: toJourneyMotif(entry.session),
+            });
+            navigation.replace('ReflectionRoomCore');
+          } else {
+            setEntryReady(true);
+          }
+        })
+        .catch(() => {
+          // Unreadable storage behaves like "no session": show entry.
+          if (active) setEntryReady(true);
+        });
+      return () => {
+        active = false;
+      };
+    }, [welcomeChecked, welcomeSeen, navigation, setSession]),
   );
+
+  if (!entryReady && !failState) {
+    return (
+      <BackgroundWrapper style={styles.bg}>
+        <View />
+      </BackgroundWrapper>
+    );
+  }
 
   if (failState) {
     return (

@@ -1,7 +1,4 @@
-import type {
-  QuizAnswers as RRQuizAnswers,
-  RRApiErrorCode,
-} from '@features/reflection-room/api/types';
+import type { QuizAnswers as RRQuizAnswers } from '@features/reflection-room/api/types';
 import type {
   LoopId as RRLoopId,
   ToneState as RRToneState,
@@ -35,7 +32,9 @@ export type RootStackParamList = {
   ReflectionRoomQuizEntry: undefined;
   ReflectionRoomQuiz: undefined;
   ReflectionRoomLoading: { answers: RRQuizAnswers };
-  ReflectionRoomTodaysMotif: { error?: boolean; errorCode?: RRApiErrorCode } | undefined;
+  ReflectionRoomTodaysMotif:
+    | { error?: boolean; errorCode?: string }
+    | undefined;
   ReflectionRoomEchoSignature: undefined;
   ReflectionRoomEchoMap: undefined;
   ReflectionRoomMirrorMoment: undefined;
@@ -65,7 +64,14 @@ export type RootStackParamList = {
   Login: undefined;
   MirrorChat: undefined;
   SignUp: undefined;
-  VerifyEmail: { email?: string; fullName?: string; password?: string; termsAcceptedAt?: string } | undefined;
+  VerifyEmail:
+    | {
+        email?: string;
+        fullName?: string;
+        password?: string;
+        termsAcceptedAt?: string;
+      }
+    | undefined;
   ForgotPassword: undefined;
   ResetPassword: { email: string };
   QuizWelcome: undefined;
@@ -191,7 +197,7 @@ export type RootStackParamList = {
       motif?: string;
       profile_image_url?: string;
     };
-    prefillLockDate?: string;       // ISO 8601
+    prefillLockDate?: string; // ISO 8601
     /**
      * Existing echo body for text echoes. Forwarded to NewEchoComposeScreen
      * as `initialContent` so the compose step opens with the user's prior
@@ -224,4 +230,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 export type ScreenName = keyof RootStackParamList;
 
-export type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
+export type LoginScreenProps = NativeStackScreenProps<
+  RootStackParamList,
+  'Login'
+>;

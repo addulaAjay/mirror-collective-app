@@ -53,6 +53,8 @@ export const API_CONFIG = {
       RECOMMEND_PRACTICE: '/api/echo/recommend-practice',
       PRACTICE_COMPLETE: '/api/practice/complete',
       PRACTICE_HELPFUL: '/api/practice/complete/{completion_id}/helpful',
+      // rr-1.1 (handoff V1.1 §13)
+      PRACTICE_FEEDBACK: '/api/practice/completions/{completion_id}/feedback',
       ROOM_OVERRIDE: '/api/me/reflection/room',
       TELEMETRY_EVENT: '/api/telemetry/event',
     },
@@ -71,7 +73,8 @@ export const API_CONFIG = {
  * Override via env: REFLECTION_ROOM_ENABLED=false
  */
 export const REFLECTION_ROOM_ENABLED =
-  String(process.env.REFLECTION_ROOM_ENABLED ?? 'true').toLowerCase() !== 'false';
+  String(process.env.REFLECTION_ROOM_ENABLED ?? 'true').toLowerCase() !==
+  'false';
 
 /**
  * Reflection Room mock-API mode. When true, the FE talks to an in-memory mock
@@ -86,7 +89,8 @@ export const REFLECTION_ROOM_ENABLED =
  * Override via env: REFLECTION_ROOM_USE_MOCK=true to go back to fixtures.
  */
 export const REFLECTION_ROOM_USE_MOCK =
-  String(process.env.REFLECTION_ROOM_USE_MOCK ?? 'false').toLowerCase() === 'true';
+  String(process.env.REFLECTION_ROOM_USE_MOCK ?? 'false').toLowerCase() ===
+  'true';
 
 /**
  * Public legal pages, opened in the device browser via Linking.openURL.

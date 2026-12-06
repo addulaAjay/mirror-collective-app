@@ -30,11 +30,11 @@ export const MOTIF_IDS = [
   'blocks',
   'spiral',
   'feather',
-  'radiant_burst',
+  'burst',
   'waves',
   'pyramid',
-  'water_drop',
-  'brick_stack',
+  'tear',
+  'brick',
   'sprout',
 ] as const;
 

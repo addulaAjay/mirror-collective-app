@@ -58,8 +58,12 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(QUIZ_PROMPTS.q2).toBe(
         'What intention would you like to bring into your Reflection Room today?',
       );
-      expect(QUIZ_PROMPTS.q3).toBe('Which of these speaks to you the most today?');
-      expect(QUIZ_PROMPTS.q4).toBe('What kind of message would help right now?');
+      expect(QUIZ_PROMPTS.q3).toBe(
+        'Which of these speaks to you the most today?',
+      );
+      expect(QUIZ_PROMPTS.q4).toBe(
+        'What kind of message would help right now?',
+      );
     });
 
     it('has separate footer microcopy for word vs icon options', () => {
@@ -117,10 +121,10 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
     });
 
     it('maps motif_id to canonical labels with multi-word casing', () => {
-      expect(displayMotifName('radiant_burst')).toBe('Radiant Burst');
-      expect(displayMotifName('water_drop')).toBe('Water Drop');
-      expect(displayMotifName('brick_stack')).toBe('Brick Stack');
-      expect(displayMotifUpper('radiant_burst')).toBe('RADIANT BURST');
+      expect(displayMotifName('burst')).toBe('Radiant Burst');
+      expect(displayMotifName('tear')).toBe('Water Drop');
+      expect(displayMotifName('brick')).toBe('Brick Stack');
+      expect(displayMotifUpper('burst')).toBe('RADIANT BURST');
     });
 
     it('Echo Signature card tone has the "- " prefix', () => {

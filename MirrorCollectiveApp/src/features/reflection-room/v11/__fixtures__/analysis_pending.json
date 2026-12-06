@@ -1,0 +1,29 @@
+{
+  "snapshot_id": "snap_analysis_pending",
+  "config_version": "rr-1.1",
+  "generated_at": "2026-09-28T12:00:02Z",
+  "observed_through": "2026-09-28T12:00:00Z",
+  "status": "ready",
+  "analysis_status": "pending",
+  "motif_session": {
+    "id": "motif_demo_01",
+    "motif_id": "pyramid",
+    "expires_at": "2026-09-29T11:55:00Z"
+  },
+  "loops": [
+    {
+      "loop_family": "overwhelm",
+      "trend_state": null,
+      "trend_status": "insufficient_history",
+      "intensity_score": 0.65,
+      "intensity_label": "medium",
+      "last_seen": "2026-09-28T12:00:00Z",
+      "recently_changed": false,
+      "icon_key": "water_droplet",
+      "reflection_line": "This pattern is showing up in what you shared. More reflections will help show how it changes.",
+      "action_label": "Ease Overwhelm",
+      "pattern_tags": [],
+      "scoring_context": null
+    }
+  ]
+}
