@@ -106,4 +106,39 @@ describe('SnapshotStore', () => {
     store.clear();
     expect(store.getState().snapshot).toBeNull();
   });
+
+  // Account switch: a response for the previous account must never land.
+  it('drops a response that was in flight when clear() ran', async () => {
+    const d = deferred<SnapshotV11>();
+    const store = new SnapshotStore(() => d.promise);
+    const inFlight = store.refresh();
+    store.clear();
+    d.resolve(newer);
+    await inFlight;
+    expect(store.getState()).toEqual({
+      snapshot: null,
+      receivedAt: null,
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('drops a failure that was in flight when clear() ran', async () => {
+    const d = deferred<SnapshotV11>();
+    const store = new SnapshotStore(() => d.promise);
+    const inFlight = store.refresh();
+    store.clear();
+    d.reject(new Error('401'));
+    await inFlight;
+    expect(store.getState().error).toBeNull();
+    expect(store.getState().loading).toBe(false);
+  });
+
+  it('applies a refresh started after clear()', async () => {
+    const store = new SnapshotStore(async () => older);
+    await store.refresh();
+    store.clear();
+    await store.refresh();
+    expect(store.getState().snapshot?.snapshot_id).toBe(older.snapshot_id);
+  });
 });

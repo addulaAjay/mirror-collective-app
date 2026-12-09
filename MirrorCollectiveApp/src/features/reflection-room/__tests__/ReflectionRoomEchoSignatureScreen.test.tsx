@@ -1,16 +1,17 @@
 /**
- * Smoke tests for the Echo Signature screen.
+ * Echo Signature screen on the rr-1.1 snapshot store (handoff V1.1 §7, §9, §14).
  *
- * Covers:
- *  - Active state with a seeded snapshot renders all 3 cards in order.
- *  - Tap on a card navigates to PracticeOverlay with the right params.
- *  - Empty state renders §12.8 strings + GO HOME.
- *  - Error state renders §12.8 strings + TRY AGAIN.
- *  - "OPEN ECHO MAP" only shows in the active state.
+ * Runs against the fixture-backed MockRRClientV11, the same files the backend
+ * contract tests use.
  */
 
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  type RenderResult,
+} from '@testing-library/react-native';
 import React from 'react';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
@@ -19,34 +20,27 @@ import React from 'react';
   'SvgXml';
 
 const mockNavigate = jest.fn();
-const mockReplace = jest.fn();
 const mockGoBack = jest.fn();
 
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
-  const ReactInner = require('react');
   return {
     ...actual,
-    useNavigation: () => ({
-      navigate: mockNavigate,
-      replace: mockReplace,
-      goBack: mockGoBack,
-    }),
-    useRoute: () => ({ params: {} }),
-    useFocusEffect: (cb: () => void | (() => void)) => {
-      // Re-enter the effect synchronously on render so behavior matches a
-      // freshly-focused screen.
-      ReactInner.useEffect(() => {
-        const teardown = cb();
-        return typeof teardown === 'function' ? teardown : undefined;
-      }, []);
-    },
+    useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+    // Always focused in these tests: run the focus effect like useEffect.
+    useFocusEffect: (cb: () => void | (() => void)) =>
+      require('react').useEffect(cb, [cb]),
   };
 });
 
 jest.mock('@components/BackgroundWrapper', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: ({ children }: any) => <View>{children}</View> };
+  return {
+    __esModule: true,
+    default: ({ children }: { children: React.ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
 });
 
 jest.mock('@components/LogoHeader', () => {
@@ -54,162 +48,326 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-// Avoid importing BaseApiService (firebase messaging chain). Tests inject
-// per-case responses via mockGetSnapshot below.
-const mockGetSnapshot = jest.fn();
-jest.mock('@features/reflection-room/api', () => ({
-  __esModule: true,
-  getReflectionRoomClient: () => ({
-    getSnapshot: mockGetSnapshot,
-  }),
-}));
-
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
-import { JourneyProvider } from '../state/JourneyContext';
-import type { LoopState, MotifPayload, SnapshotResponse } from '../api/types';
 
-const motif: MotifPayload = {
-  motif_id: 'spiral',
-  motif_name: 'Spiral',
-  icon: '🌀',
-  element: 'Fire',
-  tone_tag: 'Evolution',
-  why_text: 'why',
-  room_skin: 'Spiral Room',
-  scores: {},
-  explanation: [],
-  override_allowed: false,
-};
+import {
+  __setRRClientV11ForTests,
+  getSnapshotStore,
+  resetReflectionRoomV11,
+} from '../v11';
+import analysisPending from '../v11/__fixtures__/analysis_pending.json';
+import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
+import noActive from '../v11/__fixtures__/no_active.json';
+import section6 from '../v11/__fixtures__/section6_rising_high.json';
+import { MockRRClientV11, type MockScenario } from '../v11/client';
+import type { RRClientV11 } from '../v11/client';
 
-function makeLoop(overrides: Partial<LoopState>): LoopState {
-  return {
-    loop_id: 'pressure',
-    tone_state: 'rising',
-    intensity_score: 0.7,
-    intensity_label: 'High',
-    last_seen: '2026-05-03T00:00:00Z',
-    recently_changed: false,
-    narrative_stage: null,
-    icon: '🔺',
-    reflection_line: 'reflection',
-    ...overrides,
-  };
+function useScenario(scenario: MockScenario): MockRRClientV11 {
+  const client = new MockRRClientV11({ scenario, latencyMs: 0 });
+  __setRRClientV11ForTests(client);
+  return client;
 }
 
-function makeSnapshot(loops: LoopState[]): SnapshotResponse {
-  return {
-    session_id: 'sess-1',
-    motif_context: { motif_id: 'spiral', room_skin: 'Spiral Room' },
-    loops,
-    updated_at: '2026-05-03T00:00:00Z',
-  };
+async function renderScreen(): Promise<RenderResult> {
+  const r = render(<ReflectionRoomEchoSignatureScreen />);
+  await act(async () => {});
+  return r;
 }
 
-function renderWithJourney(initial: { snapshot?: any } = {}) {
-  return render(
-    <JourneyProvider
-      initialState={{ sessionId: 'sess-1', motif, snapshot: initial.snapshot ?? null }}
-      initialWelcomeSeen={true}
-    >
-      <ReflectionRoomEchoSignatureScreen />
-    </JourneyProvider>,
+function useSnapshots(...bodies: unknown[]): jest.Mock {
+  const getSnapshot = jest.fn();
+  bodies.forEach(b =>
+    b instanceof Error
+      ? getSnapshot.mockRejectedValueOnce(b)
+      : getSnapshot.mockResolvedValueOnce(b),
   );
+  __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+  return getSnapshot;
 }
 
-describe('ReflectionRoomEchoSignatureScreen', () => {
-  beforeEach(() => {
-    mockNavigate.mockReset();
-    mockReplace.mockReset();
-    mockGoBack.mockReset();
-    mockGetSnapshot.mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValue('true');
+const EMPTY_RESULT_COPY = [
+  /No strong patterns/,
+  /Share a reflection to begin/,
+  /Share a new reflection to refresh/,
+];
+
+beforeEach(() => {
+  mockNavigate.mockReset();
+  mockGoBack.mockReset();
+});
+
+afterEach(() => __setRRClientV11ForTests(null));
+
+describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
+  it('shows the loading state until the snapshot arrives', () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expect(screen.getByText('YOUR ECHO SIGNATURE IS LOADING...')).toBeTruthy();
   });
 
-  describe('active state', () => {
-    const snap = makeSnapshot([
-      makeLoop({ loop_id: 'overwhelm', tone_state: 'rising' }),
-      makeLoop({ loop_id: 'pressure', tone_state: 'steady' }),
-      makeLoop({ loop_id: 'grief', tone_state: 'softening' }),
-    ]);
+  it('renders one card for the §6 snapshot with its line, and no practice CTA', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    expect(screen.getByText('ECHO SIGNATURE')).toBeTruthy();
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+    expect(screen.getByText('OVERWHELM')).toBeTruthy();
+    expect(screen.getByText('- Rising')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Everything feels like too much at once—start with one breath.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/practice/i)).toBeNull();
+  });
 
-    function renderActive() {
-      mockGetSnapshot.mockResolvedValue(snap);
-      return renderWithJourney({ snapshot: snap });
+  it('renders at most three cards, in the backend ranking', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const cards = screen.getAllByTestId('rr-signature-card');
+    expect(cards).toHaveLength(3);
+    expect(cards.map(c => c.props.accessibilityLabel.split(',')[0])).toEqual([
+      'Grief',
+      'Overwhelm',
+      'Pressure',
+    ]);
+  });
+
+  it('shows Building history for a first observation', async () => {
+    useScenario('first_observation');
+    await renderScreen();
+    expect(screen.getByText('- Building history')).toBeTruthy();
+  });
+
+  it('OPEN ECHO MAP continues to the Map', async () => {
+    useScenario('four_mixed');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Open Echo Map'));
+    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomEchoMap');
+  });
+
+  it('no evidence: first-use message and Open Mirror Chat (no message sent)', async () => {
+    useScenario('insufficient_evidence');
+    await renderScreen();
+    expect(
+      screen.getByText(
+        'Your map is taking shape. Share a reflection to begin noticing patterns.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('rr-signature-card')).toBeNull();
+    expect(screen.queryByLabelText('Open Echo Map')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Open Mirror Chat'));
+    expect(mockNavigate).toHaveBeenCalledWith('MirrorChat');
+  });
+
+  it('stale: invites a new reflection', async () => {
+    useScenario('stale');
+    await renderScreen();
+    expect(
+      screen.getByText('Share a new reflection to refresh your map.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Open Mirror Chat')).toBeTruthy();
+  });
+
+  it('no active families: describes the evidence, not the person', async () => {
+    useScenario('no_active');
+    await renderScreen();
+    expect(
+      screen.getByText(
+        'No strong patterns to show from your recent reflections.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/quiet|calm/i)).toBeNull();
+  });
+
+  it('analysis pending: keeps the cards and says analysis is still running', async () => {
+    useScenario('analysis_pending');
+    await renderScreen();
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+    expect(
+      screen.getByText('We’re still reading your latest reflection.'),
+    ).toBeTruthy();
+  });
+
+  it('first fetch fails: error state, TRY AGAIN refetches', async () => {
+    const getSnapshot = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(() =>
+        new MockRRClientV11({ latencyMs: 0 }).getSnapshot(),
+      );
+    __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Try again'));
+    });
+    expect(getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+  });
+
+  it('a failed refresh keeps the last snapshot and offers Retry', async () => {
+    const good = new MockRRClientV11({ latencyMs: 0 });
+    const getSnapshot = jest
+      .fn()
+      .mockImplementationOnce(() => good.getSnapshot())
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(() => good.getSnapshot());
+    __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+    await renderScreen();
+    // A second mount (e.g. coming back from the Map) refetches and fails.
+    await renderScreen();
+
+    expect(screen.getAllByTestId('rr-signature-card').length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.getAllByText('We couldn’t refresh your Echo Signature.').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/^Showing patterns as of /).length,
+    ).toBeGreaterThan(0);
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Retry')[0]);
+    });
+    expect(getSnapshot).toHaveBeenCalledTimes(3);
+    expect(
+      screen.queryByText('We couldn’t refresh your Echo Signature.'),
+    ).toBeNull();
+  });
+
+  it('after sign-out, the previous account’s cards never show (§14)', async () => {
+    // Account A loads its patterns, then signs out; B's first fetch fails.
+    useSnapshots(section6, new Error('401'));
+    const a = await renderScreen();
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+    a.unmount();
+
+    await act(async () => {
+      await resetReflectionRoomV11();
+    });
+    expect(getSnapshotStore().getState().snapshot).toBeNull();
+
+    await renderScreen();
+    expect(screen.queryByTestId('rr-signature-card')).toBeNull();
+    expect(screen.queryByText('OVERWHELM')).toBeNull();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+  });
+
+  it.each([
+    ['insufficient_evidence', insufficientEvidence],
+    ['no_active', noActive],
+  ])(
+    'pending analysis with no loops (%s): processing state, no empty-result claim',
+    async (_name, fixture) => {
+      useSnapshots({ ...(fixture as object), analysis_status: 'pending' });
+      await renderScreen();
+      expect(
+        screen.getByText('We’re still reading your latest reflection.'),
+      ).toBeTruthy();
+      expect(screen.getByTestId('rr-signature-pending-retry')).toBeTruthy();
+      EMPTY_RESULT_COPY.forEach(re =>
+        expect(screen.queryByText(re)).toBeNull(),
+      );
+      expect(screen.queryByLabelText('Open Mirror Chat')).toBeNull();
+    },
+  );
+
+  it('failed analysis with no loops: error layout with Try again, no empty-result claim', async () => {
+    const getSnapshot = useSnapshots(
+      { ...insufficientEvidence, analysis_status: 'error' },
+      section6,
+    );
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expect(
+      screen.getByText('We couldn’t read your latest reflection yet.'),
+    ).toBeTruthy();
+    EMPTY_RESULT_COPY.forEach(re => expect(screen.queryByText(re)).toBeNull());
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Try again'));
+    });
+    expect(getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+  });
+
+  it('analysis pending notice offers Retry', async () => {
+    useScenario('analysis_pending');
+    await renderScreen();
+    expect(screen.getByTestId('rr-signature-retry')).toBeTruthy();
+  });
+
+  describe('polling while analysis is pending', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const complete = {
+      ...section6,
+      snapshot_id: 'snap_after_extraction',
+      generated_at: '2026-09-28T12:01:00Z',
+      loops: [
+        ...section6.loops,
+        { ...section6.loops[0], loop_family: 'grief' },
+      ],
+    };
+
+    async function advance(ms: number): Promise<void> {
+      await act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
     }
 
-    it('renders the eyebrow + subhead from §12.8', async () => {
-      const { getByText } = renderActive();
-      await waitFor(() => {
-        expect(getByText('ECHO SIGNATURE')).toBeTruthy();
-        expect(
-          getByText('Recognize and implement any changes in your life.'),
-        ).toBeTruthy();
-      });
+    it('swaps in the new cards once extraction completes', async () => {
+      const getSnapshot = useSnapshots(analysisPending, complete);
+      await renderScreen();
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+
+      await advance(4_999);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+      await advance(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      expect(screen.getAllByTestId('rr-signature-card')).toHaveLength(2);
+      expect(
+        screen.queryByText('We’re still reading your latest reflection.'),
+      ).toBeNull();
+
+      // No longer pending: polling stops.
+      await advance(60_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
     });
 
-    it('renders all 3 loop names in uppercase', async () => {
-      const { getByText } = renderActive();
-      await waitFor(() => {
-        expect(getByText('OVERWHELM')).toBeTruthy();
-        expect(getByText('PRESSURE')).toBeTruthy();
-        expect(getByText('GRIEF')).toBeTruthy();
-      });
+    it('backs off 5s, 10s, 20s and then stops', async () => {
+      const getSnapshot = jest.fn().mockResolvedValue(analysisPending);
+      __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+      await renderScreen();
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
+      await advance(5_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      await advance(9_999);
+      expect(getSnapshot).toHaveBeenCalledTimes(2);
+      await advance(1);
+      expect(getSnapshot).toHaveBeenCalledTimes(3);
+      await advance(20_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(4);
+      await advance(120_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(4);
     });
 
-    it('renders OPEN ECHO MAP CTA at the bottom', async () => {
-      const { getByLabelText } = renderActive();
-      await waitFor(() => {
-        expect(getByLabelText('OPEN ECHO MAP')).toBeTruthy();
-      });
-    });
-
-    it('tapping a card navigates to PracticeOverlay with surface=echo_signature', async () => {
-      const { getByLabelText } = renderActive();
-      await waitFor(() => {
-        fireEvent.press(
-          getByLabelText('Try a 2-min practice for OVERWHELM, - Rising'),
-        );
-      });
-      expect(mockNavigate).toHaveBeenCalledWith(
-        'ReflectionRoomPracticeOverlay',
-        {
-          loopId: 'overwhelm',
-          toneState: 'rising',
-          surface: 'echo_signature',
-        },
-      );
-    });
-
-    it('tapping OPEN ECHO MAP navigates to EchoMap', async () => {
-      const { getByLabelText } = renderActive();
-      await waitFor(() => {
-        fireEvent.press(getByLabelText('OPEN ECHO MAP'));
-      });
-      expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomEchoMap');
+    it('stops polling when the screen unmounts', async () => {
+      const getSnapshot = jest.fn().mockResolvedValue(analysisPending);
+      __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+      const r = await renderScreen();
+      r.unmount();
+      await advance(60_000);
+      expect(getSnapshot).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('empty state', () => {
-    const empty = makeSnapshot([]);
-
-    it('renders §12.8 NO LOOPS FOUND + GO HOME CTA', async () => {
-      mockGetSnapshot.mockResolvedValue(empty);
-      const { getByText, getByLabelText } = renderWithJourney({ snapshot: empty });
-      await waitFor(() => {
-        expect(getByText('NO LOOPS FOUND')).toBeTruthy();
-        expect(getByText('All quiet for now.')).toBeTruthy();
-        expect(getByLabelText('Go home')).toBeTruthy();
-      });
-    });
-
-    it('GO HOME navigates to ReflectionRoom', async () => {
-      mockGetSnapshot.mockResolvedValue(empty);
-      const { getByLabelText } = renderWithJourney({ snapshot: empty });
-      await waitFor(() => {
-        fireEvent.press(getByLabelText('Go home'));
-      });
-      expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoom');
-    });
+  it('back arrow goes back', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(mockGoBack).toHaveBeenCalled();
   });
 });

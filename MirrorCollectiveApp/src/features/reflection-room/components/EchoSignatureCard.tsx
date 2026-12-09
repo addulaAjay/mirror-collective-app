@@ -1,35 +1,24 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-echo-signature
 /**
- * Reusable Echo Signature card.
+ * Echo Signature recognition card (rr-1.1) — Dev-Master 7128:6439, cards
+ * 7938:2850 / 7938:2858 / 7938:2867.
  *
- * One per top-3 loop, per UI handoff §4.1 + §12.8 + Figma node 7128-6439
- * (nodes 7938:2850 / 7938:2858 / 7938:2867 — the tone-coloured cards).
+ *   ┃ [icon]  FAMILY - Trend            (or "- Building history")
+ *   ┃ reflection line (italic, from the snapshot)
  *
- * Card layout (matches Figma):
- *   ┃ [icon]  LOOP_NAME - Tone
- *   ┃         reflection line (italic)
+ * The one recognition card of handoff V1.1 §9: icon, family, trend or
+ * Building history, and the snapshot's reflection line. It is not a button —
+ * the old Signature practice CTA is removed in V1.1; practices live in Mirror
+ * Moment. Every dynamic line comes from the snapshot; the card adds only the
+ * family display name and the trend label.
  *
- * The left edge carries a 2px tone-coloured accent border (rising = gold,
- * steady = lavender, softening = aqua). The card fill is a vertical
- * transparent-white glass gradient. Fixed height (120px) with the content
- * vertically centred, matching the Figma frame.
- *
- * Tapping the card invokes `onPress`, which navigates to the practice
- * overlay (UI handoff §4.2) with `surface = "echo_signature"` and the
- * card's loop_id + tone_state.
- *
- * The component is a pure presentational unit — it never reads state
- * from a context. The parent passes a fully-resolved `LoopState`.
+ * Left accent border = trend colour (Building history = neutral grey). The
+ * fill is the transparent-white glass gradient as a background-only layer
+ * (pitfall P1).
  */
 
 import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type AccessibilityRole,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 
@@ -41,130 +30,134 @@ import {
   lineHeight,
   moderateScale,
   palette,
-  radius,
   spacing,
   verticalScale,
 } from '@theme';
 
-import type { LoopState } from '../api/types';
-import { displayLoopUpper, toneSignatureLabel } from '../copy/strings';
+import {
+  BUILDING_HISTORY,
+  displayLoopName,
+  displayLoopUpper,
+  toneMapLabel,
+  trendSignatureLabel,
+} from '../copy/strings';
+import type { LoopV11 } from '../v11/types';
 
 import { loopIconXml } from './loopIcons';
-import { toneColor } from './toneColors';
+import { trendColor } from './trendColors';
 
-interface EchoSignatureCardProps {
-  loop: LoopState;
-  onPress: (loop: LoopState) => void;
+export interface EchoSignatureCardProps {
+  loop: LoopV11;
 }
 
-const ICON_SIZE = moderateScale(40);
-const CARD_HEIGHT = verticalScale(120);
-const ROLE: AccessibilityRole = 'button';
+/** Figma: icon slot 40pt tall. */
+const ICON_SLOT = moderateScale(40);
+/**
+ * The shared loop SVGs draw the glyph at ~60% of a 100-unit box (the rest is
+ * glow room), so they render at 64 to give the 40pt glyph Figma shows.
+ */
+const ICON_RENDER = moderateScale(64);
+/** Figma: fixed 120pt; min so long first-observed lines never clip. */
+const CARD_MIN_HEIGHT = verticalScale(120);
 
-const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({
-  loop,
-  onPress,
-}) => {
-  const upper = displayLoopUpper(loop.loop_id);
-  const tone = toneSignatureLabel(loop.tone_state); // e.g. "- Rising"
-  const reflection = loop.reflection_line ?? '';
+/** "Overwhelm, Rising, high intensity. <line>" — §14 accessible text. */
+export function signatureCardLabel(loop: LoopV11): string {
+  const trend =
+    loop.trend_state === null
+      ? BUILDING_HISTORY
+      : toneMapLabel(loop.trend_state);
+  return `${displayLoopName(loop.loop_family)}, ${trend}, ${
+    loop.intensity_label
+  } intensity. ${loop.reflection_line}`;
+}
 
-  return (
-    <Pressable
-      onPress={() => onPress(loop)}
-      accessibilityRole={ROLE}
-      accessibilityLabel={`Try a 2-min practice for ${upper}, ${tone}`}
-      accessibilityHint={reflection}
-      style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
-    >
-      <LinearGradient
-        colors={[
-          glassGradient.echoSecondary.start,
-          glassGradient.echoSecondary.end,
-        ]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={[styles.card, { borderLeftColor: toneColor(loop.tone_state) }]}
-      >
-        <View style={styles.row}>
-          <View style={styles.iconContainer}>
-            <SvgXml
-              xml={loopIconXml(loop.loop_id)}
-              width={ICON_SIZE}
-              height={ICON_SIZE}
-            />
-          </View>
-          <Text style={styles.heading}>
-            <Text style={styles.headingName}>{upper}</Text>
-            <Text style={styles.headingTone}> {tone}</Text>
-          </Text>
+const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({ loop }) => (
+  <View
+    testID="rr-signature-card"
+    accessible
+    accessibilityLabel={signatureCardLabel(loop)}
+    style={[styles.card, { borderLeftColor: trendColor(loop.trend_state) }]}
+  >
+    <LinearGradient
+      colors={[
+        glassGradient.echoSecondary.start,
+        glassGradient.echoSecondary.end,
+      ]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    />
+    <View style={styles.row}>
+      <View style={styles.iconSlot}>
+        <View style={styles.iconRender}>
+          <SvgXml
+            xml={loopIconXml(loop.loop_family)}
+            width={ICON_RENDER}
+            height={ICON_RENDER}
+          />
         </View>
-        {reflection !== '' && (
-          <Text style={styles.reflection} numberOfLines={2}>
-            {reflection}
-          </Text>
-        )}
-      </LinearGradient>
-    </Pressable>
-  );
-};
+      </View>
+      <Text style={styles.heading}>
+        <Text>{displayLoopUpper(loop.loop_family)}</Text>
+        <Text> </Text>
+        <Text>{trendSignatureLabel(loop.trend_state)}</Text>
+      </Text>
+    </View>
+    <Text style={styles.reflection}>{loop.reflection_line}</Text>
+  </View>
+);
 
 export default EchoSignatureCard;
 
+const ICON_OFFSET = (ICON_SLOT - ICON_RENDER) / 2;
+
 const styles = StyleSheet.create({
-  pressable: {
-    width: '100%',
-  },
-  pressed: { opacity: 0.7 },
+  // Figma: 329 wide (fills the 8pt-inset list), 120 tall, 16/12 padding,
+  // 8 gap, 2pt left border, no radius.
   card: {
     width: '100%',
-    height: CARD_HEIGHT,
+    minHeight: CARD_MIN_HEIGHT,
     paddingHorizontal: spacing.m,
     paddingVertical: spacing.s,
     borderLeftWidth: borderWidth.thick,
     justifyContent: 'center',
     gap: spacing.xs,
-    // Figma: bottom corners squared, subtle rounding elsewhere is carried by
-    // the accent edge only; keep a small radius so the gradient clips cleanly.
-    borderTopRightRadius: radius.xs,
-    borderBottomRightRadius: radius.xs,
     overflow: 'hidden',
   },
+  // Figma 7938:2851: icon + heading, 16 gap, centred.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.m,
   },
-  iconContainer: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
+  iconSlot: {
+    width: ICON_SLOT,
+    height: ICON_SLOT,
   },
+  iconRender: {
+    position: 'absolute',
+    left: ICON_OFFSET,
+    top: ICON_OFFSET,
+    width: ICON_RENDER,
+    height: ICON_RENDER,
+  },
+  // Heading S (Cormorant) 24/28, paragraph-1, regular (not italic).
   heading: {
-    flex: 1,
-    color: palette.gold.DEFAULT,
-  },
-  headingName: {
+    flexShrink: 1,
     fontFamily: fontFamily.heading,
     fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 1,
-  },
-  headingTone: {
-    fontFamily: fontFamily.headingItalic,
-    fontStyle: 'italic',
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
+    lineHeight: fontSize['2xl'],
     color: palette.gold.DEFAULT,
   },
+  // Body S Italic 16/24, paragraph-2.
   reflection: {
+    alignSelf: 'stretch',
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
-    paddingLeft: ICON_SIZE + spacing.m,
   },
 });

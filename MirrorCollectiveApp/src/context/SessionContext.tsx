@@ -9,6 +9,7 @@ import React, {
   useMemo,
 } from 'react';
 
+import { resetReflectionRoomV11 } from '@features/reflection-room/v11';
 import { authApiService } from '@services/api';
 import { authEvents } from '@services/authEvents';
 import PushNotificationService from '@services/PushNotificationService';
@@ -24,7 +25,13 @@ interface SessionState {
 
 interface SessionContextType {
   state: SessionState;
-  signUp: (fullName: string, email: string, password: string, phoneNumber?: string, termsAcceptedAt?: string) => Promise<void>;
+  signUp: (
+    fullName: string,
+    email: string,
+    password: string,
+    phoneNumber?: string,
+    termsAcceptedAt?: string,
+  ) => Promise<void>;
   signIn: (email: string, password: string) => Promise<any>; // Returns full response for UserContext to use
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<boolean>;
@@ -48,6 +55,19 @@ type SessionAction =
   | { type: 'SET_ERROR'; payload: string }
   | { type: 'CLEAR_ERROR' };
 
+/**
+ * Drop user-scoped data held outside the auth tokens (Reflection Room derived
+ * patterns and motif session) so the next account on this device never sees
+ * it. Best-effort: a storage failure must never block logout.
+ */
+const clearUserScopedData = async (): Promise<void> => {
+  try {
+    await resetReflectionRoomV11();
+  } catch (error) {
+    if (__DEV__) console.warn('Clearing user-scoped data failed:', error);
+  }
+};
+
 // Initial State
 const initialState: SessionState = {
   isAuthenticated: false,
@@ -57,7 +77,10 @@ const initialState: SessionState = {
 };
 
 // Reducer
-const sessionReducer = (state: SessionState, action: SessionAction): SessionState => {
+const sessionReducer = (
+  state: SessionState,
+  action: SessionAction,
+): SessionState => {
   switch (action.type) {
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
@@ -128,6 +151,10 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
           }
         }
 
+        if (!restored) {
+          // A previous account's persisted data must not carry over.
+          await clearUserScopedData();
+        }
         if (!isMountedRef.current || !isInitializing) return;
         safeDispatch({ type: restored ? 'LOGIN_SUCCESS' : 'LOGOUT_SUCCESS' });
       } catch (error) {
@@ -172,77 +199,92 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     const unsubscribe = authEvents.onSessionExpired(() => {
       if (isMountedRef.current) {
         authApiService.clearTokens().catch(() => {});
+        clearUserScopedData();
         safeDispatch({ type: 'LOGOUT_SUCCESS' });
       }
     });
     return unsubscribe;
   }, [safeDispatch]);
 
-  const signUp = useCallback(async (fullName: string, email: string, password: string, phoneNumber?: string, termsAcceptedAt?: string) => {
-    if (!isMountedRef.current) return;
-    try {
-      safeDispatch({ type: 'SET_LOADING', payload: true });
-      safeDispatch({ type: 'CLEAR_ERROR' });
+  const signUp = useCallback(
+    async (
+      fullName: string,
+      email: string,
+      password: string,
+      phoneNumber?: string,
+      termsAcceptedAt?: string,
+    ) => {
+      if (!isMountedRef.current) return;
+      try {
+        safeDispatch({ type: 'SET_LOADING', payload: true });
+        safeDispatch({ type: 'CLEAR_ERROR' });
 
-      const response = await authApiService.signUp({
-        fullName: fullName.trim(),
-        email: email.toLowerCase().trim(),
-        password,
-        phoneNumber: phoneNumber?.trim(),
-        termsAcceptedAt,
-      });
-
-      if (!response.success) {
-        const err = new Error(response.message || 'Registration failed') as Error & { statusCode?: number; errorCode?: string };
-        err.statusCode = response.statusCode;
-        err.errorCode = response.errorCode;
-        throw err;
-      }
-      safeDispatch({ type: 'SET_LOADING', payload: false });
-    } catch (error: any) {
-      if (isMountedRef.current) {
-        safeDispatch({
-          type: 'SET_ERROR',
-          payload: error.message || 'Registration failed',
+        const response = await authApiService.signUp({
+          fullName: fullName.trim(),
+          email: email.toLowerCase().trim(),
+          password,
+          phoneNumber: phoneNumber?.trim(),
+          termsAcceptedAt,
         });
-      }
-      throw error;
-    }
-  }, [safeDispatch]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    if (!isMountedRef.current) return;
-    try {
-      safeDispatch({ type: 'SET_LOADING', payload: true });
-      safeDispatch({ type: 'CLEAR_ERROR' });
-
-      const response = await authApiService.signIn({
-        email: email.toLowerCase().trim(),
-        password,
-      });
-
-      if (response.success && response.data?.user && response.data?.tokens) {
-        await authApiService.storeTokens({
-          accessToken: response.data.tokens.accessToken,
-          refreshToken: response.data.tokens.refreshToken,
-        });
-        if (isMountedRef.current) {
-          safeDispatch({ type: 'LOGIN_SUCCESS' });
+        if (!response.success) {
+          const err = new Error(
+            response.message || 'Registration failed',
+          ) as Error & { statusCode?: number; errorCode?: string };
+          err.statusCode = response.statusCode;
+          err.errorCode = response.errorCode;
+          throw err;
         }
-        return response.data; // Return data for UserContext
-      } else {
-        throw new Error(response.message || 'Login failed');
+        safeDispatch({ type: 'SET_LOADING', payload: false });
+      } catch (error: any) {
+        if (isMountedRef.current) {
+          safeDispatch({
+            type: 'SET_ERROR',
+            payload: error.message || 'Registration failed',
+          });
+        }
+        throw error;
       }
-    } catch (error: any) {
-      if (isMountedRef.current) {
-        safeDispatch({
-          type: 'SET_ERROR',
-          payload: error.message || 'Login failed',
+    },
+    [safeDispatch],
+  );
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!isMountedRef.current) return;
+      try {
+        safeDispatch({ type: 'SET_LOADING', payload: true });
+        safeDispatch({ type: 'CLEAR_ERROR' });
+
+        const response = await authApiService.signIn({
+          email: email.toLowerCase().trim(),
+          password,
         });
+
+        if (response.success && response.data?.user && response.data?.tokens) {
+          await authApiService.storeTokens({
+            accessToken: response.data.tokens.accessToken,
+            refreshToken: response.data.tokens.refreshToken,
+          });
+          if (isMountedRef.current) {
+            safeDispatch({ type: 'LOGIN_SUCCESS' });
+          }
+          return response.data; // Return data for UserContext
+        } else {
+          throw new Error(response.message || 'Login failed');
+        }
+      } catch (error: any) {
+        if (isMountedRef.current) {
+          safeDispatch({
+            type: 'SET_ERROR',
+            payload: error.message || 'Login failed',
+          });
+        }
+        throw error;
       }
-      throw error;
-    }
-  }, [safeDispatch]);
+    },
+    [safeDispatch],
+  );
   const signOut = useCallback(async () => {
     if (!isMountedRef.current) return;
     safeDispatch({ type: 'SET_LOADING', payload: true });
@@ -278,6 +320,7 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     } catch (error) {
       if (__DEV__) console.warn('Token clear failed during logout:', error);
     }
+    await clearUserScopedData();
     if (isMountedRef.current) {
       safeDispatch({ type: 'LOGOUT_SUCCESS' });
     }
@@ -298,55 +341,67 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     try {
       await authApiService.clearTokens();
     } catch (error) {
-      if (__DEV__) console.warn('Token clear failed during account delete:', error);
+      if (__DEV__)
+        console.warn('Token clear failed during account delete:', error);
     }
+    await clearUserScopedData();
     if (isMountedRef.current) {
       safeDispatch({ type: 'LOGOUT_SUCCESS' });
     }
     return ok;
   }, [safeDispatch]);
 
-  const forgotPassword = useCallback(async (email: string) => {
-    if (!isMountedRef.current) return;
-    try {
-      safeDispatch({ type: 'SET_LOADING', payload: true });
-      safeDispatch({ type: 'CLEAR_ERROR' });
-      const response = await authApiService.forgotPassword(email.toLowerCase().trim());
-      if (!response.success) throw new Error(response.message || 'Failed to send reset email');
-      safeDispatch({ type: 'SET_LOADING', payload: false });
-    } catch (error: any) {
-      if (isMountedRef.current) {
-        safeDispatch({
-          type: 'SET_ERROR',
-          payload: error.message || 'Failed to send reset email',
-        });
+  const forgotPassword = useCallback(
+    async (email: string) => {
+      if (!isMountedRef.current) return;
+      try {
+        safeDispatch({ type: 'SET_LOADING', payload: true });
+        safeDispatch({ type: 'CLEAR_ERROR' });
+        const response = await authApiService.forgotPassword(
+          email.toLowerCase().trim(),
+        );
+        if (!response.success)
+          throw new Error(response.message || 'Failed to send reset email');
+        safeDispatch({ type: 'SET_LOADING', payload: false });
+      } catch (error: any) {
+        if (isMountedRef.current) {
+          safeDispatch({
+            type: 'SET_ERROR',
+            payload: error.message || 'Failed to send reset email',
+          });
+        }
+        throw error;
       }
-      throw error;
-    }
-  }, [safeDispatch]);
+    },
+    [safeDispatch],
+  );
 
-  const resetPassword = useCallback(async (email: string, resetCode: string, newPassword: string) => {
-    if (!isMountedRef.current) return;
-    try {
-      safeDispatch({ type: 'SET_LOADING', payload: true });
-      safeDispatch({ type: 'CLEAR_ERROR' });
-      const response = await authApiService.resetPassword({
-        email: email.toLowerCase().trim(),
-        resetCode: resetCode.trim(),
-        newPassword,
-      });
-      if (!response.success) throw new Error(response.message || 'Failed to reset password');
-      safeDispatch({ type: 'SET_LOADING', payload: false });
-    } catch (error: any) {
-      if (isMountedRef.current) {
-        safeDispatch({
-          type: 'SET_ERROR',
-          payload: error.message || 'Failed to reset password',
+  const resetPassword = useCallback(
+    async (email: string, resetCode: string, newPassword: string) => {
+      if (!isMountedRef.current) return;
+      try {
+        safeDispatch({ type: 'SET_LOADING', payload: true });
+        safeDispatch({ type: 'CLEAR_ERROR' });
+        const response = await authApiService.resetPassword({
+          email: email.toLowerCase().trim(),
+          resetCode: resetCode.trim(),
+          newPassword,
         });
+        if (!response.success)
+          throw new Error(response.message || 'Failed to reset password');
+        safeDispatch({ type: 'SET_LOADING', payload: false });
+      } catch (error: any) {
+        if (isMountedRef.current) {
+          safeDispatch({
+            type: 'SET_ERROR',
+            payload: error.message || 'Failed to reset password',
+          });
+        }
+        throw error;
       }
-      throw error;
-    }
-  }, [safeDispatch]);
+    },
+    [safeDispatch],
+  );
 
   const clearError = useCallback(() => {
     if (isMountedRef.current) {
@@ -354,11 +409,14 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
     }
   }, [safeDispatch]);
 
-  const setLoading = useCallback((isLoading: boolean) => {
-    if (isMountedRef.current) {
-      safeDispatch({ type: 'SET_LOADING', payload: isLoading });
-    }
-  }, [safeDispatch]);
+  const setLoading = useCallback(
+    (isLoading: boolean) => {
+      if (isMountedRef.current) {
+        safeDispatch({ type: 'SET_LOADING', payload: isLoading });
+      }
+    },
+    [safeDispatch],
+  );
 
   const setAuthenticated = useCallback(() => {
     if (isMountedRef.current) {
@@ -398,7 +456,9 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
   );
 
   return (
-    <SessionContext.Provider value={contextValue}>{children}</SessionContext.Provider>
+    <SessionContext.Provider value={contextValue}>
+      {children}
+    </SessionContext.Provider>
   );
 };
 

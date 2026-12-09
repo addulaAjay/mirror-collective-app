@@ -20,6 +20,7 @@ import {
   displayMotifName,
   displayMotifUpper,
   toneSignatureLabel,
+  trendSignatureLabel,
   toneMapLabel,
   intensityMapLabel,
 } from '../copy/strings';
@@ -88,8 +89,26 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(ECHO_SIGNATURE.loadingHeader).toBe(
         'YOUR ECHO SIGNATURE IS LOADING...',
       );
-      expect(ECHO_SIGNATURE.emptyHeader).toBe('NO LOOPS FOUND');
-      expect(ECHO_SIGNATURE.emptyBody).toBe('All quiet for now.');
+      expect(ECHO_SIGNATURE.errorHeader).toBe('RESULTS NOT AVAILABLE');
+    });
+
+    it('uses the handoff V1.1 §7/§14 empty, stale and no-active copy verbatim', () => {
+      expect(ECHO_SIGNATURE.noEvidenceBody).toBe(
+        'Your map is taking shape. Share a reflection to begin noticing patterns.',
+      );
+      expect(ECHO_SIGNATURE.staleBody).toBe(
+        'Share a new reflection to refresh your map.',
+      );
+      expect(ECHO_SIGNATURE.noActiveBody).toBe(
+        'No strong patterns to show from your recent reflections.',
+      );
+      expect(ECHO_SIGNATURE.openMirrorChat).toBe('OPEN MIRROR CHAT');
+    });
+
+    it('never claims calm and has no practice CTA (handoff §9, §14)', () => {
+      const all = JSON.stringify(ECHO_SIGNATURE);
+      expect(all).not.toMatch(/quiet|calm/i);
+      expect(all).not.toMatch(/practice/i);
     });
   });
 
@@ -131,6 +150,11 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(toneSignatureLabel('rising')).toBe('- Rising');
       expect(toneSignatureLabel('steady')).toBe('- Steady');
       expect(toneSignatureLabel('softening')).toBe('- Softening');
+    });
+
+    it('rr-1.1 Signature trend label shows Building history for a null trend', () => {
+      expect(trendSignatureLabel('rising')).toBe('- Rising');
+      expect(trendSignatureLabel(null)).toBe('- Building history');
     });
 
     it('Echo Map overlay tone is bare title-case (no prefix)', () => {

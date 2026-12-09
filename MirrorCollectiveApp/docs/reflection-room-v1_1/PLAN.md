@@ -148,3 +148,12 @@ report lists each state as "no Figma frame yet".
 - Every Reflection Room screen has a visual-QA report with simulator captures for each state.
 - TestFlight build pointing at staging, with a short tester script (Maya's journey, plus a no-chat
   user and a returning user).
+
+## 9. Follow-ups found in review
+
+| Item | Owner | Notes |
+| --- | --- | --- |
+| `analysis_error` recovery | Backend (B4/B6) | The app's Retry only re-reads `GET /echo/snapshot`. Unless the backend re-queues failed extractions itself (DLQ redrive or retry on the next turn), the snapshot stays `analysis_error`. Either re-queue automatically or add a re-extract endpoint the app can call. |
+| Trend colour variables | Design | Steady #b18df3 and Softening #55d2de have no Figma variable; the app uses code-defined `palette.trend.lavender` / `palette.trend.aqua`. Add Trend/Steady and Trend/Softening variables so they move into `design/figma-tokens/tokens.json` before F6 reuses them. |
+| §14 Private Mode ("Mask specifics until Reveal") | Product | The app has no Private Mode, so reflection lines and families always show. Not applicable / deferred until a Private Mode exists; list it in each Reflection Room PR for the reviewer. |
+| Other user-scoped caches on sign-out | App | `resetReflectionRoomV11()` (called from `SessionContext` on every session end) clears the rr-1.1 snapshot and motif session. The V1 `JourneyContext` state is out of scope for F5; check it when V1 screens are removed. |
