@@ -1,14 +1,19 @@
 /**
- * Smoke tests for the Echo Map screen.
- *  - Active state renders eyebrow, subhead, footer string verbatim.
- *  - Tapping a node opens the LoopOverlay with §12.9 5 elements.
- *  - Tapping "i" opens the InfoOverlay with §12.9 page 1 header.
- *  - Empty + error states render canonical strings.
+ * Echo Map screen on the rr-1.1 snapshot store (handoff V1.1 §7, §9, §14).
+ *
+ * Runs against the fixture-backed MockRRClientV11, the same files the backend
+ * contract tests use.
  */
 
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  type RenderResult,
+} from '@testing-library/react-native';
 import React from 'react';
+import { AccessibilityInfo, Animated, BackHandler } from 'react-native';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
   'Pressable';
@@ -20,27 +25,22 @@ const mockGoBack = jest.fn();
 
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
-  const ReactInner = require('react');
   return {
     ...actual,
-    useNavigation: () => ({
-      navigate: mockNavigate,
-      replace: jest.fn(),
-      goBack: mockGoBack,
-    }),
-    useRoute: () => ({ params: {} }),
-    useFocusEffect: (cb: () => void | (() => void)) => {
-      ReactInner.useEffect(() => {
-        const teardown = cb();
-        return typeof teardown === 'function' ? teardown : undefined;
-      }, []);
-    },
+    useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+    useFocusEffect: (cb: () => void | (() => void)) =>
+      require('react').useEffect(cb, [cb]),
   };
 });
 
 jest.mock('@components/BackgroundWrapper', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: ({ children }: any) => <View>{children}</View> };
+  return {
+    __esModule: true,
+    default: ({ children }: { children: React.ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
 });
 
 jest.mock('@components/LogoHeader', () => {
@@ -48,135 +48,422 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-const mockGetSnapshot = jest.fn();
-jest.mock('@features/reflection-room/api', () => ({
-  __esModule: true,
-  getReflectionRoomClient: () => ({
-    getSnapshot: mockGetSnapshot,
-  }),
-}));
-
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
-import { JourneyProvider } from '../state/JourneyContext';
-import type { LoopState, MotifPayload, SnapshotResponse } from '../api/types';
 
-const motif: MotifPayload = {
-  motif_id: 'spiral',
-  motif_name: 'Spiral',
-  icon: '🌀',
-  element: 'Fire',
-  tone_tag: 'Evolution',
-  why_text: 'why',
-  room_skin: 'Spiral Room',
-  scores: {},
-  explanation: [],
-  override_allowed: false,
+import { trendColor } from '../components/trendColors';
+import { __setRRClientV11ForTests, getSnapshotStore } from '../v11';
+import fourMixed from '../v11/__fixtures__/four_mixed.json';
+import sixFamilies from '../v11/__fixtures__/six_families.json';
+import { MockRRClientV11, type MockScenario } from '../v11/client';
+import type { RRClientV11 } from '../v11/client';
+
+function useScenario(scenario: MockScenario): void {
+  __setRRClientV11ForTests(new MockRRClientV11({ scenario, latencyMs: 0 }));
+}
+
+function useSnapshots(...bodies: unknown[]): jest.Mock {
+  const getSnapshot = jest.fn();
+  bodies.forEach(b =>
+    b instanceof Error
+      ? getSnapshot.mockRejectedValueOnce(b)
+      : getSnapshot.mockResolvedValueOnce(b),
+  );
+  __setRRClientV11ForTests({ getSnapshot } as unknown as RRClientV11);
+  return getSnapshot;
+}
+
+async function renderScreen(): Promise<RenderResult> {
+  const r = render(<ReflectionRoomEchoMapScreen />);
+  await act(async () => {});
+  return r;
+}
+
+function orbitLabels(): string[] {
+  return screen
+    .getAllByTestId('rr-map-orbit')
+    .map(o => o.props.accessibilityLabel as string);
+}
+
+type ViewStyle = {
+  left: number;
+  top: number;
+  width: number;
+  borderColor: string;
 };
 
-function makeLoop(overrides: Partial<LoopState>): LoopState {
-  return {
-    loop_id: 'pressure',
-    tone_state: 'rising',
-    intensity_score: 0.7,
-    intensity_label: 'High',
-    last_seen: '2026-05-04T00:00:00Z',
-    recently_changed: false,
-    narrative_stage: null,
-    icon: '🔺',
-    reflection_line: 'reflection',
-    ...overrides,
+/** Merge a style array (StyleSheet.flatten is an identity in jest.setup). */
+function flatten(style: unknown): Record<string, unknown> {
+  if (Array.isArray(style)) {
+    return style.reduce<Record<string, unknown>>(
+      (acc, s) => ({ ...acc, ...flatten(s) }),
+      {},
+    );
+  }
+  return style && typeof style === 'object'
+    ? (style as Record<string, unknown>)
+    : {};
+}
+
+/** The node's resolved style (Pressable is a host string in these tests). */
+function nodeStyle(label: string): ViewStyle {
+  const style = screen.getByLabelText(label).props.style as
+    | ((s: { pressed: boolean }) => unknown)
+    | unknown;
+  const resolved =
+    typeof style === 'function' ? style({ pressed: false }) : style;
+  return flatten(resolved) as unknown as ViewStyle;
+}
+
+/** Distance from YOU (the field centre) to the node's centre, from left/top. */
+function nodeRadius(label: string): number {
+  const field = flatten(screen.getByTestId('rr-map-field').props.style) as {
+    width: number;
   };
+  const n = nodeStyle(label);
+  const c = field.width / 2;
+  return Math.hypot(n.left + n.width / 2 - c, n.top + n.width / 2 - c);
 }
 
-function makeSnapshot(loops: LoopState[]): SnapshotResponse {
-  return {
-    session_id: 'sess-1',
-    motif_context: { motif_id: 'spiral', room_skin: 'Spiral Room' },
-    loops,
-    updated_at: '2026-05-04T00:00:00Z',
-  };
+interface CircleProps {
+  r: number;
+  stroke?: string;
+  strokeDasharray?: string;
 }
 
-function renderWithJourney(opts: { snapshot?: SnapshotResponse | null } = {}) {
-  return render(
-    <JourneyProvider
-      initialState={{
-        sessionId: 'sess-1',
-        motif,
-        snapshot: opts.snapshot ?? null,
-      }}
-      initialWelcomeSeen={true}
-    >
-      <ReflectionRoomEchoMapScreen />
-    </JourneyProvider>,
-  );
+/** Family orbit rings: the trend-stroked circles at a node's radius. */
+function orbitRingAt(radius: number): CircleProps[] {
+  return screen.UNSAFE_root.findAll(
+    n =>
+      (n.type as unknown) === 'Circle' &&
+      Math.abs((n.props as CircleProps).r - radius) < 0.01,
+  ).map(n => n.props as CircleProps);
 }
 
-describe('ReflectionRoomEchoMapScreen', () => {
-  beforeEach(() => {
-    mockNavigate.mockReset();
-    mockGoBack.mockReset();
-    mockGetSnapshot.mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValue('true');
+function snapshotWith(loops: readonly unknown[]): unknown {
+  return { ...fourMixed, loops };
+}
+
+let reduceMotion = false;
+let loopSpy: jest.SpyInstance;
+
+beforeEach(() => {
+  mockNavigate.mockReset();
+  mockGoBack.mockReset();
+  reduceMotion = false;
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockImplementation(() => Promise.resolve(reduceMotion));
+  loopSpy = jest.spyOn(Animated, 'loop');
+  loopSpy.mockClear();
+});
+
+afterEach(() => {
+  __setRRClientV11ForTests(null);
+  jest.restoreAllMocks();
+});
+
+describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
+  it('shows the loading state until the snapshot arrives', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    expect(screen.getByText('YOUR ECHO MAP IS LOADING...')).toBeTruthy();
   });
 
-  describe('active state', () => {
-    const snap = makeSnapshot([
-      makeLoop({ loop_id: 'pressure', tone_state: 'steady', intensity_label: 'High' }),
-      makeLoop({ loop_id: 'overwhelm', tone_state: 'rising', intensity_label: 'Medium' }),
-      makeLoop({ loop_id: 'grief', tone_state: 'softening', intensity_label: 'Low' }),
+  it('draws one orbit per active family, all six, in the backend ranking', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByText('ECHO MAP')).toBeTruthy();
+    expect(orbitLabels()).toEqual([
+      'Grief, Softening, high intensity',
+      'Overwhelm, Rising, high intensity',
+      'Pressure, Rising, high intensity',
+      'Self-silencing, Steady, medium intensity',
+      'Transition, Softening, medium intensity',
+      'Agency, Building history, medium intensity',
     ]);
-
-    it('renders eyebrow + subhead + footer (§12.9)', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => {
-        expect(getByText('ECHO MAP')).toBeTruthy();
-        expect(
-          getByText('See what’s repeating, and what’s ready to change.'),
-        ).toBeTruthy();
-        expect(getByText('This is a mirror, not a label.')).toBeTruthy();
-      });
-    });
-
-    it('tapping a node opens the per-loop overlay with §12.9 5 elements', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByLabelText, getByText, getAllByText } = renderWithJourney({
-        snapshot: snap,
-      });
-      await waitFor(() => getByLabelText('pressure steady, intensity High'));
-      fireEvent.press(getByLabelText('pressure steady, intensity High'));
-      await waitFor(() => {
-        // "Pressure" now appears both as the map node label (Figma 7128:2411)
-        // and inside the opened overlay — assert at least the overlay copy.
-        expect(getAllByText('Pressure').length).toBeGreaterThanOrEqual(1);
-        expect(getByText('Steady')).toBeTruthy();
-        expect(getByText('HIGH INTENSITY')).toBeTruthy();
-        expect(getByText('click anywhere to continue')).toBeTruthy();
-      });
-    });
-
-    it('tapping "i" opens the §12.9 info overlay (page 1 header)', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByLabelText, getByText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => getByLabelText('About the Echo Map'));
-      fireEvent.press(getByLabelText('About the Echo Map'));
-      await waitFor(() => {
-        expect(getByText('WHAT IS THE ECHO MAP?')).toBeTruthy();
-      });
-    });
   });
 
-  describe('empty state', () => {
-    it('renders §12.9 NO STRONG LOOPS ACTIVE + empty body', async () => {
-      const empty = makeSnapshot([]);
-      mockGetSnapshot.mockResolvedValue(empty);
-      const { getByText } = renderWithJourney({ snapshot: empty });
-      await waitFor(() => {
-        expect(getByText('NO STRONG LOOPS ACTIVE')).toBeTruthy();
-        expect(getByText('All quiet for now.')).toBeTruthy();
+  it('draws a single orbit for one family, with no placeholders', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    expect(orbitLabels()).toEqual(['Overwhelm, Rising, high intensity']);
+  });
+
+  it('places stronger families closer to YOU', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    // grief 0.75 vs agency 0.43, read from the nodes' positions.
+    expect(nodeRadius('Grief, Softening, high intensity')).toBeLessThan(
+      nodeRadius('Agency, Building history, medium intensity'),
+    );
+  });
+
+  it('colours each node and orbit by trend only; Building history is grey and dashed', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const cases: [string, 'rising' | 'steady' | 'softening' | null][] = [
+      ['Overwhelm, Rising, high intensity', 'rising'],
+      ['Self-silencing, Steady, medium intensity', 'steady'],
+      ['Grief, Softening, high intensity', 'softening'],
+      ['Agency, Building history, medium intensity', null],
+    ];
+    cases.forEach(([label, trend]) => {
+      expect(nodeStyle(label).borderColor).toBe(trendColor(trend));
+      const rings = orbitRingAt(nodeRadius(label));
+      expect(rings.map(r => r.stroke)).toContain(trendColor(trend));
+    });
+    // Two high-intensity families with different trends get different colours.
+    expect(nodeStyle('Grief, Softening, high intensity').borderColor).not.toBe(
+      nodeStyle('Overwhelm, Rising, high intensity').borderColor,
+    );
+    const agencyRing = orbitRingAt(
+      nodeRadius('Agency, Building history, medium intensity'),
+    ).find(r => r.stroke === trendColor(null));
+    expect(agencyRing?.strokeDasharray).toBeTruthy();
+    const risingRing = orbitRingAt(
+      nodeRadius('Pressure, Rising, high intensity'),
+    ).find(r => r.stroke === trendColor('rising'));
+    expect(risingRing?.strokeDasharray).toBeUndefined();
+  });
+
+  it('draws two families with no placeholders', async () => {
+    useSnapshots(snapshotWith(fourMixed.loops.slice(0, 2)));
+    await renderScreen();
+    expect(orbitLabels()).toEqual([
+      'Grief, Softening, high intensity',
+      'Overwhelm, Rising, high intensity',
+    ]);
+  });
+
+  it('draws three families, one per trend colour', async () => {
+    useSnapshots(snapshotWith(fourMixed.loops.slice(0, 3)));
+    await renderScreen();
+    expect(orbitLabels()).toEqual([
+      'Grief, Softening, high intensity',
+      'Overwhelm, Rising, high intensity',
+      'Pressure, Steady, medium intensity',
+    ]);
+    const colours = orbitLabels().map(l => nodeStyle(l).borderColor);
+    expect(new Set(colours).size).toBe(3);
+  });
+
+  it('explains the map without claiming improvement from distance or trend', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('About the Echo Map'));
+    const page1 = screen.getByText(/Each pattern sits closer to YOU/).props
+      .children as string;
+    fireEvent.press(screen.getByLabelText('Next'));
+    const page2 = screen.getByText(/Colour shows the trend/).props
+      .children as string;
+    [page1, page2].forEach(text => {
+      expect(text).not.toMatch(/softens, it moves outward/);
+      expect(text).not.toMatch(/Integration/);
+      expect(text).not.toMatch(/no longer in control/);
+      expect(text).not.toMatch(/Easing/);
+      expect(text).not.toMatch(/clarity|confidence|stress/i);
+    });
+    expect(page2).toMatch(/Building history/);
+  });
+
+  it('always shows a text legend for trend colour and distance', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    const legend = screen.getByTestId('rr-map-legend');
+    expect(legend).toBeTruthy();
+    ['Rising', 'Steady', 'Softening', 'Building history'].forEach(t =>
+      expect(screen.getByText(t)).toBeTruthy(),
+    );
+    expect(screen.getByText('Closer to YOU = stronger right now')).toBeTruthy();
+  });
+
+  it('opens the detail overlay with the same line as the Signature', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const agency = sixFamilies.loops.find(l => l.loop_family === 'agency');
+    fireEvent.press(
+      screen.getByLabelText('Agency, Building history, medium intensity'),
+    );
+    expect(screen.getByText(agency?.reflection_line ?? '')).toBeTruthy();
+    expect(screen.getByText('MEDIUM INTENSITY')).toBeTruthy();
+    fireEvent.press(screen.getByText('click anywhere to continue'));
+    expect(screen.queryByText('MEDIUM INTENSITY')).toBeNull();
+  });
+
+  it('makes the detail overlay modal for screen readers', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(
+      screen.getByTestId('rr-map-content').props.importantForAccessibility,
+    ).toBe('auto');
+    fireEvent.press(screen.getByLabelText('Grief, Softening, high intensity'));
+    expect(
+      screen.getByTestId('rr-map-detail').props.accessibilityViewIsModal,
+    ).toBe(true);
+    // Hidden from the accessibility tree: only found when asking for hidden.
+    expect(screen.queryByTestId('rr-map-content')).toBeNull();
+    const content = screen.getByTestId('rr-map-content', {
+      includeHiddenElements: true,
+    });
+    expect(content.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(content.props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it('closes the detail overlay on Android back instead of leaving the screen', async () => {
+    const handlers: (() => boolean | null | undefined)[] = [];
+    jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        handlers.push(handler);
+        return {
+          remove: () => {
+            handlers.splice(handlers.indexOf(handler), 1);
+          },
+        };
       });
+    useScenario('six_families');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Grief, Softening, high intensity'));
+    expect(screen.getByTestId('rr-map-detail')).toBeTruthy();
+    let consumed: boolean | null | undefined;
+    act(() => {
+      consumed = handlers[handlers.length - 1]?.();
+    });
+    expect(consumed).toBe(true);
+    expect(screen.queryByTestId('rr-map-detail')).toBeNull();
+    expect(mockGoBack).not.toHaveBeenCalled();
+    expect(handlers).toHaveLength(0);
+  });
+
+  it('shows the latest snapshot in an open overlay and closes it when the family goes', async () => {
+    const newLine = 'A newer line for grief.';
+    const updated = {
+      ...sixFamilies,
+      loops: sixFamilies.loops.map(l =>
+        l.loop_family === 'grief' ? { ...l, reflection_line: newLine } : l,
+      ),
+    };
+    const withoutGrief = {
+      ...sixFamilies,
+      loops: sixFamilies.loops.filter(l => l.loop_family !== 'grief'),
+    };
+    useSnapshots(sixFamilies, updated, withoutGrief);
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Grief, Softening, high intensity'));
+    await act(async () => {
+      await getSnapshotStore().refresh();
+    });
+    expect(screen.getByText(newLine)).toBeTruthy();
+    await act(async () => {
+      await getSnapshotStore().refresh();
+    });
+    expect(screen.queryByTestId('rr-map-detail')).toBeNull();
+    expect(orbitLabels()).toHaveLength(5);
+  });
+
+  it('continues to Mirror Moment', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    fireEvent.press(screen.getByText('VIEW MIRROR MOMENT'));
+    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomMirrorMoment');
+  });
+
+  it('shows the no-evidence copy with Open Mirror Chat, and no orbits', async () => {
+    useScenario('insufficient_evidence');
+    await renderScreen();
+    expect(
+      screen.getByText(
+        'Your map is taking shape. Share a reflection to begin noticing patterns.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryAllByTestId('rr-map-orbit')).toHaveLength(0);
+    fireEvent.press(screen.getByText('OPEN MIRROR CHAT'));
+    expect(mockNavigate).toHaveBeenCalledWith('MirrorChat');
+  });
+
+  it('does not claim calm when nothing is active', async () => {
+    useScenario('no_active');
+    await renderScreen();
+    expect(screen.queryByText(/All quiet/)).toBeNull();
+    expect(
+      screen.getByText(
+        'No strong patterns to show from your recent reflections.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('shows the stale message', async () => {
+    useScenario('stale');
+    await renderScreen();
+    expect(
+      screen.getByText('Share a new reflection to refresh your map.'),
+    ).toBeTruthy();
+  });
+
+  it('shows an error with TRY AGAIN when the first fetch fails', async () => {
+    const getSnapshot = useSnapshots(new Error('offline'), sixFamilies);
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByText('TRY AGAIN'));
+    });
+    expect(getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
+  });
+
+  it('keeps the map and says so when a refresh fails', async () => {
+    useSnapshots(sixFamilies, new Error('offline'));
+    await renderScreen();
+    await act(async () => {
+      await getSnapshotStore()
+        .refresh()
+        .catch(() => undefined);
+    });
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(6);
+    expect(screen.getByText('We couldn’t refresh your Echo Map.')).toBeTruthy();
+  });
+
+  it('keeps the pending snapshot on screen with a notice', async () => {
+    useScenario('analysis_pending');
+    await renderScreen();
+    expect(screen.getAllByTestId('rr-map-orbit')).toHaveLength(1);
+    expect(
+      screen.getByText('We’re still reading your latest reflection.'),
+    ).toBeTruthy();
+  });
+
+  describe('10s pulse', () => {
+    it('runs one shared 10-second pulse when motion is allowed', async () => {
+      useScenario('six_families');
+      await renderScreen();
+      expect(loopSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('is off when Reduce Motion is on', async () => {
+      reduceMotion = true;
+      useScenario('six_families');
+      await renderScreen();
+      expect(loopSpy).not.toHaveBeenCalled();
+    });
+
+    it('stops when Reduce Motion is switched on while the map is open', async () => {
+      let listener: ((on: boolean) => void) | undefined;
+      jest
+        .spyOn(AccessibilityInfo, 'addEventListener')
+        .mockImplementation((_event, handler) => {
+          listener = handler as unknown as (on: boolean) => void;
+          return { remove: jest.fn() } as unknown as ReturnType<
+            typeof AccessibilityInfo.addEventListener
+          >;
+        });
+      useScenario('six_families');
+      await renderScreen();
+      const animation = loopSpy.mock.results[0]?.value as
+        | Animated.CompositeAnimation
+        | undefined;
+      const stop = jest.spyOn(animation as Animated.CompositeAnimation, 'stop');
+      await act(async () => listener?.(true));
+      expect(stop).toHaveBeenCalled();
     });
   });
 });

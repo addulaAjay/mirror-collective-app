@@ -70,7 +70,19 @@ function noticeFor(state: SnapshotStoreState): SignatureNotice | null {
   return null;
 }
 
+/** Echo Signature: up to three cards. */
 export function signatureView(state: SnapshotStoreState): SignatureView {
+  return snapshotView(state, SIGNATURE_MAX_CARDS);
+}
+
+/**
+ * The shared state rules for every screen that reads the snapshot (Signature,
+ * Map): only how many loops it shows differs.
+ */
+export function snapshotView(
+  state: SnapshotStoreState,
+  maxLoops: number,
+): SignatureView {
   const snap = state.snapshot;
   if (snap === null) {
     return state.error !== null && !state.loading
@@ -102,7 +114,7 @@ export function signatureView(state: SnapshotStoreState): SignatureView {
   }
   return {
     kind: 'cards',
-    loops: snap.loops.slice(0, SIGNATURE_MAX_CARDS),
+    loops: snap.loops.slice(0, maxLoops),
     notice,
   };
 }

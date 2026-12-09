@@ -33,7 +33,7 @@ import {
 
 export interface InfoPage {
   header: string;
-  /** Optional small heading shown directly under the header (e.g., "Distance = influence"). */
+  /** Optional small heading shown directly under the header (e.g., "Distance = strength right now"). */
   subhead?: string;
   /** Body lines — pass `\n` for line breaks. */
   body: string;

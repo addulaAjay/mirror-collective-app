@@ -1,78 +1,115 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-echo-map
 /**
- * Per-loop tap overlay for the Echo Map (UI handoff §5.4 + §12.9).
+ * Echo Map detail overlay (rr-1.1) — Dev-Master 7744:2750 ("Frame 592").
  *
- * Renders the canonical 5 elements:
- *   1. Loop name (Title-case)
- *   2. Tone state ("Rising"/"Steady"/"Softening" — no leading "- ")
- *   3. Reflection line
- *   4. INTENSITY label ("HIGH INTENSITY"/"MEDIUM INTENSITY"/"LOW INTENSITY")
- *   5. "click anywhere to continue"
+ *   Family                       Heading M 28/32
+ *   Trend | Building history     Heading XS Italic 20/24
+ *   ┌ reflection line ┐          Body S 16/24 in a translucent-white box
+ *   HIGH INTENSITY               Heading XS Italic 20/24
+ *   click anywhere to continue   Body XS Italic 14/20
  *
- * Tapping anywhere in the overlay fires onDismiss.
+ * The one reusable detail overlay of handoff V1.1 §9: the reflection line is
+ * the snapshot's, the same line the Signature card shows. A null trend reads
+ * "Building history", never a coerced trend. Tapping anywhere dismisses.
+ *
+ * Modal for assistive tech (§14): the scrim is accessibilityViewIsModal on
+ * iOS (the screen also hides its content from TalkBack while this is open),
+ * and the Android back button closes the overlay instead of the screen.
  */
 
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 
-import GlassCard from '@components/_internal/GlassCard';
 import {
+  borderWidth,
   fontFamily,
   fontSize,
+  glassGradient,
   lineHeight,
   modalColors,
+  moderateScale,
   palette,
   radius,
   spacing,
-  textShadow,
 } from '@theme';
 
-import type { LoopState } from '../api/types';
 import {
   displayLoopName,
   ECHO_MAP,
   intensityMapLabel,
-  toneMapLabel,
+  trendMapLabel,
 } from '../copy/strings';
+import type { LoopV11 } from '../v11/types';
 
-interface LoopOverlayProps {
-  loop: LoopState;
+export interface LoopOverlayProps {
+  loop: LoopV11;
   onDismiss: () => void;
 }
 
-const LoopOverlay: React.FC<LoopOverlayProps> = ({ loop, onDismiss }) => {
-  const name = displayLoopName(loop.loop_id);
-  const tone = toneMapLabel(loop.tone_state);
-  const intensity = intensityMapLabel(loop.intensity_label);
-  const reflection = loop.reflection_line ?? '';
+/** "Grief, Softening, high intensity. <line> Tap anywhere to continue." */
+export function loopDetailLabel(loop: LoopV11): string {
+  return `${displayLoopName(loop.loop_family)}, ${trendMapLabel(
+    loop.trend_state,
+  )}, ${loop.intensity_label} intensity. ${
+    loop.reflection_line
+  } Tap anywhere to continue.`;
+}
 
+/** Android back closes the overlay (and is consumed) while it is open. */
+function useBackToDismiss(onDismiss: () => void): void {
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onDismiss();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onDismiss]);
+}
+
+const LoopOverlay: React.FC<LoopOverlayProps> = ({ loop, onDismiss }) => {
+  useBackToDismiss(onDismiss);
   return (
     <Pressable
       style={styles.scrim}
       onPress={onDismiss}
       accessibilityRole="button"
-      accessibilityLabel={`${name} ${tone}, ${intensity}. ${reflection}. Tap anywhere to continue.`}
+      accessibilityLabel={loopDetailLabel(loop)}
+      accessibilityViewIsModal
+      testID="rr-map-detail"
     >
-      <Pressable onPress={onDismiss}>
-        <GlassCard
-          padding={spacing.l}
-          borderRadius={radius.m}
-          style={styles.card}
-        >
-          <Text style={styles.loopName}>{name}</Text>
-          <Text style={styles.tone}>{tone}</Text>
-          {reflection !== '' && (
-            <Text style={styles.reflection}>{reflection}</Text>
-          )}
-          <Text style={styles.intensity}>{intensity}</Text>
-          <Text style={styles.footer}>{ECHO_MAP.tapOverlayContinue}</Text>
-        </GlassCard>
-      </Pressable>
+      <View style={styles.card}>
+        <Text style={styles.family}>{displayLoopName(loop.loop_family)}</Text>
+        <Text style={styles.italicHeading}>
+          {trendMapLabel(loop.trend_state)}
+        </Text>
+        <View style={styles.lineBox}>
+          <LinearGradient
+            colors={[
+              glassGradient.echoPrimary.start,
+              glassGradient.echoPrimary.end,
+            ]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <Text style={styles.line}>{loop.reflection_line}</Text>
+        </View>
+        <Text style={styles.italicHeading}>
+          {intensityMapLabel(loop.intensity_label)}
+        </Text>
+        <Text style={styles.hint}>{ECHO_MAP.tapOverlayContinue}</Text>
+      </View>
     </Pressable>
   );
 };
 
 export default LoopOverlay;
+
+/** Figma: 217 wide; the line box is 144 tall (min, so long lines never clip). */
+const CARD_WIDTH = moderateScale(217);
+const LINE_BOX_MIN_HEIGHT = moderateScale(144);
 
 const styles = StyleSheet.create({
   scrim: {
@@ -80,57 +117,60 @@ const styles = StyleSheet.create({
     backgroundColor: modalColors.backdrop,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.l,
     zIndex: 50,
   },
+  // Bg/Inverse-2 #1a2238, 0.25 Border/Inverse-2, radius m, 16/12, gap 8.
   card: {
-    width: '100%',
-    maxWidth: 360,
+    width: CARD_WIDTH,
+    backgroundColor: palette.navy.DEFAULT,
+    borderWidth: borderWidth.hairline,
+    borderColor: palette.navy.light,
+    borderRadius: radius.m,
+    paddingHorizontal: spacing.m,
+    paddingVertical: spacing.s,
+    gap: spacing.xs,
     alignItems: 'center',
-    gap: spacing.s,
   },
-  loopName: {
+  family: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
-    color: palette.gold.DEFAULT,
+    color: palette.gold.subtlest,
     textAlign: 'center',
-    letterSpacing: 1,
-    textShadowColor: textShadow.glow.color,
-    textShadowOffset: textShadow.glow.offset,
-    textShadowRadius: textShadow.glow.radius,
   },
-  tone: {
+  italicHeading: {
     fontFamily: fontFamily.headingItalic,
     fontStyle: 'italic',
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
+    fontSize: fontSize.l,
+    lineHeight: fontSize.xl,
+    color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  reflection: {
+  // Translucent White Gradient, 0.25 Border/Subtle, radius 8, 16/12.
+  lineBox: {
+    alignSelf: 'stretch',
+    minHeight: LINE_BOX_MIN_HEIGHT,
+    borderWidth: borderWidth.hairline,
+    borderColor: palette.navy.light,
+    borderRadius: radius.xs,
+    paddingHorizontal: spacing.m,
+    paddingVertical: spacing.s,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  line: {
     fontFamily: fontFamily.body,
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
-    paddingHorizontal: spacing.s,
   },
-  intensity: {
-    fontFamily: fontFamily.heading,
-    fontSize: fontSize.s,
-    lineHeight: lineHeight.m,
-    color: palette.gold.DEFAULT,
-    letterSpacing: 2,
-    textAlign: 'center',
-  },
-  footer: {
+  hint: {
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
     fontSize: fontSize.xs,
     lineHeight: lineHeight.s,
     color: palette.gold.subtlest,
     textAlign: 'center',
-    marginTop: spacing.s,
   },
 });

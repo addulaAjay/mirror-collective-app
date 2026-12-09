@@ -159,29 +159,37 @@ export const ECHO_SIGNATURE = {
 
 export const ECHO_MAP = {
   eyebrow: 'ECHO MAP',
-  subhead: 'See what’s repeating, and what’s ready to change.',
+  // Dev-Master 7128:2745.
+  subhead: 'See what’s repeating, and ready to change.',
   footer: 'This is a mirror, not a label.',
+  viewMirrorMoment: 'VIEW MIRROR MOMENT',
+  // rr-1.1 text legend (handoff V1.1 §9: always show a text legend). No Figma
+  // frame yet — designer list in docs/visual-qa/reflection-room-echo-map.md.
+  legendDistance: 'Closer to YOU = stronger right now',
+  legendColour: 'Colour shows the trend, not how strong it is',
+  refreshFailed: 'We couldn’t refresh your Echo Map.',
   tapOverlayContinue: 'click anywhere to continue',
   loadingHeader: 'YOUR ECHO MAP IS LOADING...',
   errorHeader: 'RESULTS NOT AVAILABLE',
   errorBody: 'We couldn’t load your Echo Map right now.',
-  emptyHeader: 'NO STRONG LOOPS ACTIVE',
-  emptyBody: 'All quiet for now.',
   updateMyMirror: 'Update My Mirror',
   tuneSignature: 'Tune Signature',
   continueToMirrorMoment: 'Continue to Mirror Moment',
+  // Rewritten for V1.1 §9/§14 (distance = intensity only, colour = trend
+  // only, no improvement claims, the six families). Pending Product sign-off
+  // (PLAN §9 "Echo Map info overlay copy").
   infoOverlay1: {
     header: 'WHAT IS THE ECHO MAP?',
-    body: 'The Echo Map shows how your inner patterns move over time — stress, clarity, grief, confidence, pressure. The closer a pattern is to you, the more it’s influencing your mood, energy, and decisions right now. As it softens, it moves outward. This isn’t a score. It’s awareness — made visible.',
+    body: 'The Echo Map shows the patterns that are showing up in your reflections right now — overwhelm, pressure, agency, transition, grief and self-silencing. Each pattern sits closer to YOU the stronger it is right now. This isn’t a score. It’s awareness, made visible.',
     footer:
       'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
   },
   infoOverlay2: {
     header: 'HOW TO READ YOUR ECHO MAP',
-    subhead: 'Distance = influence',
-    body: 'Near YOU: Actively shaping how you feel, think, or react right now.\nMiddle orbit: Still present, but no longer in control.\nOuter orbit: Easing. Less pull. Integration happening.',
+    subhead: 'Distance = strength right now',
+    body: 'Closer to YOU: stronger right now.\nFurther out: present, with less strength right now.\nColour shows the trend: rising, steady or softening. Grey means Building history — not enough reflections yet to show a trend.',
     footer:
-      'Patterns move as you do. Small shifts add up. This map isn’t you — it reflects what you’re working through.',
+      'Patterns change as you do. This map isn’t you — it reflects what you’re working through.',
   },
 } as const;
 
@@ -295,7 +303,14 @@ export function toneMapLabel(tone: ToneState): string {
   return TONE_DISPLAY[tone];
 }
 
+/** rr-1.1 Echo Map trend label: bare trend, or Building history for null. */
+export function trendMapLabel(trend: ToneState | null): string {
+  return trend === null ? BUILDING_HISTORY : toneMapLabel(trend);
+}
+
 /** Echo Map overlay intensity label — uppercase + " INTENSITY" per §12.9. */
-export function intensityMapLabel(label: IntensityLabel): string {
+export function intensityMapLabel(
+  label: IntensityLabel | 'low' | 'medium' | 'high',
+): string {
   return `${label.toUpperCase()} INTENSITY`;
 }
