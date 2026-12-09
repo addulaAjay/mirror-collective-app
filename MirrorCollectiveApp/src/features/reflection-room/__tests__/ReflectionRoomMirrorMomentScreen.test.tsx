@@ -12,6 +12,7 @@ import {
   type RenderResult,
 } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
   'Pressable';
@@ -191,6 +192,18 @@ describe('Mirror Moment — selection', () => {
     const states = options().map(o => o.props.accessibilityState.selected);
     expect(states).toEqual([false, true, false]);
     expect(continueButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('puts the options in one shrink-wrapped column so every label shares one width', async () => {
+    useClient(sixFamilies);
+    await renderScreen();
+    const column = screen.getByTestId('rr-moment-options');
+    const style = StyleSheet.flatten(column.props.style);
+    // Centred and as wide as the widest option; options stretch to it.
+    expect(style.alignSelf).toBe('center');
+    expect(style.alignItems).toBe('stretch');
+    expect(style.maxWidth).toBe('100%');
+    expect(options()).toHaveLength(3);
   });
 
   it('shows the no-evidence state with Open Mirror Chat and no options', async () => {
@@ -664,5 +677,14 @@ describe('Mirror Moment — B7 error codes', () => {
     expect(second.snapshot_id).toBe('snap_six_v2');
     expect(secondKey).not.toBe(firstKey);
   });
+});
 
+describe('ReflectionRoomMirrorMomentScreen — empty state keeps navigation', () => {
+  it('no evidence: Back and the info icon are still offered', async () => {
+    useClient(insufficientEvidence);
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(mockGoBack).toHaveBeenCalled();
+    expect(screen.getByLabelText('About Mirror Moment')).toBeTruthy();
+  });
 });

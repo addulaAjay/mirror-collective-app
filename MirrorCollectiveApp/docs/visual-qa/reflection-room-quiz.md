@@ -42,6 +42,7 @@ Confirmed 2026-12-06:
 | NEXT | text fully visible | yes | — | yes (NEXT / FINISH) | ✅ |
 | Back box | 44×44, r12, 0.25px `#a3b3cc`, surface fill | | `styles.backButton` | matches | ✅ |
 | Q3 motif | circle / col gap / row gap | 100 / 40 / 24 | `scale(100)` · `scale(40)` · `spacing.xl` | 100 / 40 / 24 (scaled) | ✅ |
+| Q3 motif | selected look | — (no selected frame) | `ImageOptionButton` (archetype quiz) | warm gold halo `0 0 24px 4px` gold @ 50% | ✅ (device review: match archetype quiz) |
 
 ### Accepted platform differences
 

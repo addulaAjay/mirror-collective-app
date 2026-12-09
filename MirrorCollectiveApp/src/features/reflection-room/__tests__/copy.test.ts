@@ -6,7 +6,7 @@
  */
 
 import {
-  WELCOME_OVERLAYS,
+  LANDING_INFO_PAGES,
   LANDING,
   QUIZ_PROMPTS,
   QUIZ_FOOTER,
@@ -26,17 +26,17 @@ import {
 } from '../copy/strings';
 
 describe('Reflection Room canonical copy (UI handoff §12)', () => {
-  describe('§12.1 Welcome overlays', () => {
-    it('has 3 overlays in order', () => {
-      expect(WELCOME_OVERLAYS).toHaveLength(3);
-      expect(WELCOME_OVERLAYS[0].eyebrow).toBe('WELCOME TO REFLECTION ROOM');
-      expect(WELCOME_OVERLAYS[1].eyebrow).toBe('ONE SMALL STEP, EVERY DAY');
-      expect(WELCOME_OVERLAYS[2].eyebrow).toBe('SEE YOUR PATTERNS CLEARLY');
-    });
-
-    it('preserves em-dashes in headlines', () => {
-      expect(WELCOME_OVERLAYS[1].headline).toContain('—');
-      expect(WELCOME_OVERLAYS[2].headline).toContain('—');
+  describe('Landing info overlay (Figma 7128:9701, 7128:9679)', () => {
+    it('has the two Dev-Master pages in order', () => {
+      expect(LANDING_INFO_PAGES).toHaveLength(2);
+      expect(LANDING_INFO_PAGES[0].title).toBe('WELCOME TO\nREFLECTION ROOM');
+      expect(LANDING_INFO_PAGES[0].subtitle).toBe(
+        'A quick check-in with yourself.',
+      );
+      expect(LANDING_INFO_PAGES[0].tagline).toBe('Change starts here.');
+      expect(LANDING_INFO_PAGES[1].title).toBe('ONE SMALL STEP,\nEVERY DAY');
+      expect(LANDING_INFO_PAGES[1].note).toContain('—');
+      expect(LANDING_INFO_PAGES[1].tagline).toBe('See it. Shift it.');
     });
   });
 

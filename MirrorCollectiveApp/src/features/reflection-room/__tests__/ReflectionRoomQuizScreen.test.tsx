@@ -33,7 +33,10 @@ jest.mock('@react-navigation/native', () => {
 
 jest.mock('@components/BackgroundWrapper', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: ({ children }: any) => <View>{children}</View> };
+  return {
+    __esModule: true,
+    default: ({ children }: any) => <View>{children}</View>,
+  };
 });
 
 jest.mock('@components/LogoHeader', () => {
@@ -46,6 +49,7 @@ jest.mock('@components/ProgressBar', () => {
   return { __esModule: true, default: () => <View testID="progress-bar" /> };
 });
 
+import ImageOptionButton from '@components/ImageOptionButton';
 import ReflectionRoomQuizScreen from '@screens/reflectionRoom/ReflectionRoomQuizScreen';
 
 describe('ReflectionRoomQuizScreen', () => {
@@ -103,12 +107,16 @@ describe('ReflectionRoomQuizScreen', () => {
     fireEvent.press(getByLabelText('Next question'));
 
     // Q3 — pick SPIRAL (motif)
-    expect(getByText('Which of these speaks to you the most today?')).toBeTruthy();
+    expect(
+      getByText('Which of these speaks to you the most today?'),
+    ).toBeTruthy();
     fireEvent.press(getByLabelText('SPIRAL'));
     fireEvent.press(getByLabelText('Next question'));
 
     // Q4 — pick REFLECTIVE INSIGHT
-    expect(getByText('What kind of message would help right now?')).toBeTruthy();
+    expect(
+      getByText('What kind of message would help right now?'),
+    ).toBeTruthy();
     fireEvent.press(getByLabelText('REFLECTIVE INSIGHT'));
     fireEvent.press(getByLabelText('Finish quiz'));
 
@@ -120,5 +128,25 @@ describe('ReflectionRoomQuizScreen', () => {
         q4: 'insight',
       },
     });
+  });
+
+  // Device review: Q3's selected glow must match the archetype quiz's icon
+  // options (closer to the requirement), so Q3 reuses ImageOptionButton.
+  it('Q3 icons reuse the archetype ImageOptionButton and its selected look', () => {
+    const { getByLabelText, UNSAFE_getAllByType } = render(
+      <ReflectionRoomQuizScreen />,
+    );
+    fireEvent.press(getByLabelText('CURIOUS'));
+    fireEvent.press(getByLabelText('Next question'));
+    fireEvent.press(getByLabelText('CLARITY'));
+    fireEvent.press(getByLabelText('Next question'));
+
+    fireEvent.press(getByLabelText('SPIRAL'));
+
+    const icons = UNSAFE_getAllByType(ImageOptionButton);
+    expect(icons.length).toBeGreaterThan(1);
+    const selected = icons.filter(i => i.props.selected);
+    expect(selected).toHaveLength(1);
+    expect(selected[0].props.accessibilityLabel).toBe('SPIRAL');
   });
 });

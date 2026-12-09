@@ -122,7 +122,7 @@ Legend: ✅ done · 🟡 partial / needs integration work · ⬜ missing
 | Practice Overlay | `ReflectionRoomPracticeOverlayScreen.tsx` | 🟡 | `recommend-practice` + `complete`; `completion_event_id` (G4); `stale_snapshot` reload; no writing capture (D6). |
 | Practice Complete | `ReflectionRoomPracticeCompleteScreen.tsx` | ✅ | Show success only after server accepts; refresh-retry without re-submitting. |
 | Core / Return | `ReflectionRoomCoreScreen.tsx` | 🟡 | Return routes; session-expiry re-quiz (D2). |
-| Welcome Onboarding | `ReflectionRoomWelcomeScreen.tsx` | ✅ | — |
+| Welcome Onboarding | ~~`ReflectionRoomWelcomeScreen.tsx`~~ (removed) | — | Removed: the landing screen opens directly; its info icon opens `LandingInfoOverlay`. |
 | Session lifetime | `JourneyContext.tsx` | ⬜ | **No expiry logic** — implement 24 h expiry + Recalibrate (D2). |
 
 **Cross-cutting frontend:** flip `REFLECTION_ROOM_USE_MOCK`→false with Cognito JWT; reduced-motion pass; Private Mode masking (G5); telemetry logs IDs not text (§10).

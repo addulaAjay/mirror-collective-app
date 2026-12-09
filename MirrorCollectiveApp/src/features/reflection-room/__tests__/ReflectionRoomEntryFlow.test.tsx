@@ -5,6 +5,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Modal } from 'react-native';
 
 import ReflectionRoomCoreScreen from '@screens/reflectionRoom/ReflectionRoomCoreScreen';
 import ReflectionRoomLandingScreen from '@screens/reflectionRoom/ReflectionRoomLandingScreen';
@@ -76,7 +77,7 @@ describe('Landing', () => {
   it('opens the hub when the motif session is still valid', async () => {
     await saveMotifSession(VALID);
     render(
-      <JourneyProvider initialWelcomeSeen>
+      <JourneyProvider>
         <ReflectionRoomLandingScreen />
       </JourneyProvider>,
     );
@@ -90,7 +91,7 @@ describe('Landing', () => {
       expires_at: new Date(Date.now() - 1000).toISOString(),
     });
     render(
-      <JourneyProvider initialWelcomeSeen>
+      <JourneyProvider>
         <ReflectionRoomLandingScreen />
       </JourneyProvider>,
     );
@@ -99,21 +100,40 @@ describe('Landing', () => {
     expect(screen.getByText('START')).toBeTruthy();
   });
 
-  it('sends first-time users to the welcome overlays', async () => {
+  // User story (Dev-Master "User Story for RR"): "User lands on the
+  // Reflection Room homepage. User can learn more about Reflection Room by
+  // selecting the info icon that opens an overlay of information." The info
+  // pages are never a first-run screen.
+  it('shows first-time users the entry screen, with the info pages closed', async () => {
     render(
-      <JourneyProvider initialWelcomeSeen={false}>
+      <JourneyProvider>
         <ReflectionRoomLandingScreen />
       </JourneyProvider>,
     );
     await act(async () => {});
-    expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomWelcome');
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText('START')).toBeTruthy();
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+  });
+
+  it('opens the info pages only when the info icon is tapped', async () => {
+    render(
+      <JourneyProvider>
+        <ReflectionRoomLandingScreen />
+      </JourneyProvider>,
+    );
+    await act(async () => {});
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+    fireEvent.press(screen.getByLabelText('About Reflection Room'));
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
+    expect(screen.getByText('A quick check-in with yourself.')).toBeTruthy();
   });
 });
 
 describe('Hub', () => {
   function renderHub() {
     return render(
-      <JourneyProvider initialWelcomeSeen>
+      <JourneyProvider>
         <ReflectionRoomCoreScreen />
       </JourneyProvider>,
     );

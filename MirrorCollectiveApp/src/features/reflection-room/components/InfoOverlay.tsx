@@ -1,18 +1,26 @@
-// @visual-qa italic-fonts
+// @visual-qa reflection-room-entry
 /**
- * Reusable info overlay rendered when the user taps an "i" icon.
+ * Reflection Room info overlay, opened from an "i" icon on Today's Motif,
+ * Echo Signature, Echo Map and Mirror Moment.
  *
- * Used by Echo Map (§12.9 overlays 1 & 2) and Mirror Moment
- * (§12.10 overlays 1, 2, 3). Single component per §7.2 reuse rule.
+ * Dev-Master info cards (7959:2267, 7128:10394, 7128:10402, 7128:2361,
+ * 7128:2369, 7961:2328, 7128:8835, 7128:8853), same card as the landing
+ * overlay (LandingInfoOverlay):
+ *   - 329 wide (345 for Motif / Intensity), 24 padding, 16 radius, Border/Subtle hairline, gold glow
+ *     (15 blur, 3 spread, #F2E2B1 @ 30%); content column gap 16, arrow 24
+ *     below the content.
+ *   - close (20) top-right, then Heading M (Cormorant 28/32) with glow,
+ *     optional star (18), optional Cormorant Italic 24 sub-line, Inter 16/24
+ *     body (centred) and/or a left-aligned list, Inter Italic 14/20 footer.
+ *   - list leads are trend-coloured (Echo Signature) or SemiBold (Intensity).
  *
- * Each page has a header, optional sub-line, body, and optional italic
- * footer. The overlay paginates via ←/→ arrows and dismisses on the X
- * close (top-right) or scrim tap.
+ * Rendered inside the screen (not a Modal) so the screen can hide its own
+ * content from screen readers while it is open.
  */
 
 import React from 'react';
 import {
-  Image,
+  Dimensions,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,8 +28,13 @@ import {
   View,
 } from 'react-native';
 
+import ArrowBack from '@assets/reflection-room-launch/info-arrow-back.svg';
+import ArrowForward from '@assets/reflection-room-launch/info-arrow-forward.svg';
+import CloseIcon from '@assets/reflection-room-launch/info-close.svg';
+import StarIcon from '@assets/reflection-room-launch/info-star.svg';
 import GlassCard from '@components/_internal/GlassCard';
 import {
+  borderWidth,
   fontFamily,
   fontSize,
   lineHeight,
@@ -29,23 +42,104 @@ import {
   palette,
   radius,
   spacing,
+  textShadow,
+  theme,
 } from '@theme';
+
+import type { TrendState } from '../v11/types';
+
+import { trendColor } from './trendColors';
+
+export interface InfoListItem {
+  /** Leading word(s): trend-coloured when `trend` is set, else SemiBold. */
+  lead?: string;
+  /** Rest of the line, after the lead. */
+  text: string;
+  trend?: TrendState;
+  /** Prefix the line with an inline "• " (Echo Signature legend). */
+  bullet?: boolean;
+}
 
 export interface InfoPage {
   header: string;
-  /** Optional small heading shown directly under the header (e.g., "Distance = strength right now"). */
+  /**
+   * The header with Figma's forced line break (`\n`), for display only;
+   * screen readers and tests still get `header`.
+   */
+  headerDisplay?: string;
+  /** 345-wide card (Figma: Today's Motif, Intensity); others are 329. */
+  wide?: boolean;
+  /** Star divider under the header (Figma: only on some pages). */
+  star?: boolean;
+  /** Cormorant Italic sub-line, e.g. "Distance = strength right now". */
   subhead?: string;
-  /** Body lines — pass `\n` for line breaks. */
-  body: string;
+  /** Centred body; `\n` for line breaks, `\n\n` between paragraphs. */
+  body?: string;
+  /** Left-aligned list under the body. */
+  list?: readonly InfoListItem[];
+  /** Figma bulleted list: "•" in a 24-wide marker column, hanging indent. */
+  listMarkers?: boolean;
+  /** No blank line between list items (Figma: Intensity, Mirror Moment 2). */
+  compactList?: boolean;
   /** Italic footer line at the bottom of the card. */
   footer?: string;
+  /**
+   * Footer sits inside the content column (16 above it, Figma: Intensity)
+   * instead of the card column (24 above it, the default).
+   */
+  footerTight?: boolean;
 }
 
 interface InfoOverlayProps {
-  pages: InfoPage[];
+  pages: readonly InfoPage[];
   initialIndex?: number;
   onDismiss: () => void;
 }
+
+const CARD_WIDTH = 329; // Figma info card width
+const CARD_WIDTH_WIDE = 345; // Today's Motif and Intensity cards
+const SCREEN_GUTTER = spacing.xl;
+const CLOSE_SIZE = 20;
+const ARROW_SIZE = 24;
+const STAR_SIZE = 18;
+const STAR_SVG_SIZE = 26; // star asset includes its 4px glow on each side
+const MARKER_WIDTH = 24; // Figma bulleted-list indent
+
+const ListLine: React.FC<{ item: InfoListItem; marker: boolean }> = ({
+  item,
+  marker,
+}) => {
+  const line = (
+    <Text style={[styles.listItem, marker && styles.listItemFlex]}>
+      {item.bullet ? '• ' : ''}
+      {item.lead ? (
+        <Text
+          style={
+            item.trend
+              ? [styles.leadTrend, { color: trendColor(item.trend) }]
+              : styles.leadBold
+          }
+        >
+          {item.lead}
+        </Text>
+      ) : null}
+      {item.lead ? ` ${item.text}` : item.text}
+    </Text>
+  );
+  if (!marker) return line;
+  return (
+    <View style={styles.markerRow}>
+      <Text
+        style={[styles.listItem, styles.marker]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        •
+      </Text>
+      {line}
+    </View>
+  );
+};
 
 const InfoOverlay: React.FC<InfoOverlayProps> = ({
   pages,
@@ -56,88 +150,128 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
   const page = pages[index];
   const isFirst = index === 0;
   const isLast = index === pages.length - 1;
+  const cardWidth = Math.min(
+    page.wide ? CARD_WIDTH_WIDE : CARD_WIDTH,
+    Dimensions.get('window').width - SCREEN_GUTTER * 2,
+  );
 
   return (
+    // accessible={false}: a pressable is one accessibility element by
+    // default, which hid the card's text, × and arrows from VoiceOver.
+    // Screen readers close with the × (or the escape gesture).
     <Pressable
       style={styles.scrim}
       onPress={onDismiss}
-      accessibilityLabel="Close info overlay"
+      accessible={false}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onDismiss}
     >
-      <Pressable onPress={() => {}}>
+      {/* The height cap lives on this slot, a direct child of the
+          full-screen scrim; on the card it resolved against a content-sized
+          wrapper and clipped long copy. */}
+      <Pressable
+        onPress={() => {}}
+        style={[styles.cardSlot, { width: cardWidth }]}
+        accessible={false}
+      >
         <GlassCard
-          padding={spacing.l}
+          padding={spacing.xl}
           borderRadius={radius.m}
           style={styles.card}
         >
-          <View style={styles.headerRow}>
-            <View style={styles.spacer} />
+          <ScrollView
+            style={styles.scroll}
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}
+          >
+            <View style={styles.closeRow}>
+              <Pressable
+                onPress={onDismiss}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <CloseIcon width={CLOSE_SIZE} height={CLOSE_SIZE} />
+              </Pressable>
+            </View>
             <Text
               style={styles.header}
               accessibilityRole="header"
               accessibilityLabel={page.header}
             >
-              {page.header}
+              {page.headerDisplay ?? page.header}
             </Text>
-            <Pressable
-              onPress={onDismiss}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              hitSlop={12}
-              style={styles.closeButton}
-            >
-              <Text style={styles.closeText} allowFontScaling={false}>
-                ×
+            {page.star ? (
+              <View
+                style={styles.star}
+                testID="info-star"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <StarIcon width={STAR_SVG_SIZE} height={STAR_SVG_SIZE} />
+              </View>
+            ) : null}
+            {page.subhead ? (
+              <Text style={styles.subhead}>{page.subhead}</Text>
+            ) : null}
+            {/* Blank-line breaks become separate paragraphs, 16 apart like
+                Figma's text nodes (7959:2273 / 7959:2274). */}
+            {page.body
+              ? page.body.split('\n\n').map(paragraph => (
+                  <Text key={paragraph} style={styles.body}>
+                    {paragraph}
+                  </Text>
+                ))
+              : null}
+            {page.list ? (
+              <View
+                style={[styles.list, page.compactList && styles.listCompact]}
+              >
+                {page.list.map(item => (
+                  <ListLine
+                    key={`${item.lead ?? ''}${item.text}`}
+                    item={item}
+                    marker={!!page.listMarkers}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {page.footer ? (
+              <Text
+                style={[
+                  styles.footer,
+                  !page.footerTight && styles.footerSpaced,
+                ]}
+              >
+                {page.footer}
               </Text>
-            </Pressable>
-          </View>
-
-          {page.subhead && <Text style={styles.subhead}>{page.subhead}</Text>}
-
-          <ScrollView
-            contentContainerStyle={styles.bodyScroll}
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={styles.body}>{page.body}</Text>
-            {page.footer && <Text style={styles.footer}>{page.footer}</Text>}
+            ) : null}
           </ScrollView>
 
           {pages.length > 1 && (
             <View style={styles.navRow}>
-              {!isFirst ? (
+              {!isFirst && (
                 <Pressable
                   onPress={() => setIndex(i => Math.max(0, i - 1))}
+                  hitSlop={12}
                   accessibilityRole="button"
                   accessibilityLabel="Previous"
-                  hitSlop={8}
-                  style={styles.arrowButton}
                 >
-                  <Image
-                    source={require('@assets/back-arrow.png')}
-                    style={styles.arrow}
-                    resizeMode="contain"
-                  />
+                  <ArrowBack width={ARROW_SIZE} height={ARROW_SIZE} />
                 </Pressable>
-              ) : (
-                <View style={styles.arrowPlaceholder} />
               )}
-              {!isLast ? (
+              {!isLast && (
                 <Pressable
                   onPress={() =>
                     setIndex(i => Math.min(pages.length - 1, i + 1))
                   }
+                  hitSlop={12}
                   accessibilityRole="button"
                   accessibilityLabel="Next"
-                  hitSlop={8}
-                  style={styles.arrowButton}
                 >
-                  <Image
-                    source={require('@assets/right-arrow.png')}
-                    style={styles.arrow}
-                    resizeMode="contain"
-                  />
+                  <ArrowForward width={ARROW_SIZE} height={ARROW_SIZE} />
                 </Pressable>
-              ) : (
-                <View style={styles.arrowPlaceholder} />
               )}
             </View>
           )}
@@ -149,93 +283,122 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
 
 export default InfoOverlay;
 
-const ARROW_SIZE = 28;
-
 const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: modalColors.backdrop,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.l,
     zIndex: 60,
   },
+  cardSlot: {
+    maxHeight: '85%',
+  },
   card: {
-    width: '100%',
-    maxWidth: 360,
-    maxHeight: '80%',
-    gap: spacing.s,
-  },
-  headerRow: {
-    flexDirection: 'row',
+    flexShrink: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.xl,
+    borderWidth: borderWidth.hairline,
+    borderColor: palette.navy.light, // Border/Subtle #a3b3cc
+    // Figma "Background Blur" drop shadow: #F2E2B1 @ 30%, blur 15, spread 3.
+    boxShadow: '0 0 15px 3px rgba(242, 226, 177, 0.30)',
   },
-  spacer: { width: 32, height: 32 },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
+  },
+  content: {
+    alignItems: 'center',
+    gap: spacing.m,
+  },
+  closeRow: {
+    alignSelf: 'stretch',
+    alignItems: 'flex-end',
+  },
+  // Heading M (Cormorant) 28/32, paragraph-1, glow drop shadow.
   header: {
-    flex: 1,
     fontFamily: fontFamily.heading,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
+    fontSize: fontSize['2xl'],
+    lineHeight: lineHeight.xl,
+    color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    letterSpacing: 1,
+    textShadowColor: textShadow.glow.color,
+    textShadowOffset: textShadow.glow.offset,
+    textShadowRadius: textShadow.glow.radius,
   },
-  closeButton: {
-    width: 32,
-    height: 32,
+  star: {
+    width: STAR_SIZE,
+    height: STAR_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
   },
-  closeText: {
-    color: palette.gold.DEFAULT,
-    fontSize: fontSize.xl,
-    lineHeight: lineHeight.xl,
-    fontFamily: fontFamily.body,
-  },
+  // Cormorant Italic 24 / 1.3, paragraph-2.
   subhead: {
-    fontFamily: fontFamily.bodyItalic,
+    fontFamily: fontFamily.headingItalic,
     fontStyle: 'italic',
-    fontSize: fontSize.m,
-    lineHeight: lineHeight.l,
-    color: palette.gold.DEFAULT,
+    fontSize: fontSize.xl,
+    lineHeight: Math.round(fontSize.xl * 1.3),
+    color: theme.colors.text.paragraph2,
     textAlign: 'center',
   },
-  bodyScroll: {
-    paddingVertical: spacing.s,
-    gap: spacing.s,
-  },
+  // Body S: Inter 16/24, paragraph-2.
   body: {
     fontFamily: fontFamily.body,
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
-    color: palette.gold.subtlest,
+    color: theme.colors.text.paragraph2,
     textAlign: 'center',
   },
+  // Figma lists keep a blank line (24) between items.
+  list: {
+    alignSelf: 'stretch',
+    gap: lineHeight.m,
+  },
+  listCompact: {
+    gap: 0,
+  },
+  listItem: {
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: theme.colors.text.paragraph2,
+    textAlign: 'left',
+  },
+  markerRow: {
+    flexDirection: 'row',
+  },
+  marker: {
+    width: MARKER_WIDTH,
+    textAlign: 'center',
+  },
+  listItemFlex: {
+    flex: 1,
+  },
+  leadTrend: {
+    fontFamily: fontFamily.body,
+  },
+  leadBold: {
+    fontFamily: fontFamily.bodySemiBold,
+  },
+  // Body XS Italic: Inter Italic 14/20, paragraph-1.
   footer: {
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
     fontSize: fontSize.xs,
     lineHeight: lineHeight.s,
-    color: palette.gold.DEFAULT,
+    color: theme.colors.text.paragraph1,
     textAlign: 'center',
-    marginTop: spacing.s,
   },
+  // Card gap (24) minus the content gap (16).
+  footerSpaced: {
+    marginTop: spacing.xl - spacing.m,
+  },
+  // Figma "Frame 614": back + forward arrows 24 apart.
   navRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: spacing.s,
-  },
-  arrowButton: {
-    width: ARROW_SIZE,
-    height: ARROW_SIZE,
-    alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.xl,
   },
-  arrow: {
-    width: ARROW_SIZE,
-    height: ARROW_SIZE,
-    tintColor: palette.gold.DEFAULT,
-  },
-  arrowPlaceholder: { width: ARROW_SIZE, height: ARROW_SIZE },
 });

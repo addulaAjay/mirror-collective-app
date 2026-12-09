@@ -5,8 +5,8 @@
  *
  * Shown after a successful quiz (handoff V1.1 §9): the assigned motif, its
  * one-liner (`why_text`) and VIEW ECHO SIGNATURE. A failed or abandoned quiz
- * lands on the error state, whose RETAKE QUIZ goes back to the quiz entry; the
- * previous motif session, if any, is untouched (§8).
+ * lands on the error state, whose RETAKE QUIZ goes straight back to the quiz;
+ * the previous motif session, if any, is untouched (§8).
  */
 
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -14,8 +14,15 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
@@ -23,6 +30,7 @@ import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
+import InfoOverlay from '@features/reflection-room/components/InfoOverlay';
 import {
   QUIZ_ERROR,
   TODAYS_MOTIF,
@@ -59,7 +67,8 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
   const route = useRoute<RouteProps['route']>();
   const { motif } = useJourney();
 
-  const retake = () => navigation.replace('ReflectionRoomQuizEntry');
+  const retake = () => navigation.replace('ReflectionRoomQuiz');
+  const [showInfo, setShowInfo] = useState(false);
 
   if (route.params?.error === true || motif == null) {
     return <ErrorState onRetry={retake} />;
@@ -68,55 +77,77 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader showHomeButton />
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
+        {/* Header and content are hidden from VoiceOver and TalkBack together
+            while the info is open (accessibilityViewIsModal is iOS-only). */}
+        <View
+          style={styles.flex}
+          accessibilityElementsHidden={showInfo}
+          importantForAccessibility={showInfo ? 'no-hide-descendants' : 'auto'}
+          testID="rr-motif-background"
         >
-          <View style={styles.content}>
-            {/* Figma 7959:2278 — spacer, centred title, info icon. */}
-            <View style={styles.titleRow}>
-              <View style={styles.iconSlot} />
-              <Text style={styles.eyebrow} accessibilityRole="header">
-                {TODAYS_MOTIF.eyebrow}
+          <LogoHeader showHomeButton />
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.content}>
+              {/* Figma 7959:2278 — spacer, centred title, info icon. */}
+              <View style={styles.titleRow}>
+                <View style={styles.iconSlot} />
+                <Text style={styles.eyebrow} accessibilityRole="header">
+                  {TODAYS_MOTIF.eyebrow}
+                </Text>
+                <Pressable
+                  onPress={() => setShowInfo(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="About Today’s Motif"
+                  hitSlop={8}
+                  style={styles.iconSlot}
+                >
+                  <Image
+                    source={require('@assets/rr-info-icon.png')}
+                    style={styles.infoIcon}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              </View>
+
+              <Text
+                style={styles.motifName}
+                accessibilityLabel={motif.motif_name}
+              >
+                {displayMotifUpper(motif.motif_id)}
               </Text>
-              <View style={styles.iconSlot} accessibilityElementsHidden>
-                <Image
-                  source={require('@assets/rr-info-icon.png')}
-                  style={styles.infoIcon}
-                  resizeMode="contain"
+
+              <View accessibilityElementsHidden>
+                <SvgXml
+                  xml={MOTIF_SVG[motif.motif_id] ?? MOTIF_SVG.spiral}
+                  width={GLYPH_SIZE}
+                  height={GLYPH_SIZE}
                 />
               </View>
+
+              <Text style={styles.oneLiner}>{motif.why_text}</Text>
             </View>
 
-            <Text
-              style={styles.motifName}
-              accessibilityLabel={motif.motif_name}
-            >
-              {displayMotifUpper(motif.motif_id)}
-            </Text>
-
-            <View accessibilityElementsHidden>
-              <SvgXml
-                xml={MOTIF_SVG[motif.motif_id] ?? MOTIF_SVG.spiral}
-                width={GLYPH_SIZE}
-                height={GLYPH_SIZE}
-              />
-            </View>
-
-            <Text style={styles.oneLiner}>{motif.why_text}</Text>
-          </View>
-
-          <Button
-            variant="primary"
-            size="L"
-            title="VIEW ECHO SIGNATURE"
-            accessibilityLabel="View Echo Signature"
-            onPress={() => navigation.replace('ReflectionRoomEchoSignature')}
-            testID="rr-motif-view-signature"
-          />
-        </ScrollView>
+            <Button
+              variant="primary"
+              size="L"
+              title="VIEW ECHO SIGNATURE"
+              accessibilityLabel="View Echo Signature"
+              onPress={() => navigation.replace('ReflectionRoomEchoSignature')}
+              testID="rr-motif-view-signature"
+            />
+          </ScrollView>
+        </View>
       </SafeAreaView>
+      {/* Outside the SafeAreaView so the scrim also dims the insets. */}
+      {showInfo && (
+        <InfoOverlay
+          pages={[TODAYS_MOTIF.infoOverlay]}
+          onDismiss={() => setShowInfo(false)}
+        />
+      )}
     </BackgroundWrapper>
   );
 };
@@ -153,6 +184,7 @@ const ErrorState: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
+  flex: { flex: 1 },
   // Figma 7128:6075 — 40 below the header, 40 between content and CTA.
   scroll: {
     alignItems: 'center',

@@ -61,6 +61,37 @@ From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. 
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits ~25–40pt lower. That explains most of the 3.5–9% compare mismatch.
 
+## Live production data (signed-in owner account, 2026-12-08)
+
+Captured against PROD after six real chat reflections produced observations in all six families (all `Building history`: first observations). The options are the snapshot's first-observed `action_label`s, so they are longer than Figma's sample text.
+
+| State | Figma link | Reference | App capture | Compare |
+| --- | --- | --- | --- | --- |
+| unselected (Find Your Next Step / Find Your Voice / Ease Overwhelm) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 | ![](reflection-room-mirror-moment/live-unselected-figma.png) | ![](reflection-room-mirror-moment/live-unselected-rn.png) | [compare](reflection-room-mirror-moment/live-unselected-compare.png) |
+| selected (Find Your Next Step) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 | ![](reflection-room-mirror-moment/live-selected-figma.png) | ![](reflection-room-mirror-moment/live-selected-rn.png) | [compare](reflection-room-mirror-moment/live-selected-compare.png) |
+| cooldown after a completed practice | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 | ![](reflection-room-mirror-moment/live-cooldown-figma.png) | ![](reflection-room-mirror-moment/live-cooldown-rn.png) | [compare](reflection-room-mirror-moment/live-cooldown-compare.png) |
+| practice overlay, Helpful = Yes (self_silencing) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8861 | ![](reflection-room-mirror-moment/live-overlay-figma.png) | ![](reflection-room-mirror-moment/live-overlay-rn.png) | [compare](reflection-room-mirror-moment/live-overlay-compare.png) |
+| completion (server accepted) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8153 | ![](reflection-room-mirror-moment/live-completion-figma.png) | ![](reflection-room-mirror-moment/live-completion-rn.png) | [compare](reflection-room-mirror-moment/live-completion-compare.png) |
+
+**Bug fixed (live data):** each option was a fixed 240pt with `adjustsFontSizeToFit`, so "FIND YOUR NEXT STEP" shrank on its own while "FIND YOUR VOICE" stayed at 24pt: one list showed different type sizes. The options now sit in a shrink-wrapped column (`rr-moment-options`: centred, `alignItems: stretch`, `maxWidth: 100%`) and each option has a 240pt minimum, so every option takes the width of the widest label and all labels share Heading S 24/28. With Figma's short labels the column is still 240 wide (no visual change); auto-fit remains only as a last resort for a label wider than the screen. Pinned by `MomentActionButton.test.tsx` and the Mirror Moment screen test.
+
+The completion overlay/practice were driven end to end on PROD: recommend 200, `POST /api/practice/complete` 200, "Practice saved. One small step taken." Re-opening the same family then shows the cooldown line in local time.
+
+## Info overlay — Mirror Moment (`moment-info1`, `moment-info2`, `moment-info3`)
+
+Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD data (2026-12-08, Maestro). Accepted differences: card fill is the app's GlassCard navy, not Figma's grey blur; iOS status bar offset.
+
+| Element | Figma | Node | Code | RN result | Status |
+| --- | --- | --- | --- | --- | --- |
+| Card | 329 wide, 24 pad, 16 radius, hairline, gold glow | 7128:8835 / 8843 / 8853 | `InfoOverlay` default | matches | ✓ |
+| Star | on all three pages | 7128:8840 / 8848 / 8858 | `star` | matches | ✓ |
+| Page 1 | header, star, body 16/24 | 7128:8839 / 8841 | `body` | layout matches; copy is the approved rewrite (no "2-minute" claim) | ✓ copy |
+| Page 2 ("WHEN SHOULD I / USE IT?", found in Dev-Master page 7128:1706) | tight bulleted list, hanging indent, no leads; back + forward 24 apart | 7128:8843 / 8849 / 8850 | `headerDisplay` · `list` + `listMarkers` + `compactList` | matches | ✓ |
+| Page 3 | header, star, body | 7128:8857 / 8859 | `body` | layout matches; copy is the approved §8 text | ✓ copy |
+| Clipping | — | — | — | no clipped text | ✓ |
+| Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`moment-info1/2/3` re-captured 2026-12-08, architect follow-up) | ✓ |
+| Screen readers | only the card is reachable while open | — | header + content wrapper sets `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` (TalkBack ignores `accessibilityViewIsModal`) | pinned by the screen's unit test | ✓ |
+
 ## Component reuse
 
 | Figma instance | RN component | Code Connect | Notes |

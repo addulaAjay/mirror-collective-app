@@ -141,8 +141,8 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
 
     if (!answers) {
       // Defensive — without answers we have nothing to submit. Route to
-      // QuizEntry so the user can start over.
-      navigation.replace('ReflectionRoomQuizEntry');
+      // the landing entry so the user can start over.
+      navigation.replace('ReflectionRoom');
       return;
     }
 

@@ -63,10 +63,8 @@ import ReflectionRoomLandingScreen from '@screens/reflectionRoom/ReflectionRoomL
 import ReflectionRoomLoadingScreen from '@screens/reflectionRoom/ReflectionRoomLoadingScreen';
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
 import ReflectionRoomPracticeCompleteScreen from '@screens/reflectionRoom/ReflectionRoomPracticeCompleteScreen';
-import ReflectionRoomQuizEntryScreen from '@screens/reflectionRoom/ReflectionRoomQuizEntryScreen';
 import ReflectionRoomQuizScreen from '@screens/reflectionRoom/ReflectionRoomQuizScreen';
 import ReflectionRoomTodaysMotifScreen from '@screens/reflectionRoom/ReflectionRoomTodaysMotifScreen';
-import ReflectionRoomWelcomeScreen from '@screens/reflectionRoom/ReflectionRoomWelcomeScreen';
 import ReflectionRoomCommingsoonScreen from '@screens/ReflectionRoomCommingsoonScreen';
 import ResetPasswordScreen from '@screens/ResetPasswordScreen';
 import SignUpScreen from '@screens/SignUpScreen';
@@ -201,14 +199,6 @@ const AuthNavigator = () => (
       component={ReflectionRoomCommingsoonScreen}
     />
     <Stack.Screen
-      name="ReflectionRoomWelcome"
-      component={ReflectionRoomWelcomeScreen}
-    />
-    <Stack.Screen
-      name="ReflectionRoomQuizEntry"
-      component={ReflectionRoomQuizEntryScreen}
-    />
-    <Stack.Screen
       name="ReflectionRoomQuiz"
       component={ReflectionRoomQuizScreen}
     />
@@ -302,14 +292,6 @@ const AuthenticatedNavigator = ({
     <Stack.Screen
       name="ReflectionRoomCommingsoon"
       component={ReflectionRoomCommingsoonScreen}
-    />
-    <Stack.Screen
-      name="ReflectionRoomWelcome"
-      component={ReflectionRoomWelcomeScreen}
-    />
-    <Stack.Screen
-      name="ReflectionRoomQuizEntry"
-      component={ReflectionRoomQuizEntryScreen}
     />
     <Stack.Screen
       name="ReflectionRoomQuiz"

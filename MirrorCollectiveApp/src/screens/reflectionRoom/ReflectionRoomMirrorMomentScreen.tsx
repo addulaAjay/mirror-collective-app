@@ -199,6 +199,10 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                 contentContainerStyle={styles.stateScroll}
                 showsVerticalScrollIndicator={false}
               >
+                <StateTitleRow
+                  onBack={() => navigation.goBack()}
+                  onInfo={() => setShowInfo(true)}
+                />
                 {view.kind === 'loading' && <MomentLoadingBlock />}
                 {view.kind === 'error' && (
                   <MomentStateBlock
@@ -274,18 +278,54 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
             onClose={moment.close}
           />
         )}
-        {showInfo && (
-          <InfoOverlay
-            pages={INFO_PAGES}
-            onDismiss={() => setShowInfo(false)}
-          />
-        )}
       </SafeAreaView>
+      {/* Outside the SafeAreaView so the scrim also dims the insets. */}
+      {showInfo && (
+        <InfoOverlay pages={INFO_PAGES} onDismiss={() => setShowInfo(false)} />
+      )}
     </BackgroundWrapper>
   );
 };
 
 export default ReflectionRoomMirrorMomentScreen;
+
+/**
+ * Back · MIRROR MOMENT · info for the empty/loading/error states, which have
+ * no wave art to carry the info icon. Without it those states had no way
+ * back but Home.
+ */
+const StateTitleRow: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
+  onBack,
+  onInfo,
+}) => (
+  <View style={styles.titleRow}>
+    <Pressable
+      onPress={onBack}
+      accessibilityRole="button"
+      accessibilityLabel={MIRROR_MOMENT.backNav}
+      hitSlop={8}
+      style={styles.iconSlot}
+    >
+      <Image
+        source={require('@assets/back-arrow.png')}
+        style={styles.backArrow}
+        resizeMode="contain"
+      />
+    </Pressable>
+    <Text style={styles.eyebrow} accessibilityRole="header">
+      {MIRROR_MOMENT.eyebrow}
+    </Text>
+    <Pressable
+      onPress={onInfo}
+      accessibilityRole="button"
+      accessibilityLabel="About Mirror Moment"
+      hitSlop={8}
+      style={styles.iconSlot}
+    >
+      <SvgXml xml={MOMENT_INFO_ICON_SVG} width={ICON} height={ICON} />
+    </Pressable>
+  </View>
+);
 
 function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
   return m !== 'analysis_pending' && m !== 'analysis_error';
@@ -375,17 +415,23 @@ const Choices: React.FC<{
   const recommending = phase.kind === 'recommending';
   const message = outcomeMessage(phase, new Date());
   return (
-    <View style={styles.choices} accessibilityRole="radiogroup">
-      {loops.map(loop => (
-        <MomentActionButton
-          key={loop.loop_family}
-          label={loop.action_label}
-          selected={selected?.loop_family === loop.loop_family}
-          disabled={recommending}
-          onPress={() => moment.select(loop.loop_family)}
-          testID={`rr-moment-option-${loop.loop_family}`}
-        />
-      ))}
+    <View style={styles.choices}>
+      <View
+        style={styles.options}
+        accessibilityRole="radiogroup"
+        testID="rr-moment-options"
+      >
+        {loops.map(loop => (
+          <MomentActionButton
+            key={loop.loop_family}
+            label={loop.action_label}
+            selected={selected?.loop_family === loop.loop_family}
+            disabled={recommending}
+            onPress={() => moment.select(loop.loop_family)}
+            testID={`rr-moment-option-${loop.loop_family}`}
+          />
+        ))}
+      </View>
       {message !== null && (
         <Text
           style={styles.outcome}
@@ -416,8 +462,6 @@ const Choices: React.FC<{
 const ICON = 24;
 const CONTENT_WIDTH = scale(345);
 const DIVIDER_WIDTH = scale(227);
-/** Figma 7128:9529: the state block sits ~180 below the header. */
-const STATE_TOP_GAP = 180;
 
 const styles = StyleSheet.create({
   bg: { flex: 1 },
@@ -466,6 +510,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   choices: { alignItems: 'center', gap: spacing.m },
+  // Shrink-wraps to the widest option (min 240) and stretches the others to
+  // it, so every option keeps the same label size (real labels vary).
+  options: {
+    alignSelf: 'center',
+    alignItems: 'stretch',
+    maxWidth: '100%',
+    gap: spacing.m,
+  },
   outcome: {
     fontFamily: fontFamily.body,
     fontSize: fontSize.xs,
@@ -483,7 +535,9 @@ const styles = StyleSheet.create({
   stateScroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    paddingTop: STATE_TOP_GAP,
+    // Title row now sits at the top of every state, as on the Map; the
+    // old 180pt drop only placed a title-less message.
+    paddingTop: spacing.xxxl,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },

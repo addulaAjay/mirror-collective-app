@@ -10,7 +10,7 @@ const mockReplace = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ replace: mockReplace, navigate: jest.fn() }),
-  // No answers: the screen routes back to the quiz entry and submits nothing.
+  // No answers: the screen routes back to the landing entry and submits nothing.
   useRoute: () => ({ params: {} }),
   useFocusEffect: jest.fn(),
 }));
@@ -57,7 +57,7 @@ afterEach(() => {
 
 async function renderScreen(): Promise<void> {
   render(
-    <JourneyProvider initialWelcomeSeen>
+    <JourneyProvider>
       <ReflectionRoomLoadingScreen />
     </JourneyProvider>,
   );

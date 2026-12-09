@@ -1,4 +1,4 @@
-// @visual-qa none: motif id rename only (star → burst), no styling change
+// @visual-qa reflection-room-launch
 // ImageOptionButton.tsx
 import React from 'react';
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
@@ -17,9 +17,15 @@ const SYMBOL_MOTIF_MAP: Record<ImageOptionSymbol, string> = {
 };
 
 interface Props {
-  symbolType: ImageOptionSymbol;
+  /** Archetype quiz symbols. Ignored when motifKey is given. */
+  symbolType?: ImageOptionSymbol;
+  /** Any MOTIF_SVG key (Reflection Room Q3 uses the motif icons). */
+  motifKey?: string;
   selected: boolean;
   onPress: () => void;
+  /** Circle diameter in px. Default: Figma 203:2425 (120, scaled). */
+  size?: number;
+  accessibilityLabel?: string;
 }
 
 // Figma 203:2425 — 120×120 circle. Use scale() so on smaller devices the
@@ -27,27 +33,48 @@ interface Props {
 // scaled grid container (otherwise items wrap into a single column).
 const SIZE = scale(120);
 
-const renderSymbol = (symbolType: ImageOptionSymbol) => {
-  const motifKey = SYMBOL_MOTIF_MAP[symbolType];
-  const svg = MOTIF_SVG[motifKey];
-  if (!svg) return null;
-  return <SvgXml xml={svg} width="80%" height="80%" />;
+const resolveSvg = (motifKey?: string, symbolType?: ImageOptionSymbol) => {
+  const key = motifKey ?? (symbolType ? SYMBOL_MOTIF_MAP[symbolType] : '');
+  return MOTIF_SVG[key] ?? MOTIF_SVG[key.replace(/_/g, '-')] ?? null;
 };
 
-const ImageOptionButton = ({ symbolType, selected, onPress }: Props) => (
-  <TouchableOpacity
-    onPress={onPress}
-    activeOpacity={0.9}
-    style={styles.touchable}
-  >
-    <View style={[styles.container, selected && styles.selected]}>
-      <View
-        style={[styles.background, selected && styles.selectedBackground]}
-      />
-      <View style={styles.symbolWrapper}>{renderSymbol(symbolType)}</View>
-    </View>
-  </TouchableOpacity>
-);
+const ImageOptionButton = ({
+  symbolType,
+  motifKey,
+  selected,
+  onPress,
+  size = SIZE,
+  accessibilityLabel,
+}: Props) => {
+  const svg = resolveSvg(motifKey, symbolType);
+  const box = { width: size, height: size };
+  const circle = { ...box, borderRadius: size / 2 };
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.9}
+      style={[styles.touchable, box]}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <View style={[styles.container, box, selected && styles.selected]}>
+        <View
+          testID="image-option-background"
+          style={[
+            styles.background,
+            circle,
+            selected && styles.selectedBackground,
+            selected && circle,
+          ]}
+        />
+        <View style={styles.symbolWrapper}>
+          {svg ? <SvgXml xml={svg} width="80%" height="80%" /> : null}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 export default ImageOptionButton;
 
