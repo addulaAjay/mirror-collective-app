@@ -18,6 +18,10 @@
 | analysis-pending (`analysis_pending`) | no Figma frame yet | — | ![](reflection-room-echo-signature/analysis-pending-rn.png) | — |
 | analysis-pending-empty (no loops, `analysis_status: pending`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 (loading layout; processing copy from handoff) | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/analysis-pending-empty-rn.png) | — |
 | analysis-error-empty (no loops, `analysis_status: error`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 (error layout; copy from handoff) | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/analysis-error-empty-rn.png) | — |
+| SE bottom (`four_mixed`, iPhone SE 3rd gen, 375×667, text size Large, scrolled) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6439 | ![](reflection-room-echo-signature/three-cards-figma.png) | ![](reflection-room-echo-signature/se-bottom-rn.png) | — (different device width) |
+| SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-signature/se-xxxl-rn.png) | — |
+
+SE checks (iPhone SE 3rd gen, signed out, mock client): with three cards the content is 699pt tall in a 579pt viewport, so OPEN ECHO MAP sits 120pt below the fold and is reached by scrolling (`se-bottom`); Maestro `scroll` / `scrollUntilVisible` reach it and tapping it opens the Echo Map. Raw coordinate `swipe` steps (50%,80% → 50%,25%, also with 1000/1500ms) did not move the ScrollView on the SE simulator, which is a Maestro gesture quirk, not an app bug: the label matches and the list scrolls by hand and with `scroll`. On the iPhone 16 Pro the button is on screen without scrolling. At the largest accessibility text size the title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO SIGNATURE" wraps by word instead of breaking mid-word (`se-xxxl`).
 
 The analysis-pending, analysis-pending-empty and analysis-error-empty captures were retaken after the architect-review fixes (Retry on the pending notice; no empty-result copy while analysis is pending or failed). The error capture forces a failed first fetch (the QA helper points the mock at an unknown scenario, so `parseSnapshot` rejects it). The loading capture uses 120s of mock latency.
 
@@ -57,7 +61,7 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 | Card icon | 40pt glyph, 16 gap to heading | 7938:2852 | shared loop SVGs at 64 in a 40 slot | glyph ~40pt | ✓ |
 | Reflection line | Body S Italic 16/24, paragraph-2, full width | 7938:2857 | `bodyItalic` + `fontStyle: 'italic'` | matches; not truncated | ✓ |
 | CTA | Component 5, Heading S, "OPEN ECHO MAP" | 7128:6805 | `Button primary L` | matches | ✓ |
-| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` · `STATE_TOP_GAP` | matches | ✓ |
+| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` (`stateScroll` gap) | 40 below the title row: the title row now sits above every state, so the 180pt drop is gone (it pushed the CTA off an SE screen) | ✓ by design |
 | Error state | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:6806 | `StateBlock` | matches | ✓ |
 | Loading | header ~85 below header, indicator, "Your reflection is taking shape." | 7128:7468 | `LOADING_TOP_GAP` · `ActivityIndicator` | header aligned; spinner instead of the icon row | ✓ see gaps |
 

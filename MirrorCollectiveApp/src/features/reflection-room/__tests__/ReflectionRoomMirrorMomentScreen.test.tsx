@@ -48,6 +48,7 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { __setPrefsClientForTests, __setRRClientV11ForTests } from '../v11';
 import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
@@ -686,5 +687,15 @@ describe('ReflectionRoomMirrorMomentScreen — empty state keeps navigation', ()
     fireEvent.press(screen.getByLabelText('Back'));
     expect(mockGoBack).toHaveBeenCalled();
     expect(screen.getByLabelText('About Mirror Moment')).toBeTruthy();
+  });
+});
+
+describe('Mirror Moment — large text', () => {
+  it('caps font scaling on the title', async () => {
+    useClient(sixFamilies);
+    await renderScreen();
+    expect(screen.getByText('MIRROR MOMENT').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
   });
 });

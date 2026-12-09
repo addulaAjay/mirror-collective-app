@@ -61,6 +61,7 @@ import {
   spacing,
   textShadow,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -241,7 +242,11 @@ const SignatureTitle: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
           resizeMode="contain"
         />
       </Pressable>
-      <Text style={styles.eyebrow} accessibilityRole="header">
+      <Text
+        style={styles.eyebrow}
+        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        accessibilityRole="header"
+      >
         {ECHO_SIGNATURE.eyebrow}
       </Text>
       <Pressable
@@ -330,7 +335,11 @@ const LoadingBlock: React.FC<LoadingBlockProps> = ({
   onRetry,
 }) => (
   <View style={styles.stateBlock} accessibilityLiveRegion="polite">
-    <Text style={styles.stateHeader} accessibilityRole="header">
+    <Text
+      style={styles.stateHeader}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {ECHO_SIGNATURE.loadingHeader}
     </Text>
     <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
@@ -364,7 +373,11 @@ const StateBlock: React.FC<StateBlockProps> = ({
   onPress,
 }) => (
   <View style={styles.stateBlock}>
-    <Text style={styles.stateHeader} accessibilityRole="header">
+    <Text
+      style={styles.stateHeader}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {header}
     </Text>
     <Text style={styles.stateBody}>{body}</Text>

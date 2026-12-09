@@ -49,6 +49,7 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import {
   __setPrefsClientForTests,
@@ -537,4 +538,19 @@ describe('Echo Signature — accessibility', () => {
       expect(screen.getByLabelText('Back')).toBeTruthy();
     },
   );
+});
+
+describe('Echo Signature — large text', () => {
+  it('caps font scaling on the title and the loading heading', async () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expect(
+      screen.getByText('YOUR ECHO SIGNATURE IS LOADING...').props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
+    await renderScreen();
+    expect(screen.getByText('ECHO SIGNATURE').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
+  });
 });

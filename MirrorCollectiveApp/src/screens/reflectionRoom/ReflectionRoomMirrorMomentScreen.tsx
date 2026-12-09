@@ -82,6 +82,7 @@ import {
   spacing,
   textShadow,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -312,7 +313,11 @@ const StateTitleRow: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
         resizeMode="contain"
       />
     </Pressable>
-    <Text style={styles.eyebrow} accessibilityRole="header">
+    <Text
+      style={styles.eyebrow}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {MIRROR_MOMENT.eyebrow}
     </Text>
     <Pressable
@@ -373,7 +378,11 @@ const OptionsState: React.FC<OptionsStateProps> = ({
             resizeMode="contain"
           />
         </Pressable>
-        <Text style={styles.eyebrow} accessibilityRole="header">
+        <Text
+          style={styles.eyebrow}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          accessibilityRole="header"
+        >
           {MIRROR_MOMENT.eyebrow}
         </Text>
         <View style={styles.iconSlot} />

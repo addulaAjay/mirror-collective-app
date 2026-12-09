@@ -66,6 +66,7 @@ import {
   spacing,
   textShadow,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -228,10 +229,10 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
             )}
           </ScrollView>
         </View>
-
-        {selected && <LoopOverlay loop={selected} onDismiss={closeDetail} />}
       </SafeAreaView>
-      {/* Outside the SafeAreaView so the scrim also dims the insets. */}
+      {/* Overlays sit outside the SafeAreaView so their scrim also dims the
+          status-bar and home-indicator insets. */}
+      {selected && <LoopOverlay loop={selected} onDismiss={closeDetail} />}
       {showInfo && (
         <InfoOverlay pages={INFO_PAGES} onDismiss={() => setShowInfo(false)} />
       )}
@@ -281,7 +282,11 @@ const TitleBlock: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
           resizeMode="contain"
         />
       </Pressable>
-      <Text style={styles.title} accessibilityRole="header">
+      <Text
+        style={styles.title}
+        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        accessibilityRole="header"
+      >
         {ECHO_MAP.eyebrow}
       </Text>
       <Pressable
@@ -308,7 +313,11 @@ const LoadingBlock: React.FC<{ body?: string; onRetry?: () => void }> = ({
   onRetry,
 }) => (
   <View style={styles.loadingBlock} accessibilityLiveRegion="polite">
-    <Text style={styles.heading} accessibilityRole="header">
+    <Text
+      style={styles.heading}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {ECHO_MAP.loadingHeader}
     </Text>
     {body !== undefined && <Text style={styles.stateBody}>{body}</Text>}
@@ -342,7 +351,11 @@ const StateBlock: React.FC<StateBlockProps> = ({
   onPress,
 }) => (
   <View style={styles.stateBlock}>
-    <Text style={styles.heading} accessibilityRole="header">
+    <Text
+      style={styles.heading}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {header}
     </Text>
     <Text style={styles.stateBody}>{body}</Text>
@@ -363,8 +376,6 @@ const StateBlock: React.FC<StateBlockProps> = ({
 const ICON_SIZE = 24;
 const CONTENT_WIDTH = scale(345);
 const FIELD_SIZE = CONTENT_WIDTH;
-/** Figma 7128:3099: the error block sits ~180 below the header. */
-const STATE_TOP_GAP = 180;
 
 const headingGlow = {
   textShadowColor: textShadow.glow.color,
@@ -441,10 +452,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loadingBlock: { alignItems: 'center', gap: spacing.xxxl },
+  // No extra drop: the Back · title · info row now sits above every state,
+  // as on Echo Signature, so the old 180pt gap pushed the CTA below the fold
+  // on an iPhone SE.
   stateBlock: {
     alignItems: 'center',
     gap: spacing.xxxl,
-    paddingTop: STATE_TOP_GAP - spacing.xxxl,
   },
   stateBody: {
     fontFamily: fontFamily.body,

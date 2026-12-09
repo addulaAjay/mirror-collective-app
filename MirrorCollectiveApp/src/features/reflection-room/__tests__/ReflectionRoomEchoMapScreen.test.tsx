@@ -50,6 +50,7 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { trendColor } from '../components/trendColors';
 import {
@@ -591,5 +592,27 @@ describe('ReflectionRoomEchoMapScreen — empty state keeps navigation', () => {
     fireEvent.press(screen.getByLabelText('Back'));
     expect(mockGoBack).toHaveBeenCalled();
     expect(screen.getByLabelText('About the Echo Map')).toBeTruthy();
+  });
+});
+
+describe('Echo Map — large text', () => {
+  // The app-wide Text.defaultProps cap is ignored under React 19, so the
+  // Cormorant titles cap themselves: uncapped, "ECHO MAP" broke mid-word at
+  // the largest accessibility size on an iPhone SE.
+  it('caps font scaling on the title and the state heading', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByText('ECHO MAP').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
+  });
+
+  it('caps font scaling on the loading heading', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    expect(
+      screen.getByText('YOUR ECHO MAP IS LOADING...').props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
   });
 });

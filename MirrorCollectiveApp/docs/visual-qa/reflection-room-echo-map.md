@@ -18,8 +18,14 @@
 | detail-building-history (Agency, `six_families`) | 7744:2750 layout, handoff §7 copy | — | ![](reflection-room-echo-map/detail-building-history-rn.png) | — |
 | empty (`insufficient_evidence`) | no Map frame; Signature message layout + handoff copy | — | ![](reflection-room-echo-map/empty-rn.png) | — |
 | analysis-pending (`analysis_pending`) | no Figma frame | — | ![](reflection-room-echo-map/analysis-pending-rn.png) | — |
+| SE error (iPhone SE 3rd gen, 375×667, text size Large) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2795 | ![](reflection-room-echo-map/error-figma.png) | ![](reflection-room-echo-map/se-error-rn.png) | — (different device width) |
+| SE detail overlay (Pressure, iPhone SE) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7744-2750 (card only) | ![](reflection-room-echo-map/detail-figma.png) | ![](reflection-room-echo-map/se-detail-rn.png) | — |
+| SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-map/se-xxxl-rn.png) | — |
 
 The three-families capture uses the `four_mixed` fixture cut to its first three loops (grief softening, overwhelm rising, pressure steady), so all three trend colours appear; the QA helper does the cut, the app has no 3-loop fixture. The error capture points the mock at an unknown scenario so `parseSnapshot` rejects it. The loading capture uses 120s of mock latency. The detail Figma reference is the overlay card alone (217×300) while the app capture is the full screen, so its compare mismatch percentage is not meaningful; the card was compared by eye.
+
+SE checks (iPhone SE 3rd gen, signed out, mock client): the error state now has no extra 180pt drop above it, because the Back · title · info row already sits above every state, so TRY AGAIN / OPEN MIRROR CHAT stay well above the fold. The detail overlay is rendered outside the SafeAreaView, so its scrim also dims the status-bar and home-indicator insets and it is its own screen-reader element. At the largest accessibility text size the title and state headings cap their scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO MAP" no longer breaks mid-word; body text still scales fully.
+
 
 ## Behavior
 
@@ -56,7 +62,7 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 | Detail type | family Heading M 28/32 · trend + intensity Heading XS Italic 20/24 · hint Body XS Italic 14/20 | 7744:2750 | `headingItalic` + italic style | matches | ✓ |
 | Detail line box | translucent-white gradient, 0.25 border, r8, 144 tall | 7744:2728 | `glassGradient.echoPrimary` (bg layer) · `radius.xs` · min 144 | matches | ✓ |
 | Loading | title over icon-only field | 7128:3134 | `EchoMapSkeleton` | matches; ring spacing differs as above | ✓ |
-| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:2795 | `StateBlock` · `Button` | matches | ✓ |
+| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN, ~180 below header | 7128:2795 | `StateBlock` · `Button`, 40 below the title row (no extra drop) | the title row now sits above every state, so the block starts 40pt under it; the 180pt drop pushed the CTA off an SE screen | ✓ by design |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–9% compare mismatch on the full-screen states.
 
