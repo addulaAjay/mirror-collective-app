@@ -1,14 +1,16 @@
 /**
- * Smoke + matrix tests for the Mirror Moment screen.
- *  - Renders eyebrow + subhead from §12.10.
- *  - Generates 3 button labels via labelFor(loop, tone) — never hardcoded.
- *  - Tap navigates to PracticeOverlay with surface=mirror_moment.
- *  - Empty + error states render canonical strings.
- *  - Info icon opens InfoOverlay with §12.10 page 1.
+ * Mirror Moment on the rr-1.1 snapshot store (handoff V1.1 §9–§14, §16
+ * "Safety and retries"): select → Continue → practice overlay → Done →
+ * completion, with every unavailable reason, duplicate taps and timeouts.
  */
 
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  type RenderResult,
+} from '@testing-library/react-native';
 import React from 'react';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
@@ -21,27 +23,22 @@ const mockGoBack = jest.fn();
 
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
-  const ReactInner = require('react');
   return {
     ...actual,
-    useNavigation: () => ({
-      navigate: mockNavigate,
-      replace: jest.fn(),
-      goBack: mockGoBack,
-    }),
-    useRoute: () => ({ params: {} }),
-    useFocusEffect: (cb: () => void | (() => void)) => {
-      ReactInner.useEffect(() => {
-        const teardown = cb();
-        return typeof teardown === 'function' ? teardown : undefined;
-      }, []);
-    },
+    useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+    useFocusEffect: (cb: () => void | (() => void)) =>
+      require('react').useEffect(cb, [cb]),
   };
 });
 
 jest.mock('@components/BackgroundWrapper', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: ({ children }: any) => <View>{children}</View> };
+  return {
+    __esModule: true,
+    default: ({ children }: { children: React.ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
 });
 
 jest.mock('@components/LogoHeader', () => {
@@ -49,154 +46,516 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-const mockGetSnapshot = jest.fn();
-jest.mock('@features/reflection-room/api', () => ({
-  __esModule: true,
-  getReflectionRoomClient: () => ({
-    getSnapshot: mockGetSnapshot,
-  }),
-}));
-
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
-import { JourneyProvider } from '../state/JourneyContext';
-import type { LoopState, MotifPayload, SnapshotResponse } from '../api/types';
 
-const motif: MotifPayload = {
-  motif_id: 'spiral',
-  motif_name: 'Spiral',
-  icon: '🌀',
-  element: 'Fire',
-  tone_tag: 'Evolution',
-  why_text: 'why',
-  room_skin: 'Spiral Room',
-  scores: {},
-  explanation: [],
-  override_allowed: false,
+import { __setRRClientV11ForTests } from '../v11';
+import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
+import sixFamilies from '../v11/__fixtures__/six_families.json';
+import { RRApiErrorV11, type RRClientV11 } from '../v11/client';
+import { mockPracticeFor } from '../v11/mockPractices';
+import { COMPLETION_TIMEOUT_MS } from '../v11/practiceCompletion';
+import { formatNextEligible } from '../v11/recommendPractice';
+import type {
+  CompletePracticeRequestV11,
+  RecommendPracticeRequestV11,
+  RecommendPracticeResponseV11,
+} from '../v11/types';
+
+const SIX_V2 = {
+  ...sixFamilies,
+  snapshot_id: 'snap_six_v2',
+  generated_at: '2026-09-28T13:00:00Z',
 };
 
-function makeLoop(overrides: Partial<LoopState>): LoopState {
+function recFor(
+  req: RecommendPracticeRequestV11,
+): RecommendPracticeResponseV11 {
   return {
-    loop_id: 'pressure',
-    tone_state: 'rising',
-    intensity_score: 0.7,
-    intensity_label: 'High',
-    last_seen: '2026-05-04T00:00:00Z',
-    recently_changed: false,
-    narrative_stage: null,
-    icon: '🔺',
-    reflection_line: 'reflection',
-    ...overrides,
+    recommendation_id: `rec_${req.loop_family}`,
+    snapshot_id: req.snapshot_id,
+    loop_family: req.loop_family,
+    trend_state: req.trend_state,
+    config_version: 'rr-1.1',
+    practice: mockPracticeFor(req.loop_family, req.trend_state),
   };
 }
 
-function makeSnapshot(loops: LoopState[]): SnapshotResponse {
-  return {
-    session_id: 'sess-1',
-    motif_context: { motif_id: 'spiral', room_skin: 'Spiral Room' },
-    loops,
-    updated_at: '2026-05-04T00:00:00Z',
+interface Fake {
+  getSnapshot: jest.Mock;
+  recommendPractice: jest.Mock;
+  completePractice: jest.Mock;
+}
+
+function useClient(...snapshots: unknown[]): Fake {
+  const getSnapshot = jest.fn();
+  snapshots.forEach(s => getSnapshot.mockResolvedValueOnce(s));
+  getSnapshot.mockResolvedValue(snapshots[snapshots.length - 1]);
+  const fake: Fake = {
+    getSnapshot,
+    recommendPractice: jest.fn(async (req: RecommendPracticeRequestV11) =>
+      recFor(req),
+    ),
+    completePractice: jest.fn(async (req: CompletePracticeRequestV11) => ({
+      completion_id: `cmp_${req.completion_event_id}`,
+      completed_at: '2026-12-06T10:00:00Z',
+    })),
   };
+  __setRRClientV11ForTests(fake as unknown as RRClientV11);
+  return fake;
 }
 
-function renderWithJourney(opts: { snapshot?: SnapshotResponse | null } = {}) {
-  return render(
-    <JourneyProvider
-      initialState={{
-        sessionId: 'sess-1',
-        motif,
-        snapshot: opts.snapshot ?? null,
-      }}
-      initialWelcomeSeen={true}
-    >
-      <ReflectionRoomMirrorMomentScreen />
-    </JourneyProvider>,
-  );
+async function renderScreen(): Promise<RenderResult> {
+  const r = render(<ReflectionRoomMirrorMomentScreen />);
+  await act(async () => {});
+  return r;
 }
 
-describe('ReflectionRoomMirrorMomentScreen', () => {
-  beforeEach(() => {
-    mockNavigate.mockReset();
-    mockGoBack.mockReset();
-    mockGetSnapshot.mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockReset();
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValue('true');
+async function press(testIdOrLabel: { id?: string; label?: string }) {
+  const el = testIdOrLabel.id
+    ? screen.getByTestId(testIdOrLabel.id)
+    : screen.getByLabelText(testIdOrLabel.label!);
+  await act(async () => {
+    fireEvent.press(el);
   });
+}
 
-  describe('active state', () => {
-    const snap = makeSnapshot([
-      makeLoop({ loop_id: 'overwhelm', tone_state: 'rising' }),
-      makeLoop({ loop_id: 'pressure', tone_state: 'steady' }),
-      makeLoop({ loop_id: 'grief', tone_state: 'softening' }),
+const options = () => screen.getAllByTestId(/^rr-moment-option-/);
+const continueButton = () => screen.getByTestId('rr-moment-continue');
+const selectFamily = (label: string) => press({ label });
+const tapContinue = () => press({ id: 'rr-moment-continue' });
+const tapDone = () => press({ id: 'rr-practice-done' });
+
+async function openPractice(fake: Fake, label = 'Ease Pressure') {
+  await renderScreen();
+  await selectFamily(label);
+  await tapContinue();
+  expect(fake.recommendPractice).toHaveBeenCalled();
+  expect(screen.getByTestId('rr-practice')).toBeTruthy();
+}
+
+beforeEach(() => {
+  mockNavigate.mockReset();
+  mockGoBack.mockReset();
+});
+
+afterEach(() => {
+  __setRRClientV11ForTests(null);
+  jest.useRealTimers();
+});
+
+describe('Mirror Moment — selection', () => {
+  it('shows the snapshot top three as action labels, in ranking order', async () => {
+    useClient(sixFamilies);
+    await renderScreen();
+    expect(screen.getByText('MIRROR MOMENT')).toBeTruthy();
+    expect(options().map(o => o.props.accessibilityLabel)).toEqual([
+      'Soften Grief',
+      'Ease Overwhelm',
+      'Ease Pressure',
     ]);
+    expect(screen.queryByLabelText('Reclaim Voice')).toBeNull();
+  });
 
-    it('renders eyebrow + subhead from §12.10', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => {
-        expect(getByText('MIRROR MOMENT')).toBeTruthy();
-        expect(getByText('Choose one small shift.')).toBeTruthy();
+  it('keeps Continue disabled until an option is chosen (unselected)', async () => {
+    const fake = useClient(sixFamilies);
+    await renderScreen();
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    await tapContinue();
+    expect(fake.recommendPractice).not.toHaveBeenCalled();
+  });
+
+  it('marks one option selected and enables Continue (selected)', async () => {
+    useClient(sixFamilies);
+    await renderScreen();
+    await selectFamily('Ease Overwhelm');
+    const states = options().map(o => o.props.accessibilityState.selected);
+    expect(states).toEqual([false, true, false]);
+    expect(continueButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('shows the no-evidence state with Open Mirror Chat and no options', async () => {
+    useClient(insufficientEvidence);
+    await renderScreen();
+    expect(screen.queryAllByTestId(/^rr-moment-option-/)).toHaveLength(0);
+    await press({ label: 'Open Mirror Chat' });
+    expect(mockNavigate).toHaveBeenCalledWith('MirrorChat');
+  });
+});
+
+describe('Mirror Moment — accessibility', () => {
+  it('hides the header and content from screen readers while the practice is open', async () => {
+    const fake = useClient(sixFamilies);
+    const bg = () =>
+      screen.getByTestId('rr-moment-background', {
+        includeHiddenElements: true,
       });
+    await renderScreen();
+    expect(bg().props.importantForAccessibility).toBe('auto');
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(fake.recommendPractice).toHaveBeenCalled();
+    expect(bg().props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(bg().props.accessibilityElementsHidden).toBe(true);
+    expect(
+      screen.getByTestId('logo-header', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('logo-header')).toBeNull();
+  });
+});
+
+describe('Mirror Moment — recommendation', () => {
+  it('requests the selected family with its trend and the shown snapshot_id', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake, 'Ease Pressure');
+    const [req, key] = fake.recommendPractice.mock.calls[0];
+    expect(req).toEqual({
+      snapshot_id: 'snap_six_families',
+      loop_family: 'pressure',
+      trend_state: 'rising',
+      source_screen: 'mirror_moment',
+    });
+    expect(typeof key).toBe('string');
+    expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
+    expect(screen.getByText('Inhale for 4')).toBeTruthy();
+    expect(screen.queryByText(/two minute/i)).toBeNull();
+  });
+
+  it('shows cooldown with the next eligible local time and keeps the options', async () => {
+    const fake = useClient(sixFamilies);
+    const next = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('cooldown_active', 'cooldown', next),
+    );
+    await renderScreen();
+    await selectFamily('Soften Grief');
+    await tapContinue();
+
+    const when = formatNextEligible(next, new Date());
+    expect(
+      screen.getByText(
+        `This practice is resting until ${when}. You can choose another shift.`,
+      ),
+    ).toBeTruthy();
+    expect(options()).toHaveLength(3);
+
+    await selectFamily('Ease Overwhelm');
+    expect(screen.queryByText(/resting until/)).toBeNull();
+  });
+
+  it('shows the no-eligible-practice message', async () => {
+    const fake = useClient(sixFamilies);
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('no_eligible_practice', 'none'),
+    );
+    await renderScreen();
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(
+      screen.getByText(
+        'There’s no practice for this pattern right now. You can choose another shift.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+  });
+
+  it('on stale_snapshot refreshes the snapshot, then retries on the new one with a new key', async () => {
+    const fake = useClient(sixFamilies, SIX_V2);
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('stale_snapshot', 'stale'),
+    );
+    await renderScreen();
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+    // Selection survives because pressure is still shown.
+    expect(continueButton().props.accessibilityState.disabled).toBe(false);
+
+    await tapContinue();
+    const [first, firstKey] = fake.recommendPractice.mock.calls[0];
+    const [second, secondKey] = fake.recommendPractice.mock.calls[1];
+    expect(first.snapshot_id).toBe('snap_six_families');
+    expect(second.snapshot_id).toBe('snap_six_v2');
+    expect(secondKey).not.toBe(firstKey);
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+  });
+
+  it('a retry after a failed request reuses the same idempotency key', async () => {
+    const fake = useClient(sixFamilies);
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('network_error', 'offline'),
+    );
+    await renderScreen();
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(screen.getByText(/couldn’t load that practice/)).toBeTruthy();
+    await tapContinue();
+    const keys = fake.recommendPractice.mock.calls.map(c => c[1]);
+    expect(keys[1]).toBe(keys[0]);
+  });
+});
+
+describe('Mirror Moment — practice and completion', () => {
+  it('Close leaves without completing and keeps the selection', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    await press({ id: 'rr-practice-close' });
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.completePractice).not.toHaveBeenCalled();
+    expect(options()[2].props.accessibilityState.selected).toBe(true);
+  });
+
+  it('Done completes once, refreshes the snapshot and opens the completion screen', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    await press({ id: 'rr-practice-helpful-yes' });
+    await tapDone();
+
+    expect(fake.completePractice).toHaveBeenCalledTimes(1);
+    const req = fake.completePractice.mock.calls[0][0];
+    expect(req).toMatchObject({
+      recommendation_id: 'rec_pressure',
+      snapshot_id: 'snap_six_families',
+      practice_id: 'breath_4_6',
+      source_screen: 'mirror_moment',
+      helpful: true,
+    });
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(mockNavigate).toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      { completionId: `cmp_${req.completion_event_id}` },
+    );
+    // The refreshed snapshot is shown as the backend sent it; the app never
+    // changes a score itself.
+    expect(options().map(o => o.props.accessibilityLabel)).toEqual([
+      'Soften Grief',
+      'Ease Overwhelm',
+      'Ease Pressure',
+    ]);
+  });
+
+  it('a failed post-completion refresh never re-submits the saved completion (§13)', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    fake.getSnapshot.mockRejectedValue(new RRApiErrorV11('network_error', 'x'));
+    await tapDone();
+    await act(async () => {});
+
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(fake.completePractice).toHaveBeenCalledTimes(1);
+    expect(
+      mockNavigate.mock.calls.filter(
+        c => c[0] === 'ReflectionRoomPracticeComplete',
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    // The last good snapshot stays on screen.
+    expect(options()).toHaveLength(3);
+  });
+
+  it('after a failed save Helpful is locked: the retry resends the original answer', async () => {
+    const fake = useClient(sixFamilies);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('network_error', 'offline'),
+    );
+    await openPractice(fake);
+    await press({ id: 'rr-practice-helpful-yes' });
+    await tapDone();
+    expect(screen.getByText(/couldn’t save your practice/)).toBeTruthy();
+
+    await press({ id: 'rr-practice-helpful-no' });
+    expect(
+      screen.getByTestId('rr-practice-helpful-yes').props.accessibilityState
+        .selected,
+    ).toBe(true);
+    expect(
+      screen.getByTestId('rr-practice-helpful-no').props.accessibilityState
+        .selected,
+    ).toBe(false);
+
+    await tapDone();
+    expect(fake.completePractice).toHaveBeenCalledTimes(2);
+    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
+    expect(b.helpful).toBe(true);
+    expect(b).toEqual(a);
+  });
+
+  it('Close is disabled while the completion is saving', async () => {
+    const fake = useClient(sixFamilies);
+    let accept!: (v: unknown) => void;
+    fake.completePractice.mockReturnValueOnce(
+      new Promise(res => {
+        accept = res;
+      }),
+    );
+    await openPractice(fake);
+    await tapDone();
+    const close = screen.getByTestId('rr-practice-close');
+    expect(close.props.accessibilityState.disabled).toBe(true);
+    await press({ id: 'rr-practice-close' });
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    await act(async () => {
+      accept({ completion_id: 'cmp_1', completed_at: '2026-12-06T10:00:00Z' });
+    });
+  });
+
+  it('a duplicate Done tap submits one completion and navigates once', async () => {
+    const fake = useClient(sixFamilies);
+    let accept!: (v: unknown) => void;
+    fake.completePractice.mockReturnValueOnce(
+      new Promise(res => {
+        accept = res;
+      }),
+    );
+    await openPractice(fake);
+
+    const done = screen.getByTestId('rr-practice-done');
+    await act(async () => {
+      fireEvent.press(done);
+      fireEvent.press(done);
+    });
+    await act(async () => {
+      accept({ completion_id: 'cmp_1', completed_at: '2026-12-06T10:00:00Z' });
     });
 
-    it('generates 3 buttons via the §6.2 (loop, tone) matrix', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => {
-        // Each label comes from labelFor() — never hardcoded.
-        expect(getByText('Ease Overwhelm')).toBeTruthy();
-        expect(getByText('Reclaim Balance')).toBeTruthy();
-        expect(getByText('Soften Grief')).toBeTruthy();
-      });
-    });
+    expect(fake.completePractice).toHaveBeenCalledTimes(1);
+    expect(
+      mockNavigate.mock.calls.filter(
+        c => c[0] === 'ReflectionRoomPracticeComplete',
+      ),
+    ).toHaveLength(1);
+  });
 
-    it('tap navigates to PracticeOverlay with surface=mirror_moment', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByLabelText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => getByLabelText('Ease Overwhelm'));
-      fireEvent.press(getByLabelText('Ease Overwhelm'));
-      expect(mockNavigate).toHaveBeenCalledWith(
-        'ReflectionRoomPracticeOverlay',
-        {
-          loopId: 'overwhelm',
-          toneState: 'rising',
-          surface: 'mirror_moment',
-        },
+  it('a timed-out completion shows no success, and the retry reuses the completion_event_id', async () => {
+    const fake = useClient(sixFamilies);
+    fake.completePractice.mockReturnValueOnce(new Promise(() => undefined));
+    await openPractice(fake);
+
+    jest.useFakeTimers();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('rr-practice-done'));
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(COMPLETION_TIMEOUT_MS);
+    });
+    jest.useRealTimers();
+
+    expect(screen.getByText(/couldn’t save your practice/)).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      expect.anything(),
+    );
+
+    await tapDone();
+    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
+    expect(b.completion_event_id).toBe(a.completion_event_id);
+    expect(b).toEqual(a);
+    expect(mockNavigate).toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      { completionId: `cmp_${a.completion_event_id}` },
+    );
+  });
+
+  it('a new practice run after closing gets a new completion_event_id', async () => {
+    const fake = useClient(sixFamilies);
+    fake.completePractice
+      .mockRejectedValueOnce(new RRApiErrorV11('network_error', 'offline'))
+      .mockRejectedValueOnce(new RRApiErrorV11('network_error', 'offline'));
+    await openPractice(fake);
+    await tapDone();
+    await press({ id: 'rr-practice-close' });
+    await tapContinue();
+    await tapDone();
+    const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
+    expect(b.completion_event_id).not.toBe(a.completion_event_id);
+  });
+});
+
+describe('Mirror Moment — B7 error codes', () => {
+  it.each(['family_not_in_snapshot', 'trend_mismatch'] as const)(
+    'on %s refreshes the snapshot and asks the user to choose again',
+    async code => {
+      const fake = useClient(sixFamilies, SIX_V2);
+      fake.recommendPractice.mockRejectedValueOnce(
+        new RRApiErrorV11(code, code),
       );
-    });
+      await renderScreen();
+      await selectFamily('Ease Pressure');
+      await tapContinue();
 
-    it('back arrow has accessibility label "My Reflection Room"', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByLabelText } = renderWithJourney({ snapshot: snap });
-      await waitFor(() => {
-        expect(getByLabelText('My Reflection Room')).toBeTruthy();
-      });
-    });
+      expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+      expect(screen.queryByTestId('rr-practice')).toBeNull();
+    },
+  );
 
-    it('info icon opens the §12.10 InfoOverlay (page 1 header)', async () => {
-      mockGetSnapshot.mockResolvedValue(snap);
-      const { getByLabelText, getByText } = renderWithJourney({
-        snapshot: snap,
-      });
-      await waitFor(() => getByLabelText('About Mirror Moment'));
-      fireEvent.press(getByLabelText('About Mirror Moment'));
-      await waitFor(() => {
-        expect(getByText('WHAT IS A MIRROR MOMENT?')).toBeTruthy();
-      });
-    });
+  it('an idempotency error shows the generic line and the next tap uses a new key', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const fake = useClient(sixFamilies);
+    fake.recommendPractice.mockRejectedValueOnce(
+      new RRApiErrorV11('idempotency_conflict', 'reused'),
+    );
+    await renderScreen();
+    await selectFamily('Ease Pressure');
+    await tapContinue();
+    expect(screen.getByText(/couldn’t load that practice/)).toBeTruthy();
+
+    await tapContinue();
+    const keys = fake.recommendPractice.mock.calls.map(c => c[1]);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    warn.mockRestore();
   });
 
-  describe('empty state', () => {
-    it('renders §12.10 empty body', async () => {
-      const empty = makeSnapshot([]);
-      mockGetSnapshot.mockResolvedValue(empty);
-      const { getByText } = renderWithJourney({ snapshot: empty });
-      await waitFor(() => {
-        expect(
-          getByText(
-            'Nothing pressing right now — that’s its own kind of moment.',
-          ),
-        ).toBeTruthy();
-      });
-    });
+  it('recommendation_mismatch on Done closes the practice, refreshes and asks to choose again', async () => {
+    const fake = useClient(sixFamilies, SIX_V2);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('recommendation_mismatch', 'mismatch'),
+    );
+    await openPractice(fake);
+    await tapDone();
+
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      'ReflectionRoomPracticeComplete',
+      expect.anything(),
+    );
+
+    // The next Continue is a new attempt (new key) on the new snapshot.
+    await tapContinue();
+    const [first, firstKey] = fake.recommendPractice.mock.calls[0];
+    const [second, secondKey] = fake.recommendPractice.mock.calls[1];
+    expect(second.snapshot_id).toBe('snap_six_v2');
+    expect(first.snapshot_id).toBe('snap_six_families');
+    expect(secondKey).not.toBe(firstKey);
   });
+
+  it('recommendation_not_found on Done closes the practice and asks to choose again (no second practice)', async () => {
+    const fake = useClient(sixFamilies, SIX_V2);
+    fake.completePractice.mockRejectedValueOnce(
+      new RRApiErrorV11('recommendation_not_found', 'expired'),
+    );
+    await openPractice(fake);
+    await tapDone();
+
+    // No new recommendation is fetched or opened on the user's behalf, so a
+    // stale snapshot_id is never re-sent during recovery.
+    expect(fake.recommendPractice).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Your patterns just updated/)).toBeTruthy();
+    expect(screen.queryByText(/couldn’t load that practice/)).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    // The next Continue is a new attempt (new key) on the refreshed snapshot.
+    await tapContinue();
+    const [, firstKey] = fake.recommendPractice.mock.calls[0];
+    const [second, secondKey] = fake.recommendPractice.mock.calls[1];
+    expect(second.snapshot_id).toBe('snap_six_v2');
+    expect(secondKey).not.toBe(firstKey);
+  });
+
 });

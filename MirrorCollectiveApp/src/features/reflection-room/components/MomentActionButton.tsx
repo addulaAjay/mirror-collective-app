@@ -1,0 +1,134 @@
+// @visual-qa reflection-room-mirror-moment
+/**
+ * The one dynamic Mirror Moment button (handoff V1.1 §9, §10) — Dev-Master
+ * "Component 9" (7128:8148): 240 wide, Radius/M, 0.5 Border/Subtle,
+ * translucent-white gradient, warm glow, Heading S 24/28 gold uppercase.
+ *
+ * It is a radio option, not an action: tapping selects the family and
+ * Continue fetches its practice (§9 "select, then Continue"). The label is the
+ * snapshot's action_label (§10); nothing is hard-coded here.
+ *
+ * Selected: Figma has no selected frame yet (designer list in the QA report).
+ * The selected option gets a 1pt Brand border and the stronger Glow Drop
+ * Shadow; unselected keeps Figma's default look.
+ *
+ * Built here rather than with `Button` because `Button` has no radio role or
+ * selected state for screen readers (§14 accessibility).
+ */
+
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+
+import {
+  borderWidth,
+  fontFamily,
+  fontSize,
+  glassGradient,
+  moderateScale,
+  palette,
+  radius,
+  spacing,
+  textShadow,
+} from '@theme';
+
+export interface MomentActionButtonProps {
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  testID?: string;
+}
+
+const GRADIENT = [
+  glassGradient.echoPrimary.start,
+  glassGradient.echoPrimary.end,
+];
+
+const MomentActionButton: React.FC<MomentActionButtonProps> = ({
+  label,
+  selected,
+  disabled = false,
+  onPress,
+  testID,
+}) => (
+  <View style={[styles.glow, selected && styles.glowSelected]}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.button,
+        selected && styles.buttonSelected,
+        pressed && styles.pressed,
+      ]}
+    >
+      <LinearGradient
+        colors={GRADIENT}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit>
+        {label.toUpperCase()}
+      </Text>
+    </Pressable>
+  </View>
+);
+
+export default MomentActionButton;
+
+const BUTTON_WIDTH = moderateScale(240);
+
+const styles = StyleSheet.create({
+  // Figma: drop shadow #f2e2b1 @ 25%, blur 16. Shadow on a wrapper that does
+  // not clip, so it shows outside the rounded button.
+  glow: {
+    width: BUTTON_WIDTH,
+    alignSelf: 'center',
+    borderRadius: radius.m,
+    shadowColor: palette.gold.DEFAULT,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  // Selected: Glow Drop Shadow (#f0d4a8, stronger), no Figma frame yet.
+  glowSelected: {
+    shadowColor: palette.gold.glow,
+    shadowOpacity: 0.6,
+    shadowRadius: 18,
+    elevation: 10,
+  },
+  button: {
+    minHeight: 52,
+    paddingVertical: spacing.s,
+    paddingHorizontal: spacing.m,
+    borderRadius: radius.m,
+    borderWidth: borderWidth.thin,
+    borderColor: palette.navy.light,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  buttonSelected: {
+    borderWidth: borderWidth.regular,
+    borderColor: palette.gold.DEFAULT,
+  },
+  label: {
+    fontFamily: fontFamily.heading,
+    fontSize: fontSize.xl,
+    lineHeight: fontSize['2xl'],
+    color: palette.gold.DEFAULT,
+    letterSpacing: 0,
+    textAlign: 'center',
+    textShadowColor: textShadow.warmGlow.color,
+    textShadowOffset: textShadow.warmGlow.offset,
+    textShadowRadius: textShadow.warmGlow.radius,
+  },
+  pressed: { opacity: 0.8 },
+});

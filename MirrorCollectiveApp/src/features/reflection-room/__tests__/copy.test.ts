@@ -126,9 +126,38 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
     it('uses canonical headers', () => {
       expect(MIRROR_MOMENT.eyebrow).toBe('MIRROR MOMENT');
       expect(MIRROR_MOMENT.subhead).toBe('Choose one small shift.');
-      expect(MIRROR_MOMENT.practiceHeader).toBe('TWO MINUTE PRACTICE');
       expect(MIRROR_MOMENT.completeHeader).toBe('PRACTICE COMPLETE');
-      expect(MIRROR_MOMENT.failHeader).toBe('PRACTICE UNAVAILABLE');
+    });
+
+    it('uses the V1.1 completion copy (handoff §9, §14)', () => {
+      expect(MIRROR_MOMENT.completeBody).toBe(
+        'Practice saved. One small step taken.',
+      );
+      expect(MIRROR_MOMENT.postCompleteCtas).toEqual({
+        backToReflectionRoom: 'Back to Reflection Room',
+        backHome: 'Back Home',
+      });
+    });
+
+    it('never claims a fixed two-minute length (handoff §12)', () => {
+      const all = JSON.stringify(MIRROR_MOMENT);
+      expect(all).not.toMatch(/two[- ]minute|2-minute/i);
+    });
+
+    it('never says a practice changes patterns or scores (handoff §8, §14)', () => {
+      const all = JSON.stringify(MIRROR_MOMENT);
+      expect(all).not.toMatch(
+        /updates your Reflection Room|improv|shifted it/i,
+      );
+    });
+
+    it('formats the cooldown message with and without a time', () => {
+      expect(MIRROR_MOMENT.cooldown('tomorrow at 9:30 AM')).toBe(
+        'This practice is resting until tomorrow at 9:30 AM. You can choose another shift.',
+      );
+      expect(MIRROR_MOMENT.cooldown(null)).toBe(
+        'This practice is resting for now. You can choose another shift.',
+      );
     });
   });
 

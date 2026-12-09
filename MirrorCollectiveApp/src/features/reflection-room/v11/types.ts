@@ -137,6 +137,17 @@ export type RRErrorCodeV11 =
   | 'cooldown_active'
   | 'no_eligible_practice'
   | 'invalid_quiz_answer'
+  // B7 practice codes (backend practice_routes.py / practice_service.py).
+  | 'write_in_progress'
+  | 'family_not_in_snapshot'
+  | 'trend_mismatch'
+  | 'recommendation_not_found'
+  | 'recommendation_mismatch'
+  | 'completion_not_found'
+  | 'idempotency_conflict'
+  | 'idempotency_key_required'
+  | 'invalid_idempotency_key'
+  | 'idempotency_key_mismatch'
   | 'contract_violation'
   | 'network_error'
   | 'unknown';

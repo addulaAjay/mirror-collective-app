@@ -14,8 +14,14 @@ jest.mock('@services/authEvents', () => ({
   authEvents: { emitSessionExpired: jest.fn() },
 }));
 
+import completeFixture from '../v11/__fixtures__/practice/complete_success.json';
+import cooldownFixture from '../v11/__fixtures__/practice/error_cooldown_active.json';
+import noPracticeFixture from '../v11/__fixtures__/practice/error_no_eligible_practice.json';
+import staleFixture from '../v11/__fixtures__/practice/error_stale_snapshot.json';
+import recommendFixture from '../v11/__fixtures__/practice/recommend_rising.json';
 import section6 from '../v11/__fixtures__/section6_rising_high.json';
 import { MockRRClientV11, RRApiErrorV11, RealRRClientV11 } from '../v11/client';
+import { LOOP_FAMILIES } from '../v11/types';
 
 type FetchMock = jest.Mock<Promise<Response>, [RequestInfo, RequestInit?]>;
 const originalFetch = global.fetch;
@@ -212,6 +218,134 @@ describe('RealRRClientV11', () => {
     expect(sent(f).url).toContain('/api/practice/complete');
   });
 
+  describe('practice contract (shared backend fixtures)', () => {
+    const REQ = {
+      snapshot_id: recommendFixture.body.snapshot_id,
+      loop_family: 'overwhelm' as const,
+      trend_state: 'rising' as const,
+      source_screen: 'mirror_moment' as const,
+    };
+    const COMPLETE_REQ = {
+      completion_event_id: 'evt-1',
+      recommendation_id: 'rec_1',
+      snapshot_id: 'snap_1',
+      practice_id: 'O1',
+      source_screen: 'mirror_moment' as const,
+      helpful: null,
+    };
+
+    it('reads the bare recommendation body', async () => {
+      mockFetch(recommendFixture.status, recommendFixture.body);
+      const res = await client.recommendPractice(REQ, 'k');
+      expect(res).toEqual(recommendFixture.body);
+    });
+
+    it('still unwraps a {success, data} recommendation envelope', async () => {
+      mockFetch(200, { success: true, data: recommendFixture.body });
+      const res = await client.recommendPractice(REQ, 'k');
+      expect(res).toEqual(recommendFixture.body);
+    });
+
+    it('rejects a recommendation with no steps as contract_violation', async () => {
+      mockFetch(200, {
+        ...recommendFixture.body,
+        practice: { ...recommendFixture.body.practice, steps: undefined },
+      });
+      await expect(client.recommendPractice(REQ, 'k')).rejects.toMatchObject({
+        code: 'contract_violation',
+      });
+    });
+
+    it('reads the bare completion body', async () => {
+      mockFetch(completeFixture.status, completeFixture.body);
+      await expect(client.completePractice(COMPLETE_REQ)).resolves.toEqual(
+        completeFixture.body,
+      );
+    });
+
+    it('never treats a completion without completion_id as accepted', async () => {
+      mockFetch(200, { completed_at: 'x' });
+      await expect(client.completePractice(COMPLETE_REQ)).rejects.toMatchObject(
+        { code: 'contract_violation' },
+      );
+    });
+
+    it('maps the cooldown_active body with next_eligible_at', async () => {
+      mockFetch(cooldownFixture.status, cooldownFixture.body);
+      await expect(client.recommendPractice(REQ, 'k')).rejects.toMatchObject({
+        code: 'cooldown_active',
+        nextEligibleAt: cooldownFixture.body.next_eligible_at,
+      });
+    });
+
+    it.each([
+      ['no_eligible_practice', noPracticeFixture],
+      ['stale_snapshot', staleFixture],
+    ])('maps the %s body', async (code, fixture) => {
+      mockFetch(fixture.status, fixture.body);
+      await expect(client.recommendPractice(REQ, 'k')).rejects.toMatchObject({
+        code,
+        nextEligibleAt: null,
+      });
+    });
+
+    // B7 codes (practice_routes.py / practice_service.py), as `_error()`
+    // renders them: `{ error: <code>, message, next_eligible_at? }`.
+    it.each([
+      ['write_in_progress', 409],
+      ['family_not_in_snapshot', 422],
+      ['trend_mismatch', 422],
+      ['recommendation_not_found', 404],
+      ['recommendation_mismatch', 422],
+      ['idempotency_conflict', 409],
+      ['idempotency_key_required', 400],
+      ['invalid_idempotency_key', 400],
+      ['idempotency_key_mismatch', 400],
+      ['completion_not_found', 404],
+    ])('maps the B7 code %s (HTTP %i)', async (code, status) => {
+      mockFetch(status, { error: code, message: `backend ${code}` });
+      await expect(client.recommendPractice(REQ, 'k')).rejects.toMatchObject({
+        code,
+        message: `backend ${code}`,
+      });
+    });
+
+    it('keeps write_in_progress next_eligible_at (the Retry-After moment)', async () => {
+      mockFetch(409, {
+        error: 'write_in_progress',
+        message: 'in progress',
+        next_eligible_at: '2026-09-28T12:00:03Z',
+      });
+      await expect(client.completePractice(COMPLETE_REQ)).rejects.toMatchObject(
+        { code: 'write_in_progress', nextEligibleAt: '2026-09-28T12:00:03Z' },
+      );
+    });
+
+    it('maps completion_not_found on feedback', async () => {
+      mockFetch(404, {
+        error: 'completion_not_found',
+        message: 'Completion not found',
+      });
+      await expect(client.setFeedback('c1', true)).rejects.toMatchObject({
+        code: 'completion_not_found',
+      });
+    });
+
+    it('reads next_eligible_at from a nested error object', async () => {
+      mockFetch(409, {
+        error: {
+          code: 'cooldown_active',
+          message: 'cooling',
+          next_eligible_at: '2026-12-07T09:30:00Z',
+        },
+      });
+      await expect(client.recommendPractice(REQ, 'k')).rejects.toMatchObject({
+        code: 'cooldown_active',
+        nextEligibleAt: '2026-12-07T09:30:00Z',
+      });
+    });
+  });
+
   it('setFeedback PATCHes the completion', async () => {
     const f = mockFetch(200, { completion_id: 'c1', helpful: true });
     await client.setFeedback('c1', true);
@@ -248,6 +382,25 @@ describe('MockRRClientV11', () => {
       Date.parse(res.motif_session.assigned_at);
     expect(span).toBe(24 * 60 * 60 * 1000);
   });
+
+  it.each(LOOP_FAMILIES)(
+    'serves a contract-valid practice for %s',
+    async family => {
+      const res = await new MockRRClientV11({
+        latencyMs: 0,
+      }).recommendPractice(
+        {
+          snapshot_id: 's',
+          loop_family: family,
+          trend_state: null,
+          source_screen: 'mirror_moment',
+        },
+        'k',
+      );
+      expect(res.loop_family).toBe(family);
+      expect(res.practice.steps.length).toBeGreaterThan(0);
+    },
+  );
 
   it('can simulate a typed failure', async () => {
     const mock = new MockRRClientV11({

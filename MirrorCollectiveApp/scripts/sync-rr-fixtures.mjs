@@ -7,10 +7,19 @@
  * The backend generates them from its real scorer
  * (`python -m scripts.generate_rr_fixtures`) and tests that they don't drift.
  * The app's mock client and tests read these copies, so both sides are
- * tested against the same payloads. `--check` exits 1 if the copies differ.
+ * tested against the same payloads, including the practice fixtures in
+ * practice/. `--check` exits 1 if the copies differ or the app keeps a
+ * fixture the backend does not ship.
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,8 +39,19 @@ if (!existsSync(SRC)) {
   process.exit(1);
 }
 
-mkdirSync(DEST, { recursive: true });
-const files = readdirSync(SRC).filter(f => f.endsWith('.json')).sort();
+/** Relative paths of every .json fixture under `root` (practice/ included). */
+function listFixtures(root, sub = '') {
+  if (!existsSync(join(root, sub))) return [];
+  return readdirSync(join(root, sub), { withFileTypes: true })
+    .flatMap(entry => {
+      const rel = sub ? `${sub}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) return listFixtures(root, rel);
+      return entry.name.endsWith('.json') ? [rel] : [];
+    })
+    .sort();
+}
+
+const files = listFixtures(SRC);
 let drift = 0;
 for (const f of files) {
   const body = readFileSync(join(SRC, f), 'utf8');
@@ -42,8 +62,21 @@ for (const f of files) {
   if (check) {
     console.error(`✗ ${f} differs from backend`);
   } else {
+    mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, body);
     console.log(`✓ ${f}`);
+  }
+}
+// A fixture the backend no longer ships is drift too: the app would be
+// testing against a payload the server never sends.
+const extra = listFixtures(DEST).filter(f => !files.includes(f));
+for (const f of extra) {
+  drift += 1;
+  if (check) {
+    console.error(`✗ ${f} is not a backend fixture`);
+  } else {
+    unlinkSync(join(DEST, f));
+    console.log(`✗ removed ${f}`);
   }
 }
 if (check && drift) process.exit(1);

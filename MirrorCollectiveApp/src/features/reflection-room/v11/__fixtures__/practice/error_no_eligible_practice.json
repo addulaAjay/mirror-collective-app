@@ -1,0 +1,7 @@
+{
+  "status": 409,
+  "body": {
+    "error": "no_eligible_practice",
+    "message": "No practice fits your settings for this pattern right now."
+  }
+}

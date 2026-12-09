@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": {
+    "recommendation_id": "rec_ae2b59d2f70db5cc4298af30",
+    "snapshot_id": "snap_0e48e1db41aef9efac06ea08",
+    "loop_family": "overwhelm",
+    "trend_state": "rising",
+    "config_version": "rr-1.1",
+    "practice": {
+      "id": "breath_box_4",
+      "title": "Steady your pace",
+      "type": "breath",
+      "duration_sec": 60,
+      "steps": [
+        "Inhale 4 • Hold 4",
+        "Exhale 4 • Hold 4",
+        "Repeat twice"
+      ]
+    }
+  }
+}

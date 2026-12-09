@@ -2,7 +2,11 @@ import '@i18n'; // Initialize i18n configuration
 import 'react-native-get-random-values';
 import 'react-native-url-polyfill/auto';
 
-import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import {
+  DarkTheme,
+  NavigationContainer,
+  type Theme,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
@@ -59,7 +63,6 @@ import ReflectionRoomLandingScreen from '@screens/reflectionRoom/ReflectionRoomL
 import ReflectionRoomLoadingScreen from '@screens/reflectionRoom/ReflectionRoomLoadingScreen';
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
 import ReflectionRoomPracticeCompleteScreen from '@screens/reflectionRoom/ReflectionRoomPracticeCompleteScreen';
-import ReflectionRoomPracticeOverlayScreen from '@screens/reflectionRoom/ReflectionRoomPracticeOverlayScreen';
 import ReflectionRoomQuizEntryScreen from '@screens/reflectionRoom/ReflectionRoomQuizEntryScreen';
 import ReflectionRoomQuizScreen from '@screens/reflectionRoom/ReflectionRoomQuizScreen';
 import ReflectionRoomTodaysMotifScreen from '@screens/reflectionRoom/ReflectionRoomTodaysMotifScreen';
@@ -138,10 +141,7 @@ const MirrorChatWithErrorBoundary = () => (
 );
 // Auth Navigator (Public + Onboarding)
 const AuthNavigator = () => (
-  <Stack.Navigator
-    initialRouteName="Splash"
-    screenOptions={screenOptions}
-  >
+  <Stack.Navigator initialRouteName="Splash" screenOptions={screenOptions}>
     <Stack.Screen
       name="ManageGuardianScreen"
       component={ManageGuardianScreen}
@@ -178,7 +178,10 @@ const AuthNavigator = () => (
       component={TheMirrorPledgeCommingsoonScreen}
     />
     {/* Mirror Pledge flow — Figma Design-Master-File section 2169:1119 */}
-    <Stack.Screen name="MirrorPledgeIntro" component={MirrorPledgeIntroScreen} />
+    <Stack.Screen
+      name="MirrorPledgeIntro"
+      component={MirrorPledgeIntroScreen}
+    />
     <Stack.Screen name="EchoLedger" component={EchoLedgerScreen} />
     <Stack.Screen name="ViewAllCauses" component={ViewAllCausesScreen} />
     <Stack.Screen name="CausesCarousel" component={CausesCarouselScreen} />
@@ -189,19 +192,54 @@ const AuthNavigator = () => (
       name="MirrorCodeLibrary"
       component={MirrorCodeLibraryCommingsoonScreen}
     />
-    <Stack.Screen name="ReflectionRoom" component={ReflectionRoomLandingScreen} />
-    <Stack.Screen name="ReflectionRoomCommingsoon" component={ReflectionRoomCommingsoonScreen} />
-    <Stack.Screen name="ReflectionRoomWelcome" component={ReflectionRoomWelcomeScreen} />
-    <Stack.Screen name="ReflectionRoomQuizEntry" component={ReflectionRoomQuizEntryScreen} />
-    <Stack.Screen name="ReflectionRoomQuiz" component={ReflectionRoomQuizScreen} />
-    <Stack.Screen name="ReflectionRoomLoading" component={ReflectionRoomLoadingScreen} />
-    <Stack.Screen name="ReflectionRoomTodaysMotif" component={ReflectionRoomTodaysMotifScreen} />
-    <Stack.Screen name="ReflectionRoomEchoSignature" component={ReflectionRoomEchoSignatureScreen} />
-    <Stack.Screen name="ReflectionRoomEchoMap" component={ReflectionRoomEchoMapScreen} />
-    <Stack.Screen name="ReflectionRoomMirrorMoment" component={ReflectionRoomMirrorMomentScreen} />
-    <Stack.Screen name="ReflectionRoomCore" component={ReflectionRoomCoreScreen} />
-    <Stack.Screen name="ReflectionRoomPracticeOverlay" component={ReflectionRoomPracticeOverlayScreen} />
-    <Stack.Screen name="ReflectionRoomPracticeComplete" component={ReflectionRoomPracticeCompleteScreen} />
+    <Stack.Screen
+      name="ReflectionRoom"
+      component={ReflectionRoomLandingScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomCommingsoon"
+      component={ReflectionRoomCommingsoonScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomWelcome"
+      component={ReflectionRoomWelcomeScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomQuizEntry"
+      component={ReflectionRoomQuizEntryScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomQuiz"
+      component={ReflectionRoomQuizScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomLoading"
+      component={ReflectionRoomLoadingScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomTodaysMotif"
+      component={ReflectionRoomTodaysMotifScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomEchoSignature"
+      component={ReflectionRoomEchoSignatureScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomEchoMap"
+      component={ReflectionRoomEchoMapScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomMirrorMoment"
+      component={ReflectionRoomMirrorMomentScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomCore"
+      component={ReflectionRoomCoreScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomPracticeComplete"
+      component={ReflectionRoomPracticeCompleteScreen}
+    />
     <Stack.Screen name="MirrorEcho" component={MirrorEchoCommingsoonScreen} />
     <Stack.Screen
       name="TermsAndConditions"
@@ -235,7 +273,9 @@ interface AuthenticatedNavigatorProps {
   initialRouteName?: keyof RootStackParamList;
 }
 
-const AuthenticatedNavigator = ({ initialRouteName = 'EnterMirror' }: AuthenticatedNavigatorProps) => (
+const AuthenticatedNavigator = ({
+  initialRouteName = 'EnterMirror',
+}: AuthenticatedNavigatorProps) => (
   <Stack.Navigator
     initialRouteName={initialRouteName}
     screenOptions={screenOptions}
@@ -251,40 +291,105 @@ const AuthenticatedNavigator = ({ initialRouteName = 'EnterMirror' }: Authentica
     <Stack.Screen name="About" component={AboutScreen} />
     <Stack.Screen name="FAQ" component={FAQScreen} />
     {/* Menu Screens */}
-    <Stack.Screen name="MirrorCodeLibrary" component={MirrorCodeLibraryCommingsoonScreen} />
-    <Stack.Screen name="ReflectionRoom" component={ReflectionRoomLandingScreen} />
-    <Stack.Screen name="ReflectionRoomCommingsoon" component={ReflectionRoomCommingsoonScreen} />
-    <Stack.Screen name="ReflectionRoomWelcome" component={ReflectionRoomWelcomeScreen} />
-    <Stack.Screen name="ReflectionRoomQuizEntry" component={ReflectionRoomQuizEntryScreen} />
-    <Stack.Screen name="ReflectionRoomQuiz" component={ReflectionRoomQuizScreen} />
-    <Stack.Screen name="ReflectionRoomLoading" component={ReflectionRoomLoadingScreen} />
-    <Stack.Screen name="ReflectionRoomTodaysMotif" component={ReflectionRoomTodaysMotifScreen} />
-    <Stack.Screen name="ReflectionRoomEchoSignature" component={ReflectionRoomEchoSignatureScreen} />
-    <Stack.Screen name="ReflectionRoomEchoMap" component={ReflectionRoomEchoMapScreen} />
-    <Stack.Screen name="ReflectionRoomMirrorMoment" component={ReflectionRoomMirrorMomentScreen} />
-    <Stack.Screen name="ReflectionRoomCore" component={ReflectionRoomCoreScreen} />
-    <Stack.Screen name="ReflectionRoomPracticeOverlay" component={ReflectionRoomPracticeOverlayScreen} />
-    <Stack.Screen name="ReflectionRoomPracticeComplete" component={ReflectionRoomPracticeCompleteScreen} />
-    <Stack.Screen name="TheMirrorPledge" component={TheMirrorPledgeCommingsoonScreen} />
+    <Stack.Screen
+      name="MirrorCodeLibrary"
+      component={MirrorCodeLibraryCommingsoonScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoom"
+      component={ReflectionRoomLandingScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomCommingsoon"
+      component={ReflectionRoomCommingsoonScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomWelcome"
+      component={ReflectionRoomWelcomeScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomQuizEntry"
+      component={ReflectionRoomQuizEntryScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomQuiz"
+      component={ReflectionRoomQuizScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomLoading"
+      component={ReflectionRoomLoadingScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomTodaysMotif"
+      component={ReflectionRoomTodaysMotifScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomEchoSignature"
+      component={ReflectionRoomEchoSignatureScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomEchoMap"
+      component={ReflectionRoomEchoMapScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomMirrorMoment"
+      component={ReflectionRoomMirrorMomentScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomCore"
+      component={ReflectionRoomCoreScreen}
+    />
+    <Stack.Screen
+      name="ReflectionRoomPracticeComplete"
+      component={ReflectionRoomPracticeCompleteScreen}
+    />
+    <Stack.Screen
+      name="TheMirrorPledge"
+      component={TheMirrorPledgeCommingsoonScreen}
+    />
     {/* Mirror Pledge flow — Figma Design-Master-File section 2169:1119 */}
-    <Stack.Screen name="MirrorPledgeIntro" component={MirrorPledgeIntroScreen} />
+    <Stack.Screen
+      name="MirrorPledgeIntro"
+      component={MirrorPledgeIntroScreen}
+    />
     <Stack.Screen name="EchoLedger" component={EchoLedgerScreen} />
     <Stack.Screen name="ViewAllCauses" component={ViewAllCausesScreen} />
     <Stack.Screen name="CausesCarousel" component={CausesCarouselScreen} />
     <Stack.Screen name="PledgeThankYou" component={PledgeThankYouScreen} />
     {/* Echo Vault Screens */}
-    <Stack.Screen name="MirrorEchoVaultHome" component={MirrorEchoVaultHomeScreen} />
-    <Stack.Screen name="MirrorEchoVaultLibrary" component={MirrorEchoVaultLibraryScreen} />
+    <Stack.Screen
+      name="MirrorEchoVaultHome"
+      component={MirrorEchoVaultHomeScreen}
+    />
+    <Stack.Screen
+      name="MirrorEchoVaultLibrary"
+      component={MirrorEchoVaultLibraryScreen}
+    />
     <Stack.Screen name="EchoInboxScreen" component={EchoInboxScreen} />
     <Stack.Screen name="NewEchoScreen" component={NewEchoScreen} />
-    <Stack.Screen name="NewEchoComposeScreen" component={NewEchoComposeScreen} />
+    <Stack.Screen
+      name="NewEchoComposeScreen"
+      component={NewEchoComposeScreen}
+    />
     <Stack.Screen name="CreateEchoScreen" component={CreateEchoScreen} />
     <Stack.Screen name="NewEchoAudioScreen" component={NewEchoAudioScreen} />
     <Stack.Screen name="NewEchoVideoScreen" component={NewEchoVideoScreen} />
-    <Stack.Screen name="ManageGuardianScreen" component={ManageGuardianScreen} />
-    <Stack.Screen name="ManageRecipientScreen" component={ManageRecipientScreen} />
-    <Stack.Screen name="ChooseGuardianScreen" component={ChooseGuardianScreen} />
-    <Stack.Screen name="ChooseRecipientScreen" component={ChooseRecipientScreen} />
+    <Stack.Screen
+      name="ManageGuardianScreen"
+      component={ManageGuardianScreen}
+    />
+    <Stack.Screen
+      name="ManageRecipientScreen"
+      component={ManageRecipientScreen}
+    />
+    <Stack.Screen
+      name="ChooseGuardianScreen"
+      component={ChooseGuardianScreen}
+    />
+    <Stack.Screen
+      name="ChooseRecipientScreen"
+      component={ChooseRecipientScreen}
+    />
     <Stack.Screen name="AddNewProfileScreen" component={AddNewProfileScreen} />
     <Stack.Screen name="StartFreeTrial" component={StartFreeTrialScreen} />
     <Stack.Screen name="AddStorage" component={AddStorageScreen} />
@@ -295,7 +400,8 @@ const AuthenticatedNavigator = ({ initialRouteName = 'EnterMirror' }: Authentica
 const AppNavigator = () => {
   const { state, signOut } = useSession();
   const { isAuthenticated } = state;
-  const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList>('EnterMirror');
+  const [initialRoute, setInitialRoute] =
+    useState<keyof RootStackParamList>('EnterMirror');
   // Gate that ensures the AsyncStorage onboarding lookup has completed
   // BEFORE <AuthenticatedNavigator> mounts. native-stack pins
   // initialRouteName at mount and ignores subsequent prop changes — without
@@ -437,24 +543,24 @@ const App = () => {
     <SafeAreaProvider>
       <KeyboardProvider>
         <ThemeProvider>
-        <ErrorBoundary>
-          <SessionProvider>
-            <UserProvider>
-              <SubscriptionProvider>
-                <JourneyProvider>
-                  <React.Fragment>
-                    <StatusBar
-                      translucent
-                      backgroundColor="transparent"
-                      barStyle="light-content"
-                    />
-                    <AppNavigator />
-                  </React.Fragment>
-                </JourneyProvider>
-              </SubscriptionProvider>
-            </UserProvider>
-          </SessionProvider>
-        </ErrorBoundary>
+          <ErrorBoundary>
+            <SessionProvider>
+              <UserProvider>
+                <SubscriptionProvider>
+                  <JourneyProvider>
+                    <React.Fragment>
+                      <StatusBar
+                        translucent
+                        backgroundColor="transparent"
+                        barStyle="light-content"
+                      />
+                      <AppNavigator />
+                    </React.Fragment>
+                  </JourneyProvider>
+                </SubscriptionProvider>
+              </UserProvider>
+            </SessionProvider>
+          </ErrorBoundary>
         </ThemeProvider>
       </KeyboardProvider>
     </SafeAreaProvider>
