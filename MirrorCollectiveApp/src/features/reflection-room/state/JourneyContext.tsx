@@ -1,14 +1,13 @@
 /**
- * JourneyContext — caches the Reflection Room session for the duration of a
- * single journey (Echo Signature → Echo Map → Mirror Moment).
+ * JourneyContext — the assigned motif for the Reflection Room entry screens
+ * (Landing → Today's Motif / hub) and the first-time Welcome flag.
  *
- * Per UI handoff §9: the snapshot is fetched once at the top of the journey
- * (after /reflection/quiz or on first room entry), passed down through every
- * dependent surface, and re-fetched only after POST /practice/complete or an
- * explicit echo_map_refresh.
- *
- * The context also exposes the first-time Welcome flag so screens can decide
- * whether to gate on the onboarding overlays.
+ * The pattern snapshot is not here: Echo Signature, Echo Map and Mirror
+ * Moment read the shared rr-1.1 SnapshotStore (v11/index.ts). The motif is
+ * set from the persisted rr-1.1 motif session (v11/roomEntry.ts) and is
+ * dropped with the rest of the user's Reflection Room data on every session
+ * end (resetReflectionRoomV11 → onReflectionRoomReset), so the next account
+ * on this device never sees it (handoff §14 data handling).
  */
 
 import React, {
@@ -20,13 +19,14 @@ import React, {
   useState,
 } from 'react';
 
+import type { MotifPayload } from '../api/types';
+import { onReflectionRoomReset } from '../v11';
+
 import { hasSeenWelcome, markWelcomeSeen } from './welcomeFlag';
-import type { MotifPayload, SnapshotResponse } from '../api/types';
 
 interface JourneyState {
   sessionId: string | null;
   motif: MotifPayload | null;
-  snapshot: SnapshotResponse | null;
 }
 
 interface JourneyContextValue extends JourneyState {
@@ -38,8 +38,6 @@ interface JourneyContextValue extends JourneyState {
   setWelcomeSeen: () => Promise<void>;
   /** Replace the cached session+motif (e.g. after /reflection/quiz). */
   setSession: (session: { sessionId: string; motif: MotifPayload }) => void;
-  /** Replace the cached snapshot (e.g. after /echo/snapshot or /practice/complete). */
-  setSnapshot: (snapshot: SnapshotResponse) => void;
   /** Fully clear the journey (e.g. on session expiry or sign-out). */
   reset: () => void;
 }
@@ -62,7 +60,6 @@ export const JourneyProvider: React.FC<JourneyProviderProps> = ({
   const [state, setState] = useState<JourneyState>({
     sessionId: initialState?.sessionId ?? null,
     motif: initialState?.motif ?? null,
-    snapshot: initialState?.snapshot ?? null,
   });
   const [welcomeChecked, setWelcomeChecked] = useState(
     initialWelcomeSeen !== undefined,
@@ -96,13 +93,11 @@ export const JourneyProvider: React.FC<JourneyProviderProps> = ({
     [],
   );
 
-  const setSnapshot = useCallback((snapshot: SnapshotResponse) => {
-    setState(prev => ({ ...prev, snapshot }));
+  const reset = useCallback(() => {
+    setState({ sessionId: null, motif: null });
   }, []);
 
-  const reset = useCallback(() => {
-    setState({ sessionId: null, motif: null, snapshot: null });
-  }, []);
+  useEffect(() => onReflectionRoomReset(reset), [reset]);
 
   const value = useMemo<JourneyContextValue>(
     () => ({
@@ -111,10 +106,9 @@ export const JourneyProvider: React.FC<JourneyProviderProps> = ({
       welcomeSeen,
       setWelcomeSeen,
       setSession,
-      setSnapshot,
       reset,
     }),
-    [state, welcomeChecked, welcomeSeen, setWelcomeSeen, setSession, setSnapshot, reset],
+    [state, welcomeChecked, welcomeSeen, setWelcomeSeen, setSession, reset],
   );
 
   return (

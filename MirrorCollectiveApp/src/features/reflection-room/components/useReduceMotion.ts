@@ -9,8 +9,12 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(true);
+/**
+ * The OS setting, or null until the OS has answered. A failed query counts
+ * as "reduce" (true).
+ */
+export function useOsReduceMotion(): boolean | null {
+  const [reduce, setReduce] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,4 +38,9 @@ export function useReduceMotion(): boolean {
   }, []);
 
   return reduce;
+}
+
+/** The OS setting, treated as "reduce" until the OS answers. */
+export function useReduceMotion(): boolean {
+  return useOsReduceMotion() ?? true;
 }

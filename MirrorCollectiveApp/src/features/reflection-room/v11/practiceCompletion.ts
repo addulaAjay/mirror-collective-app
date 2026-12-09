@@ -10,7 +10,8 @@
  *  - A tap while a request is in flight joins it; a tap after acceptance
  *    returns the accepted outcome. Neither sends anything.
  *  - A request that takes longer than COMPLETION_TIMEOUT_MS rejects with a
- *    network_error so the user can retry; if the original then succeeds late,
+ *    `timeout` error (a slow server is not "offline"; the screen shows its
+ *    generic save failure) so the user can retry; if the original then succeeds late,
  *    that success is kept and the retry sends nothing.
  *
  *  - write_in_progress (another request with this key is mid-write) is
@@ -49,9 +50,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
       () =>
-        reject(
-          new RRApiErrorV11('network_error', 'Practice completion timed out'),
-        ),
+        reject(new RRApiErrorV11('timeout', 'Practice completion timed out')),
       ms,
     );
     promise.then(

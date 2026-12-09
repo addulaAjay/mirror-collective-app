@@ -194,6 +194,58 @@ describe('RealRRClientV11', () => {
     },
   );
 
+  it('maps an unreachable network to network_error (offline)', async () => {
+    (global as unknown as { fetch: jest.Mock }).fetch = jest
+      .fn()
+      .mockRejectedValue(new TypeError('Network request failed'));
+    await expect(new RealRRClientV11().getSnapshot()).rejects.toMatchObject({
+      code: 'network_error',
+    });
+  });
+
+  it('an error with no status (e.g. a Keychain failure) is unknown, not offline', async () => {
+    const failing = new RealRRClientV11();
+    jest
+      .spyOn(failing as unknown as { get: () => Promise<unknown> }, 'get')
+      .mockRejectedValue(new Error('Keychain read failed'));
+    await expect(failing.getSnapshot()).rejects.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('a non-network TypeError is unknown, not offline', async () => {
+    const failing = new RealRRClientV11();
+    jest
+      .spyOn(failing as unknown as { get: () => Promise<unknown> }, 'get')
+      .mockRejectedValue(
+        new TypeError("Cannot read property 'x' of undefined"),
+      );
+    await expect(failing.getSnapshot()).rejects.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('a raw fetch network TypeError is offline', async () => {
+    const failing = new RealRRClientV11();
+    jest
+      .spyOn(failing as unknown as { get: () => Promise<unknown> }, 'get')
+      .mockRejectedValue(new TypeError('Network request failed'));
+    await expect(failing.getSnapshot()).rejects.toMatchObject({
+      code: 'network_error',
+    });
+  });
+
+  it('a request timeout is not reported as offline', async () => {
+    const abort = new Error('Aborted');
+    abort.name = 'AbortError';
+    (global as unknown as { fetch: jest.Mock }).fetch = jest
+      .fn()
+      .mockRejectedValue(abort);
+    await expect(new RealRRClientV11().getSnapshot()).rejects.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
   it('maps unknown error codes to unknown', async () => {
     mockFetch(400, { error: 'SOMETHING_ELSE', message: 'x' });
     await expect(client.getSnapshot()).rejects.toMatchObject({

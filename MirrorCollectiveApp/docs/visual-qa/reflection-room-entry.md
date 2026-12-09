@@ -10,11 +10,12 @@
 | --- | --- | --- | --- | --- |
 | entry | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-3505 | ![](reflection-room-entry/entry-figma.png) | ![](reflection-room-entry/entry-rn.png) | [compare](reflection-room-entry/entry-compare.png) |
 | tuning | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-5315 | ![](reflection-room-entry/tuning-figma.png) | ![](reflection-room-entry/tuning-rn.png) | [compare](reflection-room-entry/tuning-compare.png) |
+| tuning-reduced-motion (user `reduced_motion` flag on, F9) | no Figma frame (same layout as tuning) | — | ![](reflection-room-entry/tuning-reduced-motion-rn.png) | — |
 | motif | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-5771 | ![](reflection-room-entry/motif-figma.png) | ![](reflection-room-entry/motif-rn.png) | [compare](reflection-room-entry/motif-compare.png) |
 | motif-error | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6104 | ![](reflection-room-entry/motif-error-figma.png) | ![](reflection-room-entry/motif-error-rn.png) | [compare](reflection-room-entry/motif-error-compare.png) |
 | home-cta (hub) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9712 | ![](reflection-room-entry/home-cta-figma.png) | ![](reflection-room-entry/home-cta-rn.png) | [compare](reflection-room-entry/home-cta-compare.png) |
 
-The tuning state was captured with 60s of mock latency so the load screen is still showing. Its arch icons animate in; the Figma frame shows the first animation frame.
+The tuning state was captured with 60s of mock latency so the load screen is still showing. Its arch icons animate in; the Figma frame shows the first animation frame. F9: the stagger now starts only once the user's reduced-motion flag (`GET /me/preferences`) and the OS Reduce Motion setting are both known; with either on, the icons appear at once, fully visible (tuning-reduced-motion, captured 6s after launch with the flag on).
 
 Out of scope: **Reflection Room – fail state** (7128:10048). Landing now chooses room or entry from the locally stored motif session, and a storage read failure falls back to entry, so nothing can reach this state. It belongs with the snapshot-load failure on the hub/Signature (F5+). Reference parked in `design/.figma-export/reflection-room-entry/home-fail/`.
 

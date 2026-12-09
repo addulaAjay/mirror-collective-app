@@ -8,6 +8,11 @@
  *  - A failed or invalid response keeps the last good snapshot and the time it
  *    was received, so the screens can show "as of …" instead of going blank.
  *  - Payloads go through parseSnapshot; invalid data becomes an error.
+ *  - clear() (session end) closes the store: refresh() is a no-op until a
+ *    screen of the next session mounts and calls reopen(). Screens of the
+ *    ended session (still mounted until the navigator swaps stacks) can
+ *    therefore never refetch with the old account's token, nor loop on a
+ *    "no token" 401 that ends the session again (handoff §14).
  */
 
 import { parseSnapshot } from './parseSnapshot';
@@ -43,6 +48,8 @@ export class SnapshotStore {
   private applied = 0;
   /** Requests numbered at or below this were started before the last clear(). */
   private clearedThrough = 0;
+  /** Set by clear(): no fetch until reopen(). */
+  private closed = false;
 
   constructor(
     private readonly fetchSnapshot: () => Promise<unknown>,
@@ -62,6 +69,7 @@ export class SnapshotStore {
 
   /** Fetch a fresh snapshot. Resolves when this request has been handled. */
   async refresh(): Promise<void> {
+    if (this.closed) return;
     const seq = ++this.requested;
     this.set({ ...this.state, loading: true });
     try {
@@ -97,7 +105,21 @@ export class SnapshotStore {
   clear(): void {
     this.clearedThrough = this.requested;
     this.applied = this.requested;
+    this.closed = true;
     this.set(INITIAL);
+  }
+
+  /** True after clear() until reopen(). */
+  isClosed(): boolean {
+    return this.closed;
+  }
+
+  /**
+   * A screen mounted in a (new) signed-in session: allow fetches again. Only
+   * a fresh mount calls this, never a screen left over from the ended one.
+   */
+  reopen(): void {
+    this.closed = false;
   }
 
   /** Superseded by a newer applied response, or started before clear(). */

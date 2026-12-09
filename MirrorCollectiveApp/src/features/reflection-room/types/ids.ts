@@ -39,11 +39,3 @@ export const MOTIF_IDS = [
 ] as const;
 
 export type MotifId = (typeof MOTIF_IDS)[number];
-
-export const PRACTICE_SURFACES = [
-  'echo_signature',
-  'mirror_moment',
-  'chat',
-] as const;
-
-export type PracticeSurface = (typeof PRACTICE_SURFACES)[number];

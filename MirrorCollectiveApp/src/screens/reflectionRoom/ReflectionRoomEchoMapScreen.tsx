@@ -11,7 +11,10 @@
  * `mapView` (the Signature rules, up to six loops). The field encodes
  * intensity as distance from YOU and trend as colour (grey for Building
  * history), with an always-visible text legend; the shared 10s pulse is off
- * when Reduce Motion is on. Continue opens Mirror Moment.
+ * when the user's reduced-motion preference or the OS Reduce Motion setting
+ * is on. With Private Mode on, the field (and its detail overlay) is masked
+ * until Reveal (§14). Offline keeps the last map with an offline notice.
+ * Continue opens Mirror Moment.
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -38,12 +41,13 @@ import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
+import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
-import { useReduceMotion } from '@features/reflection-room/components/useReduceMotion';
 import {
   ECHO_MAP,
   ECHO_SIGNATURE,
 } from '@features/reflection-room/copy/strings';
+import { useReflectionRoomPrefs } from '@features/reflection-room/state/useReflectionRoomPrefs';
 import { useRRSnapshot } from '@features/reflection-room/v11';
 import { mapView } from '@features/reflection-room/v11/mapView';
 import type {
@@ -52,6 +56,7 @@ import type {
 } from '@features/reflection-room/v11/signatureView';
 import type { LoopFamily } from '@features/reflection-room/v11/types';
 import { usePendingAnalysisPoll } from '@features/reflection-room/v11/usePendingAnalysisPoll';
+import { useRoomPrivacy } from '@features/reflection-room/v11/usePrivateReveal';
 import {
   fontFamily,
   fontSize,
@@ -103,13 +108,16 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { refresh, ...state } = useRRSnapshot({ refreshOnMount: true });
   const view = mapView(state);
-  const reduceMotion = useReduceMotion();
+  // User preference OR the OS setting (§14 "Respect reduced motion").
+  const reduceMotion = useReflectionRoomPrefs().reduced_motion;
+  // The backend's reveal beacon has no Echo Map surface, so none is sent.
+  const privacy = useRoomPrivacy(null);
   // Keep the family, not the loop: the overlay always shows the current
   // snapshot's values and closes if that family is no longer on the map.
   const [selectedFamily, setSelectedFamily] = useState<LoopFamily | null>(null);
   const [showInfo, setShowInfo] = useState(false);
   const selected =
-    view.kind === 'cards' && selectedFamily !== null
+    view.kind === 'cards' && selectedFamily !== null && !privacy.masked
       ? view.loops.find(l => l.loop_family === selectedFamily) ?? null
       : null;
   useEffect(() => {
@@ -148,7 +156,9 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           {view.kind === 'error' && (
             <StateBlock
               header={ECHO_MAP.errorHeader}
-              body={ECHO_MAP.errorBody}
+              body={
+                view.offline ? ECHO_SIGNATURE.offlineBody : ECHO_MAP.errorBody
+              }
               cta={ECHO_SIGNATURE.tryAgain}
               ctaLabel="Try again"
               onPress={retry}
@@ -171,13 +181,19 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
           )}
           {view.kind === 'message' && isEvidenceMessage(view.message) && (
             <>
-              <Notice notice={notice} onRetry={retry} />
+              {notice?.kind !== 'stale' && (
+                <Notice notice={notice} onRetry={retry} />
+              )}
               <StateBlock
                 {...MESSAGE_COPY[view.message]}
                 cta={ECHO_SIGNATURE.openMirrorChat}
                 ctaLabel="Open Mirror Chat"
                 onPress={openChat}
               />
+              {/* Stale: the last-updated time sits under the message. */}
+              {notice?.kind === 'stale' && (
+                <Notice notice={notice} onRetry={retry} />
+              )}
             </>
           )}
           {view.kind === 'cards' && (
@@ -187,12 +203,16 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
                 onInfo={() => setShowInfo(true)}
               />
               <Notice notice={notice} onRetry={retry} />
-              <EchoMapField
-                loops={view.loops}
-                size={FIELD_SIZE}
-                reduceMotion={reduceMotion}
-                onSelect={l => setSelectedFamily(l.loop_family)}
-              />
+              {privacy.masked ? (
+                <PrivateModeMask onReveal={privacy.reveal} />
+              ) : (
+                <EchoMapField
+                  loops={view.loops}
+                  size={FIELD_SIZE}
+                  reduceMotion={reduceMotion}
+                  onSelect={l => setSelectedFamily(l.loop_family)}
+                />
+              )}
               <EchoMapLegend />
               <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
               <Button

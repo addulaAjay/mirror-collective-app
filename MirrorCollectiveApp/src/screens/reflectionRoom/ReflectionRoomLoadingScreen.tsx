@@ -15,8 +15,8 @@
  *  - On error: replaces nav with Today's Motif in error mode (renders
  *    the §12.7 RESULTS NOT AVAILABLE state with a retry CTA).
  *  - Keeps the existing staggered-icon animation as a non-blocking
- *    decoration; reduced_motion will fall back to a static layout in
- *    Phase 9.
+ *    decoration. With the user's reduced-motion preference or the OS
+ *    Reduce Motion setting on, the icons show at once (handoff V1.1 §14).
  */
 
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -24,7 +24,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -77,27 +77,42 @@ const ICON_START_SCALE = 0.15;
 const STAGGER_DELAY_MS = 400;
 const ANIM_DURATION_MS = 500;
 const MIN_DISPLAY_MS = 1500;
+/**
+ * Longest wait for the motion answer (user flags + OS setting). After it the
+ * icons appear at once without animation, so a slow GET /me/preferences
+ * never leaves the screen without icons.
+ */
+export const MOTION_WAIT_MS = 300;
 
 const ReflectionRoomLoadingScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<LoadingRouteProps['route']>();
   const journey = useJourney();
-  const { reduced_motion } = useReflectionRoomPrefs();
-  // When reduced_motion is on, render the icons fully visible without
-  // the stagger sequence — keeps the page coherent for screen readers
-  // and users who've opted out of motion (UI handoff §7.1).
-  const initialScale = reduced_motion ? 1 : ICON_START_SCALE;
-  const initialOpacity = reduced_motion ? 1 : 0;
+  const { reduced_motion, motion_known } = useReflectionRoomPrefs();
   const scales = useRef(
-    ICONS.map(() => new Animated.Value(initialScale)),
+    ICONS.map(() => new Animated.Value(ICON_START_SCALE)),
   ).current;
-  const opacities = useRef(
-    ICONS.map(() => new Animated.Value(initialOpacity)),
-  ).current;
+  const opacities = useRef(ICONS.map(() => new Animated.Value(0))).current;
 
-  // Decorative stagger animation — runs once. Skipped under reduced_motion.
+  // Decorative stagger animation — runs once, after the user's
+  // reduced-motion preference and the OS setting are both known. With
+  // reduced motion the icons appear at once, fully visible (§14). If the
+  // answer takes longer than MOTION_WAIT_MS, reduced motion is assumed.
+  const started = useRef(false);
+  const [motionTimedOut, setMotionTimedOut] = useState(false);
   useEffect(() => {
-    if (reduced_motion) return;
+    const timer = setTimeout(() => setMotionTimedOut(true), MOTION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (started.current) return;
+    if (!motion_known && !motionTimedOut) return;
+    started.current = true;
+    if (reduced_motion || !motion_known) {
+      scales.forEach(v => v.setValue(1));
+      opacities.forEach(v => v.setValue(1));
+      return;
+    }
     const animations = ICONS.map((_, i) =>
       Animated.sequence([
         Animated.delay(i * STAGGER_DELAY_MS),
@@ -117,7 +132,7 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
       ]),
     );
     Animated.parallel(animations).start();
-  }, [opacities, reduced_motion, scales]);
+  }, [motion_known, motionTimedOut, opacities, reduced_motion, scales]);
 
   // API call gated by min display time.
   useEffect(() => {
@@ -182,6 +197,7 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
             {ICONS.map((icon, i) => (
               <Animated.View
                 key={i}
+                testID="rr-loading-icon"
                 style={[
                   styles.iconContainer,
                   {

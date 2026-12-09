@@ -68,6 +68,7 @@ describe('mapView', () => {
     expect(mapView(state(null))).toEqual({ kind: 'loading' });
     expect(mapView(state(null, { error: new Error('x') }))).toEqual({
       kind: 'error',
+      offline: false,
     });
     expect(mapView(state(insufficientEvidence))).toMatchObject({
       kind: 'message',

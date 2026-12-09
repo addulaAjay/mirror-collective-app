@@ -198,8 +198,12 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
   useEffect(() => {
     const unsubscribe = authEvents.onSessionExpired(() => {
       if (isMountedRef.current) {
-        authApiService.clearTokens().catch(() => {});
-        clearUserScopedData();
+        // Tokens first, so nothing started after the user data is cleared
+        // can still carry the old account's token.
+        authApiService
+          .clearTokens()
+          .catch(() => {})
+          .then(clearUserScopedData);
         safeDispatch({ type: 'LOGOUT_SUCCESS' });
       }
     });

@@ -150,4 +150,6 @@ export type RRErrorCodeV11 =
   | 'idempotency_key_mismatch'
   | 'contract_violation'
   | 'network_error'
+  /** The app gave up waiting (not "offline"); shown as a generic failure. */
+  | 'timeout'
   | 'unknown';

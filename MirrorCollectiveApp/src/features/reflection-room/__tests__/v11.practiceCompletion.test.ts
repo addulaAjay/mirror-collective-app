@@ -106,7 +106,7 @@ describe('PracticeCompletion', () => {
 
     const first = run.submit(true);
     jest.advanceTimersByTime(COMPLETION_TIMEOUT_MS);
-    await expect(first).rejects.toMatchObject({ code: 'network_error' });
+    await expect(first).rejects.toMatchObject({ code: 'timeout' });
 
     // The user may flip Helpful before retrying; the retry must still be the
     // identical request, or the server would see a conflicting reuse.

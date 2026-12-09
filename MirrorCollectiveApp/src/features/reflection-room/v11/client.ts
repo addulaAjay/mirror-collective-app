@@ -158,15 +158,35 @@ function isErrorEnvelope(env: ErrorEnvelope): boolean {
   return env.success === false;
 }
 
+/**
+ * Offline only when the device could not reach the server: BaseApiService
+ * reports that as status 'NetworkError' (ApiErrorHandler.handleSystemError),
+ * and a raw fetch rejects with TypeError('Network request failed'). Anything
+ * else with no status (Keychain/token failure, an unexpected JS error) is
+ * `unknown`, so the screen never tells the user to check a working
+ * connection. A timeout ('TimeoutError') or an HTTP status is not offline.
+ */
+function isUnreachable(err: unknown): boolean {
+  const e = err as { message?: unknown; status?: unknown } | null;
+  if (e?.status === 'NetworkError') return true;
+  return (
+    err instanceof TypeError &&
+    typeof e?.message === 'string' &&
+    e.message.includes('Network request failed')
+  );
+}
+
 function toRRError(err: unknown, op: string): RRApiErrorV11 {
   if (err instanceof RRApiErrorV11) return err;
   if (err instanceof SnapshotContractError) {
     return new RRApiErrorV11('contract_violation', err.message);
   }
-  const e = err as { message?: unknown; status?: unknown };
+  const e = err as { message?: unknown } | null;
   const message = typeof e?.message === 'string' ? e.message : `${op} failed`;
-  const network = e?.status === undefined || e?.status === 0;
-  return new RRApiErrorV11(network ? 'network_error' : 'unknown', message);
+  return new RRApiErrorV11(
+    isUnreachable(err) ? 'network_error' : 'unknown',
+    message,
+  );
 }
 
 /** §14: reject the invalid payload and log a contract fault. */

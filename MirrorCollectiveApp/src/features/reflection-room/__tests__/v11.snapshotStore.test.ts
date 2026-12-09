@@ -134,10 +134,23 @@ describe('SnapshotStore', () => {
     expect(store.getState().loading).toBe(false);
   });
 
-  it('applies a refresh started after clear()', async () => {
+  it('does not fetch after clear() until reopen() (old screens stay quiet)', async () => {
+    const fetch = jest.fn(async () => older);
+    const store = new SnapshotStore(fetch);
+    await store.refresh();
+    store.clear();
+    expect(store.isClosed()).toBe(true);
+    await store.refresh();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(store.getState().snapshot).toBeNull();
+    expect(store.getState().loading).toBe(false);
+  });
+
+  it('applies a refresh started after clear() and reopen() (new session)', async () => {
     const store = new SnapshotStore(async () => older);
     await store.refresh();
     store.clear();
+    store.reopen();
     await store.refresh();
     expect(store.getState().snapshot?.snapshot_id).toBe(older.snapshot_id);
   });
