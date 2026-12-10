@@ -7,6 +7,7 @@
  *  - isCompleteAnswers correctly type-narrows.
  */
 
+import { Q1_ANSWERS, Q2_ANSWERS, Q4_ANSWERS } from '../api/types';
 import {
   Q1,
   Q2,
@@ -15,11 +16,6 @@ import {
   QUIZ_QUESTIONS,
   isCompleteAnswers,
 } from '../data/quizQuestions';
-import {
-  Q1_ANSWERS,
-  Q2_ANSWERS,
-  Q4_ANSWERS,
-} from '../api/types';
 import { MOTIF_IDS } from '../types/ids';
 
 describe('canonical quiz questions', () => {

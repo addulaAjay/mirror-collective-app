@@ -48,7 +48,7 @@ const ReflectionRoomCoreScreen: React.FC = () => {
   const { motif } = useJourney();
 
   return (
-    <BackgroundWrapper style={styles.bg} variant="starfield">
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         <LogoHeader showHomeButton />
         <ScrollView

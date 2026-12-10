@@ -33,6 +33,7 @@ import {
   spacing,
   verticalScale,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import {
   BUILDING_HISTORY,
@@ -43,20 +44,13 @@ import {
 } from '../copy/strings';
 import type { LoopV11 } from '../v11/types';
 
-import { loopIconXml } from './loopIcons';
+import { signatureIconBox, signatureIconXml } from './loopIcons';
 import { trendColor } from './trendColors';
 
 export interface EchoSignatureCardProps {
   loop: LoopV11;
 }
 
-/** Figma: icon slot 40pt tall. */
-const ICON_SLOT = moderateScale(40);
-/**
- * The shared loop SVGs draw the glyph at ~60% of a 100-unit box (the rest is
- * glow room), so they render at 64 to give the 40pt glyph Figma shows.
- */
-const ICON_RENDER = moderateScale(64);
 /** Figma: fixed 120pt; min so long first-observed lines never clip. */
 const CARD_MIN_HEIGHT = verticalScale(120);
 
@@ -70,6 +64,27 @@ export function signatureCardLabel(loop: LoopV11): string {
     loop.intensity_label
   } intensity. ${loop.reflection_line}`;
 }
+
+/**
+ * Figma 7938:2852: the icon frame is 40pt tall and as wide as the glyph
+ * (drop 26, flame 28, candle 13); the SVG is cropped to its glyph so it fills
+ * the frame exactly.
+ */
+const LoopIcon: React.FC<{ loop: LoopV11 }> = ({ loop }) => {
+  const box = signatureIconBox(loop.loop_family);
+  const width = moderateScale(box.width);
+  const height = moderateScale(box.height);
+  return (
+    <View style={{ width, height }}>
+      <SvgXml
+        xml={signatureIconXml(loop.loop_family)}
+        width={width}
+        height={height}
+        preserveAspectRatio="xMidYMid meet"
+      />
+    </View>
+  );
+};
 
 const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({ loop }) => (
   <View
@@ -89,28 +104,29 @@ const EchoSignatureCard: React.FC<EchoSignatureCardProps> = ({ loop }) => (
       pointerEvents="none"
     />
     <View style={styles.row}>
-      <View style={styles.iconSlot}>
-        <View style={styles.iconRender}>
-          <SvgXml
-            xml={loopIconXml(loop.loop_family)}
-            width={ICON_RENDER}
-            height={ICON_RENDER}
-          />
-        </View>
+      <LoopIcon loop={loop} />
+      {/* Figma 7938:2854: family and trend are two texts 8pt apart; a long
+          trend wraps whole onto a centred second line. */}
+      <View style={styles.headingRow} testID="rr-signature-card-heading">
+        <Text
+          style={styles.heading}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        >
+          {displayLoopUpper(loop.loop_family)}
+        </Text>
+        <Text
+          style={styles.heading}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        >
+          {trendSignatureLabel(loop.trend_state)}
+        </Text>
       </View>
-      <Text style={styles.heading}>
-        <Text>{displayLoopUpper(loop.loop_family)}</Text>
-        <Text> </Text>
-        <Text>{trendSignatureLabel(loop.trend_state)}</Text>
-      </Text>
     </View>
     <Text style={styles.reflection}>{loop.reflection_line}</Text>
   </View>
 );
 
 export default EchoSignatureCard;
-
-const ICON_OFFSET = (ICON_SLOT - ICON_RENDER) / 2;
 
 const styles = StyleSheet.create({
   // Figma: 329 wide (fills the 8pt-inset list), 120 tall, 16/12 padding,
@@ -132,20 +148,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.m,
   },
-  iconSlot: {
-    width: ICON_SLOT,
-    height: ICON_SLOT,
-  },
-  iconRender: {
-    position: 'absolute',
-    left: ICON_OFFSET,
-    top: ICON_OFFSET,
-    width: ICON_RENDER,
-    height: ICON_RENDER,
+  headingRow: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    columnGap: spacing.xs,
   },
   // Heading S (Cormorant) 24/28, paragraph-1, regular (not italic).
   heading: {
-    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: fontFamily.heading,
     fontSize: fontSize.xl,
     lineHeight: fontSize['2xl'],

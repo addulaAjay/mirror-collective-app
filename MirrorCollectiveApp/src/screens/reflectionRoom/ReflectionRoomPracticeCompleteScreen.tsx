@@ -51,7 +51,7 @@ const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
   const { backToReflectionRoom, backHome } = MIRROR_MOMENT.postCompleteCtas;
 
   return (
-    <BackgroundWrapper style={styles.bg} variant="starfield">
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         <LogoHeader showHomeButton />
         <ScrollView

@@ -87,6 +87,27 @@ The info frames are card-only exports (329 wide), so their pixel diff against a 
 The archetype quiz keeps `ImageOptionButton`'s default 80% glyph (no `glyphScale` passed).
 
 
+## Backgrounds + iPhone SE fix (2026-12-09)
+
+Background: **Figma outdated — owner decision: flat dark like Login** (default `BackgroundWrapper`, same as Login).
+
+**Owner report:** on the iPhone SE the landing did not show START and the title read "REFLECTION ROO".
+
+**Root causes:**
+1. Title row had a fixed `height: verticalScale(64)` — 50pt on the SE, under the title's two 32pt lines, so iOS laid the 217pt-wide title out as one clipped line.
+2. The 852pt Figma column (36 gaps, 300pt art) is ~130pt taller than the SE viewport, so START sat below the fold of a scroll view with no indicator.
+3. `BackgroundWrapper`'s keyboard-dismiss `TouchableWithoutFeedback` swallowed short drags, so when the overflow was small the page did not scroll at all.
+
+**Fix:** title row `minHeight: 64`; `maxFontSizeMultiplier` on title / body / START; the archway shrinks by exactly the column's overflow (`landingFit.ts`, floor 160pt, layers sized directly — no transform), gap tightens in proportion on short screens (SE 28, 16 Pro 36), bottom pad 24 (the safe area already clears the home indicator); `BackgroundWrapper scrollable`. Below the art floor (accessibility sizes) the page scrolls. Tests: `landingFit.test.ts`, `ReflectionRoomEntryFlow.test.tsx` ("Landing fits short screens").
+
+| State | Capture | Result |
+| --- | --- | --- |
+| entry-default, 16 Pro Large | ![](reflection-room-launch/entry-default-rn.png) | unchanged Figma layout: art 300, gap 36 |
+| entry-default, SE Large | ![](reflection-room-launch/se-entry-default-rn.png) | title two lines, START on screen |
+| SE, accessibility XXXL | ![](reflection-room-launch/se-entry-xxxl-rn.png) | art at the floor; START reached by scroll ![](reflection-room-launch/se-entry-xxxl-scrolled-rn.png) |
+| 16 Pro, accessibility XXXL | ![](reflection-room-launch/entry-xxxl-rn.png) | everything on screen |
+| info page 1 / last, SE | ![](reflection-room-launch/se-info-page1-rn.png) ![](reflection-room-launch/se-info-page3-rn.png) | no clipping |
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`

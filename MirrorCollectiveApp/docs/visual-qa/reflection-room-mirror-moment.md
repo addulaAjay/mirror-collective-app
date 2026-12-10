@@ -144,7 +144,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 | Finding | Figma | Fix | Verified |
 | --- | --- | --- | --- |
-| Flat background on Mirror Moment, its states and Practice Complete | 7128:7808, 7128:8894, 7128:9225, 7128:8153 (gradient + stars) | `BackgroundWrapper variant="starfield"` | all re-captured states show the gradient and stars |
+| Background on Mirror Moment, its states and Practice Complete | 7128:7808, 7128:8894, 7128:9225, 7128:8153 (gradient + stars) | Figma outdated — owner decision: flat dark like Login: default `BackgroundWrapper` (#0c0f1a); starfield variant removed | unselected, selected, overlay, completion, empty, error, moment-info1 re-captured flat on the 16 Pro (2026-12-09); loading not re-captured (needs a hanging snapshot) — same wrapper |
 | Content ~12pt low | 7128:8133 / 7128:8478 | `RR_HEADER_GAP` on `scroll` and `stateScroll` | title +22, options +19, divider +18 vs header +24 |
 | Divider 15 below the last option vs 28 | 7128:8147 / 7128:8151 | `divider.marginTop: spacing.s` | last option → divider 54 vs Figma 53 |
 | Thin 20pt info glyph | 7128:8142 | Shared `RRInfoIcon` (same art as Landing / Motif); `MOMENT_INFO_ICON_SVG` removed from use | unselected, empty |
@@ -154,6 +154,18 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 Kept (accepted difference, recorded before): loading/error keep the Back · MIRROR MOMENT · info row so every state has Back; Figma has no title row there. Practice Complete body/CTA follow the handoff (§14 no improvement claims): Figma still shows "You noticed it. You shifted it." and "GO TO REFLECTION ROOM".
 SE (3rd gen) default text: options, completion title (one line) and hub fit.
 
+
+## iPhone SE pass (3rd gen, text size Large, 2026-12-09)
+
+Background rows: **Figma outdated — owner decision: flat dark like Login.**
+
+| State | Capture | Result |
+| --- | --- | --- |
+| options | ![](reflection-room-mirror-moment/se-unselected-rn.png) | 3 options fit; CONTINUE below the fold |
+| options, scrolled | ![](reflection-room-mirror-moment/se-continue-rn.png) | CONTINUE (disabled) reachable |
+| selected | ![](reflection-room-mirror-moment/se-selected-rn.png) | CONTINUE enabled, reachable |
+| practice overlay | ![](reflection-room-mirror-moment/se-overlay-rn.png) | card, helpful row and DONE all on screen; no clipping |
+| Practice Complete | ![](reflection-room-mirror-moment/se-completion-rn.png) | title one line, both buttons on screen |
 
 ## Checklist
 

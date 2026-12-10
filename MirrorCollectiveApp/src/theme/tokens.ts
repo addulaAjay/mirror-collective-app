@@ -49,10 +49,6 @@ export const palette = {
     // exported. Once design files it under Colour/, re-export and point this at
     // the generated token instead of repeating the literal.
     screen: '#0c0f1a', // Figma: "new bg" — flat app background (BackgroundWrapper)
-    // Top stop of the Reflection Room starfield frames' fill (Dev-Master
-    // 7128:9712 / 7128:7808 / 7128:8153: GRADIENT_LINEAR navy.DEFAULT at the
-    // bottom → this at the top). Raw fill, no Figma variable yet.
-    starfieldTop: '#0a0d15',
     card: '#1a1f2e', // Code-defined: popup/card background dark navy (add to Figma — Phase 8 follow-up)
     // TODO: confirm with designer — glass card inner background (no Figma token yet); consolidating #191A23/#191B24 variants
     cardInner: '#191A23', // Code-defined: glass card inner fill (slightly darker than navy.card)

@@ -73,7 +73,7 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
   }
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         {/* Header and content are hidden from VoiceOver and TalkBack together
             while the info is open (accessibilityViewIsModal is iOS-only). */}
@@ -149,7 +149,7 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
 export default ReflectionRoomTodaysMotifScreen;
 
 const ErrorState: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <BackgroundWrapper style={styles.bg}>
+  <BackgroundWrapper style={styles.bg} scrollable>
     <SafeAreaView style={styles.safe}>
       <LogoHeader showHomeButton />
       <ScrollView

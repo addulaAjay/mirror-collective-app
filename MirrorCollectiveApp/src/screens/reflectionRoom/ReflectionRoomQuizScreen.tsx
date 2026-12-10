@@ -189,7 +189,7 @@ const ReflectionRoomQuizScreen: React.FC = () => {
   const roomyGap = question.id >= 3;
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       {/* The scroll runs to the screen bottom so NEXT/FINISH's glow is not cut
           off at the home-indicator inset; the inset is added as padding. */}
       <SafeAreaView style={styles.safe} edges={SAFE_EDGES}>

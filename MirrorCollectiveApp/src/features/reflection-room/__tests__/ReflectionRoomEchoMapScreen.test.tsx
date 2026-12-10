@@ -49,10 +49,12 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
-import { trendColor } from '../components/trendColors';
+import { mapIconBox, signatureIconXml } from '../components/loopIcons';
+import { trendColor, trendNodeBorder } from '../components/trendColors';
 import {
   __setPrefsClientForTests,
   __setRRClientV11ForTests,
@@ -66,6 +68,7 @@ import {
   type MockScenario,
 } from '../v11/client';
 import type { RRClientV11 } from '../v11/client';
+import { nodeLabelFont } from '../v11/mapNodeLabel';
 import { MockPrefsClient } from '../v11/preferences';
 
 function useScenario(scenario: MockScenario): void {
@@ -235,7 +238,7 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
         ['Agency, Building history, medium intensity', 'agency', null],
       ];
     cases.forEach(([label, family, trend]) => {
-      expect(nodeStyle(label).borderColor).toBe(trendColor(trend));
+      expect(nodeStyle(label).borderColor).toBe(trendNodeBorder(trend));
       expect(familyRing(family).stroke).toBe(trendColor(trend));
       expect(familyConnector(family).stroke).toBe(trendColor(trend));
     });
@@ -246,6 +249,50 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     expect(familyRing('agency').strokeDasharray).toBeTruthy();
     expect(familyConnector('agency').strokeDasharray).toBeTruthy();
     expect(familyRing('pressure').strokeDasharray).toBeUndefined();
+  });
+
+  it('draws thin, softened family rings and 0.5pt connectors (Figma 7128:2749–2763)', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    for (const family of ['overwhelm', 'grief', 'agency']) {
+      const ring = familyRing(family) as SvgProps & {
+        strokeWidth?: number;
+        strokeOpacity?: number;
+      };
+      expect(ring.strokeWidth).toBe(1);
+      expect(ring.strokeOpacity).toBeLessThan(1);
+      const line = familyConnector(family) as SvgProps & {
+        strokeWidth?: number;
+      };
+      expect(line.strokeWidth).toBe(0.5);
+    }
+    expect(familyRing('agency').strokeDasharray).toBe('3 3');
+  });
+
+  it('softens node borders like Figma (0.5pt) but keeps the trend colour', () => {
+    expect(trendNodeBorder('rising')).toBe('rgba(197, 158, 95, 0.6)');
+    expect(trendNodeBorder('softening')).toBe('rgba(85, 210, 222, 0.6)');
+    const all = new Set(
+      (['rising', 'steady', 'softening', null] as const).map(trendNodeBorder),
+    );
+    expect(all.size).toBe(4);
+  });
+
+  it('draws each node icon at its Figma size, cropped to the glyph', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const nodeSize = nodeStyle('Overwhelm, Rising, high intensity').width;
+    const k = nodeSize / 100;
+    const icons = screen.UNSAFE_root.findAll(
+      n =>
+        (n.type as unknown) === 'SvgXml' &&
+        (n.props as { xml?: string }).xml === signatureIconXml('overwhelm'),
+    );
+    expect(icons).toHaveLength(1);
+    expect(icons[0].props.width).toBeCloseTo(40 * k, 5);
+    expect(icons[0].props.height).toBeCloseTo(61 * k, 5);
+    expect(mapIconBox('grief')).toEqual({ width: 19.1, height: 61.1 });
+    expect(mapIconBox('agency')).toEqual({ width: 77, height: 32 });
   });
 
   it('always draws six guide rings around YOU, even for one family', async () => {
@@ -597,6 +644,28 @@ describe('ReflectionRoomEchoMapScreen — empty state keeps navigation', () => {
   });
 });
 
+describe('Echo Map — layout', () => {
+  it("loading skeleton shows all six icons at Figma's 50% (7128:3134)", () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    const icons = screen.getAllByTestId('rr-map-skeleton-icon', {
+      includeHiddenElements: true,
+    });
+    expect(icons).toHaveLength(6);
+    icons.forEach(i => expect(flatten(i.props.style).opacity).toBe(0.5));
+  });
+
+  it('puts the title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const pads = screen.UNSAFE_root.findAll(
+      n => (n.type as unknown) === 'ScrollView',
+    ).map(sv => flatten(sv.props.contentContainerStyle).paddingTop);
+    expect(pads).toContain(RR_HEADER_GAP);
+    expect(pads).not.toContain(40);
+  });
+});
+
 describe('Echo Map — large text', () => {
   // The app-wide Text.defaultProps cap is ignored under React 19, so the
   // Cormorant titles cap themselves: uncapped, "ECHO MAP" broke mid-word at
@@ -609,14 +678,28 @@ describe('Echo Map — large text', () => {
     );
   });
 
-  it('caps font scaling on the fixed-size node labels', async () => {
-    // The label sits inside a fixed-size circle; the node's screen-reader
-    // label already carries the full name, so the visual text is capped.
+  it('sizes node labels up front, never with adjustsFontSizeToFit (cold-launch shrink)', async () => {
+    // iOS (new arch) ignores minimumFontScale and fits down to 4pt, which drew
+    // "Overwhelm" tiny on some cold launches. The size is computed instead.
     useScenario('six_families');
     await renderScreen();
-    expect(screen.getByText('Overwhelm').props.maxFontSizeMultiplier).toBe(
-      MAX_FONT_SIZE_MULTIPLIER,
-    );
+    const nodeSize = nodeStyle('Overwhelm, Rising, high intensity').width;
+    for (const [text, family] of [
+      ['Overwhelm', 'overwhelm'],
+      ['Transition', 'transition'],
+      ['Self-\nsilencing', 'self_silencing'],
+    ] as const) {
+      const label = screen.getByText(text);
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(label.props.minimumFontScale).toBeUndefined();
+      // The computed size already includes the capped system text scale.
+      expect(label.props.allowFontScaling).toBe(false);
+      const style = flatten(label.props.style);
+      const want = nodeLabelFont(family, nodeSize, 1);
+      expect(style.fontSize).toBeCloseTo(want.fontSize, 5);
+      expect(style.lineHeight).toBeCloseTo(want.lineHeight, 5);
+      expect(style.width).toBe(nodeSize);
+    }
   });
 
   it('caps font scaling on the YOU label inside the fixed centre circle', async () => {

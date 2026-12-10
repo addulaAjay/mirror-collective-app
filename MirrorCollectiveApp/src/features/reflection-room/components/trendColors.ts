@@ -27,3 +27,17 @@ const BUILDING_HISTORY_COLOR = palette.navy.light;
 export function trendColor(trend: TrendState | null): string {
   return trend === null ? BUILDING_HISTORY_COLOR : TREND_COLORS[trend];
 }
+
+/** Node border strength: Figma's node edge is a faint 0.5pt line (7128:2773). */
+const NODE_BORDER_ALPHA = 0.6;
+
+function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** Echo Map node border: the trend colour, softened to Figma's subtle edge. */
+export function trendNodeBorder(trend: TrendState | null): string {
+  return withAlpha(trendColor(trend), NODE_BORDER_ALPHA);
+}

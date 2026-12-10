@@ -59,7 +59,7 @@ Cards not listed here already match Figma, or only their layout changed: Today's
 
 | # | Topic | Figma | Handoff | App today | Recommendation | Decision needed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Echo Map encoding | 7128:2411: nodes in fixed slots with Border/Subtle borders; three coloured rings at fixed radii (56/72/88) that belong to no family. Neither intensity nor trend is shown. | §9: distance from YOU = intensity; colour = trend; grey = Building history. | Keeps Figma's structure (YOU inside six thin rings, 100pt nodes in Figma's slots) and adds the encoding: each family gets its own ring at its intensity radius in its trend colour, joined to its node by a short connector; node borders and halos use the trend colour. | Keep the app's approach. | Design (Aneesha, who owns radius bounds per §9): sign off the 56–88pt ring band, the connector style and trend-coloured node borders; draw frames for 1, 3 and 6 families. |
+| 1 | Echo Map encoding | 7128:2411: nodes in fixed slots with Border/Subtle borders; three coloured rings at fixed radii (56/72/88) that belong to no family. Neither intensity nor trend is shown. | §9: distance from YOU = intensity; colour = trend; grey = Building history. | Keeps Figma's structure (YOU inside six faint guide rings at 35%, 100pt nodes in Figma's slots, Figma's per-glyph icon sizes at 25%) and adds the encoding, kept light: each family gets a thin 1pt ring at 80% at its intensity radius in its trend colour (Building history grey, dashed 3 3), joined to its node by a 0.5pt connector with a dot at each end; node edges are the trend colour at 60% with a faint 3pt halo (3–12% pulse, 8% static); YOU has a dark centre and a glowing rim. Node labels use a computed size (Figma 20/24, Self-silencing 18/17), no runtime fitting, so "Overwhelm" no longer shrinks on some launches. | Keep the app's approach. | Design (Aneesha, who owns radius bounds per §9): sign off the 56–88pt ring band, ring and connector weights, and the softened trend-coloured node edges; draw frames for 1, 3 and 6 families. |
 | 2 | Echo Map: equal intensities | Not covered. | §9 (distance = intensity). | Families with the same intensity share a ring radius, so their rings overlap and only one colour shows on that ring (connectors, borders and halos keep their own colour). | Accept for now. | Design: arcs or offset strokes per family? |
 | 3 | Echo Map loading icon order | 7128:3134 orders the icons differently from 7128:2411 (feather upper-left, spiral top, flame upper-right, trend arrow lower-left, droplet bottom, candle lower-right). Icons look dimmer. | §9: a family should keep a stable position. | Uses the 2411 slots in both states, icons at full strength. | Keep 2411 slots. | Design: update 7128:3134 to the 2411 order; confirm whether loading icons are dimmed. |
 | 4 | Echo Map legend and footer | No legend; footer "This is a mirror, not a label." | §9: colour = trend must be explained; grey = Building history. | Shows a four-swatch legend (Rising, Steady, Softening, Building history) and key text under the field. | Keep the legend. | Design: draw the legend and the grey dashed Building-history ring. |
@@ -73,17 +73,20 @@ Cards not listed here already match Figma, or only their layout changed: Today's
 | 12 | Practice step wording | 7128:8871: "Inhale 4 -- Hold 4 / Exhale 4 -- Hold 4". | §12: keep catalog wording ("Inhale 4 • Hold 4; Exhale 4 • Hold 4; Repeat twice"). | Catalog wording with bullets. | Follow the handoff (done). | None. |
 | 13 | Practice overlay controls | Only DONE; no close (×), no feedback. | §9: "Done/Close"; cancelling returns without completion. §13: completion carries helpful true/false/null, plus a feedback route. | Adds × close and "Was this helpful? (optional) Yes / Not really" above DONE. | Follow the handoff (done). | Design: draw × and the helpful row (default and selected). Product: approve the helpful copy. |
 | 14 | Practice Complete copy and buttons | 7128:8153: "Nice. You noticed it. You shifted it. The more you notice, the easier it gets to choose differently." + "GO TO REFLECTION ROOM" only. | §9, §14: "Practice saved. One small step taken."; do not announce improvement; Back to Reflection Room and Back Home both available. | "Practice saved. One small step taken." + "BACK TO REFLECTION ROOM" (label at 20pt to fit) + "BACK HOME" link. | Follow the handoff (done). | Design: update 7128:8153 with the new copy, both buttons, and the longer label at 24pt. |
-| 15 | Empty / stale / no-active / pending states | No Mirror Moment or Map frames. Signature "None found" (7128:7137) says "All quiet for now." + GO HOME, which is a calm claim. | §7, §14: "Your map is taking shape…" + Open Mirror Chat; stale "Share a new reflection to refresh your map."; "No strong patterns to show from your recent reflections."; never claim calm. | Uses the handoff copy and OPEN MIRROR CHAT. | Follow the handoff (done). | Design: frames using the handoff copy; replace "All quiet for now." in 7128:7137. |
+| 15 | Empty / stale / no-active / pending states | No Mirror Moment or Map frames. Signature "None found" (7128:7137) says "All quiet for now." + GO HOME, which is a calm claim. | §7, §14: "Your map is taking shape…" + Open Mirror Chat; stale "Share a new reflection to refresh your map."; "No strong patterns to show from your recent reflections."; never claim calm. | Uses the handoff copy and OPEN MIRROR CHAT; Back/Home stay available. Verified on Echo Signature: no-active, stale (with the "Last updated …" line) and error. | Follow the handoff (done). | Design: frames using the handoff copy; replace "All quiet for now." and GO HOME in 7128:7137. |
 | 16 | Hub fail state | 7128:10048: RESULTS NOT AVAILABLE / "We couldn't load your reflection room right now." / TRY AGAIN. | PLAN F3 lists the fail state in scope; the room is resolved from a local motif session. | No such state: a failed local session read falls back to the entry screen, so the frame can never show. `LANDING.failHeader/failBody/failRetry` are unused. | Either add the state when the room is read from the server, or mark 7128:10048 not applicable and delete the strings. | Product: is a hub load failure possible in V1.1 (local session only)? |
 | 17 | Mirror Moment loading/error layout | 7128:9225 / 7128:8894: no Back/title row; message about 180pt below the header. | §9: Home/Back must always be available. | Keeps Back · MIRROR MOMENT · info above every state; loading now uses the same four-arch tuning icons as the quiz Loading screen. | Keep the title row. | Design: accept the title row on these states, or redraw. |
-| 18 | Background colour on hub / Mirror Moment / completion | Navy gradient #1a2238 → #0a0d15 with a starfield. | — | Now matches (new `starfield` background variant). The screen edge keeps the flat #0c0f1a for native-stack transitions. | Done. | None. |
+| 18 | Backgrounds (every RR screen) | Navy gradient #1a2238 → #0a0d15 with a starfield on the hub, Mirror Moment, Practice Complete and other RR frames. | — | Flat #0c0f1a (`BackgroundWrapper` default, `palette.navy.screen`), same as Login and onboarding, on every RR screen. The `starfield` variant and its assets were removed. | Owner decision (2026-12-09): the RR gradient/starfield frames are outdated. Background differences against Figma are not mismatches. | Design: update the RR frames to the flat Login background. |
+| 19 | Echo Signature loading body copy | 7128:7468: "Your reflection is taking shape." plus "You’ll enter your Reflection Room in a moment. This is where the Mirror begins to understand your patterns more clearly." | On Echo Signature the user is already inside the Reflection Room; §14: no claims about the user without evidence. The second paragraph is copied from the quiz Loading frame. | Shows only "Your reflection is taking shape." (`ECHO_SIGNATURE.loadingBody`). | Keep the app as is. | Design: remove the second paragraph from 7128:7468. |
+| 20 | Echo Signature Building-history card | No frame. 7128:6439 shows only Rising (#c59d5f), Steady (#b18df3) and Softening (#55d2de) cards; info page 2 (7128:10402) explains only Amber, Aqua and Lavender. | §7 / §9: a null trend shows "Building history" in neutral grey, never as a fourth trend; the colour encoding must be explained. | Grey accent (#a3b3cc, Border/Subtle) and "- Building history" label. Users can see grey cards that the info never explains. | Keep the grey card; add a fourth bullet to info page 2, e.g. "• Grey – Building history: not enough reflections yet to show a direction". | Design: a Signature Building-history card frame and the fourth bullet on 7128:10402. Product: approve the bullet copy. |
 
 ## c) States with no Figma frame
 
 The app builds these from the handoff and the shared visual system. Each needs a frame (or a "fine as built") from Design.
 
 - **Recalibrate** (handoff §9 / §8 voluntary retake): the hub RECALIBRATE link, below the fold on iPhone 16 Pro.
-- **Empty-state title row:** Back · title · info above the empty, stale, no-active, pending, error and offline states on Signature, Map and Mirror Moment.
+- **Empty-state title row:** Back · title · info (and the subhead) above the empty, stale, no-active, pending, error, loading and offline states on Signature, Map and Mirror Moment. Figma 7128:6806 / 7128:7468 drop the row and start the message about 180pt below the header; §9 requires Back/Home. Copy, fonts and the 40pt gaps otherwise match 7128:7112 / 7128:7443.
+- **Echo Signature:** analysis-pending banner ("We’re still reading your latest reflection." + "Showing patterns as of …" + Retry), offline notice, Private Mode mask, and the Building-history card (#20).
 - Quiz Q1–Q4 selected option (filled glass chip with glow; selected Q3 circle).
 - Quiz NEXT/FINISH disabled (dimmed until a choice).
 - Loading reduced-motion state (icons shown at once).
@@ -94,6 +97,18 @@ The app builds these from the handoff and the shared visual system. Each needs a
 - Practice Complete BACK HOME link.
 - Landing pre-resolution frame (blank until the session check finishes).
 - Hub fail state (see #16: designed, but the app has no path to it).
+
+## Small-screen (iPhone SE) fixes
+
+Checked on the iPhone SE (3rd gen) at text size Large, and at the largest accessibility size where noted. Figma has no SE frames; these are app fixes, not contradictions.
+
+- **Landing:** the title row had a fixed 64pt (scaled to 50pt) height, so "REFLECTION ROOM" was laid out as one clipped line ("REFLECTION ROO"), and START sat below the fold. Now the row has a minimum height, the archway shrinks by exactly the column's overflow (`landingFit.ts`, floor 160pt) and gaps tighten on short screens, so START is on screen; below the floor (accessibility sizes) the page scrolls.
+- **Scrolling:** every RR screen's `BackgroundWrapper` is `scrollable`. The keyboard-dismiss touchable swallowed short drags, so a column only ~60pt taller than the screen (quiz NEXT/FINISH, hub RECALIBRATE) did not scroll.
+- **Titles and headings** pass `maxFontSizeMultiplier`, so "ECHO MAP" / "ECHO SIGNATURE" wrap by word at the largest text size instead of breaking mid-word.
+- **Error states** start 40pt under the title row instead of 180pt below the header, so TRY AGAIN / OPEN MIRROR CHAT stay above the fold.
+- **Echo Signature cards:** every "FAMILY - Trend" heading fits on one line; OPEN ECHO MAP is reached by scrolling.
+- **Echo Map:** labels fit their 95pt nodes on one line per word with no shrink (also at AX5); the detail overlay covers the status-bar and home-indicator insets.
+- Captures: `docs/visual-qa/reflection-room-*/se-*-rn.png`.
 
 ## d) Pre-existing app-wide issue: large-text cap does nothing
 
@@ -112,8 +127,9 @@ The app builds these from the handoff and the shared visual system. Each needs a
 4. Is the Today's Motif second paragraph approved R15 copy (#7)?
 5. Keep or soften the Landing tagline (#8).
 6. Approve "YOUR PRACTICE", the helpful row copy and the empty/stale/offline/Private Mode lines (#11, #13, #15).
-7. Is a hub load failure possible in V1.1 (#16)?
-8. Confirm the 1.3 large-text cap (d).
+7. Approve the Echo Signature info page 2 Building-history bullet (#20).
+8. Is a hub load failure possible in V1.1 (#16)?
+9. Confirm the 1.3 large-text cap (d).
 
 **Design**
 1. Sign off the Echo Map encoding: ring band, connectors, trend-coloured borders, legend, grey Building-history ring; frames for 1/3/6 families; equal-intensity treatment (#1–#4).
@@ -121,3 +137,5 @@ The app builds these from the handoff and the shared visual system. Each needs a
 3. 11-option Q3 layout (#6).
 4. Update the practice overlay, Practice Complete, Mirror Moment states and empty states to the handoff copy (#9, #11, #13, #14, #15, #17).
 5. Frames for the states in section c.
+6. Update every RR frame to the flat Login background (#18, owner decision).
+7. Echo Signature: remove the second loading paragraph from 7128:7468 (#19); draw the Building-history card and add the grey bullet to info page 2 (#20).

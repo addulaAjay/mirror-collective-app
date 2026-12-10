@@ -89,6 +89,17 @@ Figma inconsistency (not a handoff conflict): the Q3 compass (7128:4895, bold ri
 SE (3rd gen) default text: Q4 scrolls; progress glow and chips intact.
 
 
+## iPhone SE pass (3rd gen, text size Large, 2026-12-09)
+
+Background: **Figma outdated — owner decision: flat dark like Login.** Every question overflows the SE by ~60–100pt; NEXT/FINISH peek at the bottom edge and are reached by scroll. Before this pass the short drag did not scroll (the wrapper's keyboard-dismiss touchable swallowed it); fixed with `BackgroundWrapper scrollable`.
+
+| State | Capture (scrolled to the nav row) | Result |
+| --- | --- | --- |
+| q1-selected | ![](reflection-room-quiz/se-q1-selected-rn.png) | NEXT reachable |
+| q2-default | ![](reflection-room-quiz/se-q2-default-rn.png) | NEXT (disabled) reachable; 3-line prompt not clipped |
+| q3-default | ![](reflection-room-quiz/se-q3-default-rn.png) | NEXT reachable |
+| q4-default | ![](reflection-room-quiz/se-q4-default-rn.png) | FINISH reachable |
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`

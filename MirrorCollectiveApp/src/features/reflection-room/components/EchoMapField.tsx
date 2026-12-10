@@ -26,6 +26,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Svg, {
@@ -37,14 +38,7 @@ import Svg, {
   SvgXml,
 } from 'react-native-svg';
 
-import {
-  borderWidth,
-  fontFamily,
-  fontSize,
-  lineHeight,
-  palette,
-  textShadow,
-} from '@theme';
+import { borderWidth, fontFamily, fontSize, palette, textShadow } from '@theme';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { displayLoopName, trendMapLabel } from '../copy/strings';
@@ -56,25 +50,39 @@ import {
   type MapGeometry,
   type OrbitPlacement,
 } from '../v11/mapLayout';
+import { nodeLabelFont, nodeLabelText } from '../v11/mapNodeLabel';
 import { LOOP_FAMILIES, type LoopV11 } from '../v11/types';
 
-import { loopIconXml } from './loopIcons';
-import { trendColor } from './trendColors';
+import { mapIconBox, signatureIconXml } from './loopIcons';
+import { trendColor, trendNodeBorder } from './trendColors';
 
 /** Figma 7128:2773: node icons sit at 25% opacity behind the label. */
 const ICON_OPACITY = 0.25;
+/** Figma 7128:3134: loading-skeleton icons at 50% opacity. */
+const SKELETON_ICON_OPACITY = 0.5;
 /** Figma 7128:2749–2751: 1pt Border/Subtle rings. Drawn at half strength so
  *  a 2pt dashed grey Building-history ring still stands out. */
 const GUIDE_COLOR = palette.navy.light;
-const GUIDE_OPACITY = 0.5;
+const GUIDE_OPACITY = 0.35;
 /** One full pulse every 10 seconds (§9), half in and half out. */
 export const PULSE_PERIOD_MS = 10_000;
-const HALO_MIN = 0.04;
-const HALO_MAX = 0.22;
-const HALO_STATIC = 0.12;
-const HALO_SPREAD = 5;
-const BUILDING_HISTORY_DASH = '4 4';
+/** Halo: a faint rim of trend colour just outside the node (Figma nodes have
+ *  no glow; the §9 pulse needs something to breathe, so it stays subtle). */
+const HALO_MIN = 0.03;
+const HALO_MAX = 0.12;
+const HALO_STATIC = 0.08;
+const HALO_SPREAD = 3;
+/** Family rings: Figma's coloured rings read as thin lines (7128:2752–2754,
+ *  ring component 7128:3128 is 1pt); softened so six of them stay calm. */
+const RING_WIDTH = borderWidth.regular;
+const RING_OPACITY = 0.8;
+const BUILDING_HISTORY_DASH = '3 3';
+/** Figma connectors 7128:2758–2763: 0.5pt lines. */
+const CONNECTOR_WIDTH = borderWidth.thin;
 const CONNECTOR_DASH = '2 2';
+const CONNECTOR_DOT = 1.5;
+/** Figma 7128:2755 drop shadow: 8pt #e5d6b0 at 80% around YOU. */
+const YOU_GLOW = 8;
 
 export interface EchoMapFieldProps {
   loops: readonly LoopV11[];
@@ -89,16 +97,6 @@ export function orbitLabel(loop: LoopV11): string {
   return `${displayLoopName(loop.loop_family)}, ${trendMapLabel(
     loop.trend_state,
   )}, ${loop.intensity_label} intensity`;
-}
-
-/**
- * Node text: one line per word, so a name never breaks mid-word; a hyphenated
- * name wraps after its hyphen (Figma 7128:2788 "Self- silencing").
- */
-function nodeLabel(loop: LoopV11): { text: string; lines: number } {
-  const name = displayLoopName(loop.loop_family);
-  const text = name.replace('-', '-\n');
-  return { text, lines: text.split('\n').length };
 }
 
 /** One shared looping value 0→1→0 over 10s; null while motion is reduced. */
@@ -219,6 +217,21 @@ const Backdrop: React.FC<BackdropProps> = ({
               stopOpacity={0.5}
             />
           </RadialGradient>
+          {/* Figma 7128:2755 drop shadow, fading out over 8pt. */}
+          <RadialGradient id="rrYouHalo" cx="50%" cy="50%" r="50%">
+            <Stop offset={0} stopColor={palette.gold.warm} stopOpacity={0} />
+            <Stop
+              offset={youRadius / (youRadius + YOU_GLOW) - 0.001}
+              stopColor={palette.gold.warm}
+              stopOpacity={0}
+            />
+            <Stop
+              offset={youRadius / (youRadius + YOU_GLOW)}
+              stopColor={palette.gold.warm}
+              stopOpacity={0.5}
+            />
+            <Stop offset="1" stopColor={palette.gold.warm} stopOpacity={0} />
+          </RadialGradient>
         </Defs>
         {geometry.guideRadii.map(r => (
           <Circle
@@ -245,7 +258,8 @@ const Backdrop: React.FC<BackdropProps> = ({
                 cy={cy}
                 r={p.ringRadius}
                 stroke={colour}
-                strokeWidth={borderWidth.thick}
+                strokeWidth={RING_WIDTH}
+                strokeOpacity={RING_OPACITY}
                 strokeDasharray={building ? BUILDING_HISTORY_DASH : undefined}
                 fill="none"
               />
@@ -253,12 +267,31 @@ const Backdrop: React.FC<BackdropProps> = ({
                 testID={`rr-map-connector-${family}`}
                 {...p.connector}
                 stroke={colour}
-                strokeWidth={borderWidth.regular}
+                strokeWidth={CONNECTOR_WIDTH}
                 strokeDasharray={building ? CONNECTOR_DASH : undefined}
               />
+              {/* Figma 7128:2758–2763: a small dot at each end. */}
+              {[
+                [p.connector.x1, p.connector.y1],
+                [p.connector.x2, p.connector.y2],
+              ].map(([x, y], i) => (
+                <Circle
+                  key={`dot-${family}-${i}`}
+                  cx={x}
+                  cy={y}
+                  r={CONNECTOR_DOT}
+                  fill={colour}
+                />
+              ))}
             </React.Fragment>
           );
         })}
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={youRadius + YOU_GLOW}
+          fill="url(#rrYouHalo)"
+        />
         <Circle
           cx={cx}
           cy={cy}
@@ -306,7 +339,9 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
 }) => {
   const { loop, x, y } = placement;
   const colour = trendColor(loop.trend_state);
-  const label = nodeLabel(loop);
+  const label = nodeLabelText(loop.loop_family);
+  const { fontScale } = useWindowDimensions();
+  const font = nodeLabelFont(loop.loop_family, nodeSize, fontScale);
   const halo = nodeSize + HALO_SPREAD * 2;
   return (
     <>
@@ -339,30 +374,23 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
             width: nodeSize,
             height: nodeSize,
             borderRadius: nodeSize / 2,
-            borderColor: colour,
+            borderColor: trendNodeBorder(loop.trend_state),
           },
           pressed && styles.pressed,
         ]}
       >
         <View style={styles.icon} pointerEvents="none">
-          <SvgXml
-            xml={loopIconXml(loop.loop_family)}
-            width={nodeSize * 0.6}
-            height={nodeSize * 0.6}
-          />
+          <NodeIcon family={loop.loop_family} nodeSize={nodeSize} />
         </View>
         <Text
-          // An explicit width: iOS measures adjustsFontSizeToFit on the first
-          // layout pass, and an unsized label in an absolute node shrank
-          // "Overwhelm" to a few points on a cold launch.
-          style={[styles.nodeLabel, { width: nodeSize }]}
+          // Size computed up front (v11/mapNodeLabel), never
+          // adjustsFontSizeToFit: iOS ignores minimumFontScale on the new
+          // architecture and fitted "Overwhelm" down to 4pt on some cold
+          // launches. The computed size already includes the capped system
+          // text scale, so font scaling is off here.
+          style={[styles.nodeLabel, font, { width: nodeSize }]}
           numberOfLines={label.lines}
-          adjustsFontSizeToFit
-          minimumFontScale={0.75}
-          // Fixed-size graphic label: the node's accessibility label carries
-          // the full name, so cap growth (the app-wide cap is a no-op on
-          // React 19) to keep "Overwhelm" inside a 95pt SE node at AX5.
-          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          allowFontScaling={false}
         >
           {label.text}
         </Text>
@@ -370,6 +398,25 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
     </>
   );
 };
+
+/** Figma-sized family icon, cropped to its glyph (loopIcons.mapIconBox). */
+const NodeIcon: React.FC<{
+  family: LoopV11['loop_family'];
+  nodeSize: number;
+}> = ({ family, nodeSize }) => {
+  const box = mapIconBox(family);
+  const k = nodeSize / FIGMA_NODE;
+  return (
+    <SvgXml
+      xml={signatureIconXml(family)}
+      width={box.width * k}
+      height={box.height * k}
+      preserveAspectRatio="xMidYMid meet"
+    />
+  );
+};
+
+const FIGMA_NODE = 100;
 
 const styles = StyleSheet.create({
   youLabel: {
@@ -403,17 +450,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     opacity: ICON_OPACITY,
   },
-  // Heading XS (Cormorant) 20/24 (7128:2774), shrinking to fit on narrow
-  // screens rather than breaking a word.
+  // Heading XS (Cormorant) 20/24 (7128:2774); size and line height come from
+  // nodeLabelFont.
   nodeLabel: {
     fontFamily: fontFamily.heading,
-    fontSize: fontSize.l,
-    lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
   // Figma 7128:3134: Border/Subtle edge, icon at full strength.
   skeletonNode: { borderColor: palette.navy.light },
+  // Figma 7128:3483 / 3490 / 3492: skeleton icons at 50%.
+  skeletonIcon: { opacity: SKELETON_ICON_OPACITY },
   pressed: { opacity: 0.7 },
 });
 
@@ -477,11 +524,9 @@ export const EchoMapSkeleton: React.FC<{ size: number }> = ({ size }) => {
             },
           ]}
         >
-          <SvgXml
-            xml={loopIconXml(p.family)}
-            width={n * 0.6}
-            height={n * 0.6}
-          />
+          <View style={styles.skeletonIcon} testID="rr-map-skeleton-icon">
+            <NodeIcon family={p.family} nodeSize={n} />
+          </View>
         </View>
       ))}
     </View>

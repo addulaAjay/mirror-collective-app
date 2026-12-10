@@ -115,7 +115,7 @@ const ReflectionRoomLoadingScreen: React.FC = () => {
   }, [route.params?.answers]);
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         {/* Figma 7128:5621 header includes Home (handoff §9: Home exits
             without deleting data). */}

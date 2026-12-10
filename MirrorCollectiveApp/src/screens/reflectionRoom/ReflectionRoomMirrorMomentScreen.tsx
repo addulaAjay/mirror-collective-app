@@ -163,7 +163,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
   const overlayOpen = showInfo || practiceShown;
 
   return (
-    <BackgroundWrapper style={styles.bg} variant="starfield">
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         {/* Header and content are hidden from VoiceOver and TalkBack together
             while an overlay is open (accessibilityViewIsModal is iOS-only). */}

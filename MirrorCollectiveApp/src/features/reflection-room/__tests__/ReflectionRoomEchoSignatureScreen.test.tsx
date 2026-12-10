@@ -13,6 +13,7 @@ import {
   type RenderResult,
 } from '@testing-library/react-native';
 import React from 'react';
+import { ActivityIndicator, ScrollView } from 'react-native';
 
 (jest.requireMock('react-native') as Record<string, unknown>).Pressable =
   'Pressable';
@@ -48,6 +49,7 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
@@ -133,6 +135,20 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
     useScenario('section6_rising_high');
     render(<ReflectionRoomEchoSignatureScreen />);
     expect(screen.getByText('YOUR ECHO SIGNATURE IS LOADING...')).toBeTruthy();
+  });
+
+  it('loading shows the four tuning icons 60pt below the heading (7128:7777), not a spinner', () => {
+    useScenario('section6_rising_high');
+    const { UNSAFE_queryAllByType } = render(
+      <ReflectionRoomEchoSignatureScreen />,
+    );
+    expect(
+      screen.getAllByTestId('rr-loading-icon', { includeHiddenElements: true }),
+    ).toHaveLength(4);
+    expect(UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0);
+    const block = screen.getByTestId('rr-signature-loading');
+    const style = Object.assign({}, ...[block.props.style].flat(Infinity));
+    expect(style.gap).toBe(60);
   });
 
   it('renders one card for the §6 snapshot with its line, and no practice CTA', async () => {
@@ -538,6 +554,24 @@ describe('Echo Signature — accessibility', () => {
       expect(screen.getByLabelText('Back')).toBeTruthy();
     },
   );
+});
+
+describe('Echo Signature — layout', () => {
+  it('puts the title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
+    useScenario('section6_rising_high');
+    const { UNSAFE_getAllByType } = render(
+      <ReflectionRoomEchoSignatureScreen />,
+    );
+    const pad = (): unknown[] =>
+      UNSAFE_getAllByType(ScrollView).map(
+        sv =>
+          Object.assign({}, ...[sv.props.contentContainerStyle].flat(Infinity))
+            .paddingTop,
+      );
+    expect(pad()).toEqual([RR_HEADER_GAP]);
+    await renderScreen();
+    expect(pad()).toContain(RR_HEADER_GAP);
+  });
 });
 
 describe('Echo Signature — large text', () => {

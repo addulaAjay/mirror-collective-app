@@ -108,16 +108,32 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | Finding | Figma | Fix | Verified (re-captured) |
 | --- | --- | --- | --- |
 | Content 11–13pt low: LogoHeader's 12pt pad + 40 top pad | 7128:3505, 7128:5771, 7128:9712 | `RR_HEADER_GAP = round(40 − LogoHeader pad)` (`features/reflection-room/components/layout.ts`) on Landing, Motif (and motif error `180 − pad`), hub, Mirror Moment, Practice Complete | entry title +27 vs header +27; motif +28; motif-error +26; hub title/motif/hint/reset all +27..+29 |
-| Hub flat background | 7128:9712 (fill #1a2238→#0a0d15 + stars 7128:9713) | `BackgroundWrapper variant="starfield"`: `LinearGradient` `navy.starfieldTop` → `navy.DEFAULT` (lighter at the bottom) + `rr-starfield.png` exported from 7128:9713; container keeps `navy.screen` for the native-stack seam | home-cta |
+| Hub background | 7128:9712 (fill #1a2238→#0a0d15 + stars 7128:9713) | Figma outdated — owner decision: flat dark like Login. `BackgroundWrapper` default (`palette.navy.screen` #0c0f1a); the `starfield` variant, `navy.starfieldTop` and `rr-starfield*.png` were removed | home-cta re-captured flat (2026-12-09) |
 | Hub reset note 28 vs 40 below the CTAs | 7128:10037 | `resetNote.marginTop: spacing.s` | home-cta (reset +29 vs +27) |
 | Tuning title 34pt high, message 51pt high, no Home | 7128:5315 | `paddingTop: round(verticalScale(85) − pad)`; message block `marginTop: spacing.l` (Figma block y=448 + 8 pad); `LogoHeader showHomeButton` (handoff §9: Home exits without deleting data) | tuning: title +26, status line −3 vs header +27 |
 | Tuning icons duplicated in Mirror Moment loading | 7128:5624 / 7128:9561 | Icons + reduced-motion stagger extracted to `TuningIcons` (shared) | tuning (same layout), MM loading |
 | Info icon art differs per screen | 7128:3809 / 7959:2278 / 7128:8142 | One `RRInfoIcon` (rr-info-icon.png, 24pt, paragraph-1 tint) on Landing, Today's Motif, Mirror Moment | entry, motif, MM |
 
-**Token gap:** `palette.navy.starfieldTop` (#0a0d15) is a raw Figma fill with no variable (like `navy.screen`); add a variable so it can move into `tokens.json`.
 **Not changed:** Today's Motif second paragraph ("Spiral suggests you may be working through change…", 7128:6081) and the SemiBold Italic tagline: the API returns one `why_text` and Inter SemiBold Italic is not bundled (see open question 2). Hub fail state 7128:10048: sessions are local-only; an unreadable store shows the entry screen so the user can still take the quiz. Left as an open question for Product; the unused `LANDING.fail*` strings are kept until it is answered.
 **Body line break (tuning):** Figma breaks after "in a moment."; the app copy runs on. Not changed (copy is from strings.ts).
 
+
+## Backgrounds + iPhone SE pass (2026-12-09)
+
+**Background:** every RR screen and state (landing, quiz, tuning, Today's Motif, hub, Signature, Map, Mirror Moment, practice overlay, Practice Complete) renders inside the default `BackgroundWrapper`, exactly like `LoginScreen`. Row status for every background row: **Figma outdated — owner decision: flat dark like Login.** Verified on the iPhone 16 Pro: the screen fill samples #0c0f1a on Login and on every RR route. Guarded by `features/reflection-room/__tests__/rrFlatBackground.test.ts`.
+
+**Scrolling:** every RR `BackgroundWrapper` now passes `scrollable`. The keyboard-dismiss `TouchableWithoutFeedback` (no RR screen has a text input) swallowed short drags: on the SE a column only ~60pt taller than the screen (quiz NEXT, hub RECALIBRATE) did not scroll.
+
+**SE (3rd gen), text size Large** — all states checked for clipped text, reachable buttons and overlaps:
+
+| State | Capture | Result |
+| --- | --- | --- |
+| hub | ![](reflection-room-entry/se-home-cta-rn.png) | fits to MIRROR MOMENT; reset note + RECALIBRATE below the fold |
+| hub, scrolled | ![](reflection-room-entry/se-home-recalibrate-rn.png) | RECALIBRATE reachable by scroll |
+| Today's Motif | ![](reflection-room-entry/se-motif-rn.png) | fits, VIEW ECHO SIGNATURE on screen |
+| Today's Motif info | ![](reflection-room-entry/se-motif-info-rn.png) | no clipping |
+| Today's Motif error | ![](reflection-room-entry/se-motif-error-rn.png) | fits |
+| tuning (loading) | ![](reflection-room-entry/se-tuning-rn.png) | fits (captured mid-stagger: the 4th icon is still scaling in) |
 
 ## Checklist
 
