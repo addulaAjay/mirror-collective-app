@@ -27,7 +27,12 @@ jest.mock('@components/BackgroundWrapper', () => {
 
 jest.mock('@components/LogoHeader', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: () => <View testID="logo-header" /> };
+  return {
+    __esModule: true,
+    default: ({ showHomeButton }: { showHomeButton?: boolean }) => (
+      <View testID={showHomeButton ? 'logo-header-home' : 'logo-header'} />
+    ),
+  };
 });
 
 import ReflectionRoomLoadingScreen, {
@@ -70,6 +75,13 @@ function staggerStarted(): boolean {
     ([anims]) => Array.isArray(anims) && anims.length === 4,
   );
 }
+
+// Figma 7128:5621: the tuning header includes Home (handoff §9: Home exits
+// without deleting data).
+it('shows the Home button in the header', async () => {
+  await renderScreen();
+  expect(screen.getByTestId('logo-header-home')).toBeTruthy();
+});
 
 it('runs the icon stagger when motion is allowed', async () => {
   __setPrefsClientForTests(new MockPrefsClient());

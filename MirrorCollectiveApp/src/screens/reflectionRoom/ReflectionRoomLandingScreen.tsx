@@ -16,6 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
 import LandingInfoOverlay from '@features/reflection-room/components/LandingInfoOverlay';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import { QUIZ_ENTRY } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import {
@@ -104,11 +106,7 @@ const ReflectionRoomLandingScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel="About Reflection Room"
               >
-                <Image
-                  source={require('@assets/rr-info-icon.png')}
-                  style={styles.infoIcon}
-                  resizeMode="contain"
-                />
+                <RRInfoIcon />
               </TouchableOpacity>
             </View>
           </View>
@@ -176,7 +174,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: Math.max(40, screenHeight * 0.05),
     gap: ENTRY_GAP,
   },
@@ -210,10 +208,6 @@ const styles = StyleSheet.create({
     width: 24,
     paddingVertical: spacing.xs,
     alignItems: 'center',
-  },
-  infoIcon: {
-    width: 24,
-    height: 24,
   },
 
   // Frame 486: 317x300

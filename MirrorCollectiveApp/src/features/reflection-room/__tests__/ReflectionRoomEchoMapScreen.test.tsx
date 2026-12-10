@@ -141,30 +141,25 @@ function nodeStyle(label: string): ViewStyle {
   return flatten(resolved) as unknown as ViewStyle;
 }
 
-/** Distance from YOU (the field centre) to the node's centre, from left/top. */
-function nodeRadius(label: string): number {
-  const field = flatten(screen.getByTestId('rr-map-field').props.style) as {
-    width: number;
-  };
-  const n = nodeStyle(label);
-  const c = field.width / 2;
-  return Math.hypot(n.left + n.width / 2 - c, n.top + n.width / 2 - c);
-}
-
-interface CircleProps {
-  r: number;
+interface SvgProps {
+  r?: number;
   stroke?: string;
   strokeDasharray?: string;
 }
 
-/** Family orbit rings: the trend-stroked circles at a node's radius. */
-function orbitRingAt(radius: number): CircleProps[] {
-  return screen.UNSAFE_root.findAll(
-    n =>
-      (n.type as unknown) === 'Circle' &&
-      Math.abs((n.props as CircleProps).r - radius) < 0.01,
-  ).map(n => n.props as CircleProps);
+/** A decorative SVG element in the (a11y-hidden) map backdrop, by testID. */
+function svgPart(testID: string): SvgProps {
+  const [node] = screen.UNSAFE_root.findAll(
+    n => (n.props as { testID?: string }).testID === testID,
+  );
+  return node.props as SvgProps;
 }
+
+/** The family's ring around YOU: its radius encodes intensity (§9). */
+const familyRing = (family: string): SvgProps =>
+  svgPart(`rr-map-ring-${family}`);
+const familyConnector = (family: string): SvgProps =>
+  svgPart(`rr-map-connector-${family}`);
 
 function snapshotWith(loops: readonly unknown[]): unknown {
   return { ...fourMixed, loops };
@@ -221,38 +216,45 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
   it('places stronger families closer to YOU', async () => {
     useScenario('six_families');
     await renderScreen();
-    // grief 0.75 vs agency 0.43, read from the nodes' positions.
-    expect(nodeRadius('Grief, Softening, high intensity')).toBeLessThan(
-      nodeRadius('Agency, Building history, medium intensity'),
-    );
+    // grief 0.75 vs agency 0.43, read from the family rings.
+    expect(familyRing('grief').r).toBeLessThan(familyRing('agency').r ?? 0);
   });
 
   it('colours each node and orbit by trend only; Building history is grey and dashed', async () => {
     useScenario('six_families');
     await renderScreen();
-    const cases: [string, 'rising' | 'steady' | 'softening' | null][] = [
-      ['Overwhelm, Rising, high intensity', 'rising'],
-      ['Self-silencing, Steady, medium intensity', 'steady'],
-      ['Grief, Softening, high intensity', 'softening'],
-      ['Agency, Building history, medium intensity', null],
-    ];
-    cases.forEach(([label, trend]) => {
+    const cases: [string, string, 'rising' | 'steady' | 'softening' | null][] =
+      [
+        ['Overwhelm, Rising, high intensity', 'overwhelm', 'rising'],
+        [
+          'Self-silencing, Steady, medium intensity',
+          'self_silencing',
+          'steady',
+        ],
+        ['Grief, Softening, high intensity', 'grief', 'softening'],
+        ['Agency, Building history, medium intensity', 'agency', null],
+      ];
+    cases.forEach(([label, family, trend]) => {
       expect(nodeStyle(label).borderColor).toBe(trendColor(trend));
-      const rings = orbitRingAt(nodeRadius(label));
-      expect(rings.map(r => r.stroke)).toContain(trendColor(trend));
+      expect(familyRing(family).stroke).toBe(trendColor(trend));
+      expect(familyConnector(family).stroke).toBe(trendColor(trend));
     });
     // Two high-intensity families with different trends get different colours.
     expect(nodeStyle('Grief, Softening, high intensity').borderColor).not.toBe(
       nodeStyle('Overwhelm, Rising, high intensity').borderColor,
     );
-    const agencyRing = orbitRingAt(
-      nodeRadius('Agency, Building history, medium intensity'),
-    ).find(r => r.stroke === trendColor(null));
-    expect(agencyRing?.strokeDasharray).toBeTruthy();
-    const risingRing = orbitRingAt(
-      nodeRadius('Pressure, Rising, high intensity'),
-    ).find(r => r.stroke === trendColor('rising'));
-    expect(risingRing?.strokeDasharray).toBeUndefined();
+    expect(familyRing('agency').strokeDasharray).toBeTruthy();
+    expect(familyConnector('agency').strokeDasharray).toBeTruthy();
+    expect(familyRing('pressure').strokeDasharray).toBeUndefined();
+  });
+
+  it('always draws six guide rings around YOU, even for one family', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    const guides = screen.UNSAFE_root.findAll(
+      n => (n.props as { testID?: string }).testID === 'rr-map-guide',
+    );
+    expect(guides).toHaveLength(6);
   });
 
   it('draws two families with no placeholders', async () => {
@@ -605,6 +607,26 @@ describe('Echo Map — large text', () => {
     expect(screen.getByText('ECHO MAP').props.maxFontSizeMultiplier).toBe(
       MAX_FONT_SIZE_MULTIPLIER,
     );
+  });
+
+  it('caps font scaling on the fixed-size node labels', async () => {
+    // The label sits inside a fixed-size circle; the node's screen-reader
+    // label already carries the full name, so the visual text is capped.
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByText('Overwhelm').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
+  });
+
+  it('caps font scaling on the YOU label inside the fixed centre circle', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(
+      // The centre label is decorative (hidden from screen readers).
+      screen.getByText('YOU', { includeHiddenElements: true }).props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
   });
 
   it('caps font scaling on the loading heading', () => {

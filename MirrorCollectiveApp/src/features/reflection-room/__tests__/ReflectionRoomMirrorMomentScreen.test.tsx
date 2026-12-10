@@ -9,6 +9,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   type RenderResult,
 } from '@testing-library/react-native';
 import React from 'react';
@@ -697,5 +698,23 @@ describe('Mirror Moment — large text', () => {
     expect(screen.getByText('MIRROR MOMENT').props.maxFontSizeMultiplier).toBe(
       MAX_FONT_SIZE_MULTIPLIER,
     );
+  });
+});
+
+// Figma 7128:8142: the 24pt gold info icon, the same art as Landing and
+// Today's Motif (one shared RRInfoIcon), on both the options and state rows.
+describe('Mirror Moment — info icon', () => {
+  it('options: uses the shared Reflection Room info icon', async () => {
+    useClient(sixFamilies);
+    await renderScreen();
+    const info = screen.getByLabelText('About Mirror Moment');
+    expect(within(info).getByTestId('rr-info-icon')).toBeTruthy();
+  });
+
+  it('empty state: uses the shared Reflection Room info icon', async () => {
+    useClient(insufficientEvidence);
+    await renderScreen();
+    const info = screen.getByLabelText('About Mirror Moment');
+    expect(within(info).getByTestId('rr-info-icon')).toBeTruthy();
   });
 });

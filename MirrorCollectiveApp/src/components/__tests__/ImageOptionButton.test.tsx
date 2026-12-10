@@ -55,6 +55,35 @@ describe('ImageOptionButton', () => {
     expect(UNSAFE_getByType('SvgXml' as never).props.xml).toBeTruthy();
   });
 
+  it('draws the glyph at 80% of the circle by default', () => {
+    const { UNSAFE_getByType } = render(
+      <ImageOptionButton
+        motifKey="spiral"
+        size={100}
+        selected={false}
+        onPress={() => {}}
+      />,
+    );
+    const svg = UNSAFE_getByType('SvgXml' as never);
+    expect(svg.props.width).toBe('80%');
+    expect(svg.props.height).toBe('80%');
+  });
+
+  it('takes a glyphScale so Q3 can match each Figma art box', () => {
+    const { UNSAFE_getByType } = render(
+      <ImageOptionButton
+        motifKey="spiral"
+        size={100}
+        glyphScale={0.65}
+        selected={false}
+        onPress={() => {}}
+      />,
+    );
+    const svg = UNSAFE_getByType('SvgXml' as never);
+    expect(svg.props.width).toBe('65%');
+    expect(svg.props.height).toBe('65%');
+  });
+
   it('maps every underscore in a motif key to a hyphen', () => {
     const { UNSAFE_getByType } = render(
       <ImageOptionButton motifKey="two_part_key" selected onPress={() => {}} />,

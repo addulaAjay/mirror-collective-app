@@ -15,14 +15,7 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
@@ -31,6 +24,11 @@ import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
 import InfoOverlay from '@features/reflection-room/components/InfoOverlay';
+import {
+  LOGO_HEADER_PAD,
+  RR_HEADER_GAP,
+} from '@features/reflection-room/components/layout';
+import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import {
   QUIZ_ERROR,
   TODAYS_MOTIF,
@@ -104,11 +102,7 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
                   hitSlop={8}
                   style={styles.iconSlot}
                 >
-                  <Image
-                    source={require('@assets/rr-info-icon.png')}
-                    style={styles.infoIcon}
-                    resizeMode="contain"
-                  />
+                  <RRInfoIcon />
                 </Pressable>
               </View>
 
@@ -188,7 +182,7 @@ const styles = StyleSheet.create({
   // Figma 7128:6075 — 40 below the header, 40 between content and CTA.
   scroll: {
     alignItems: 'center',
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },
@@ -209,11 +203,6 @@ const styles = StyleSheet.create({
     height: ICON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  infoIcon: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    tintColor: theme.colors.text.paragraph1,
   },
   // Heading L (Cormorant) 32/40, paragraph-1.
   eyebrow: {
@@ -249,7 +238,7 @@ const styles = StyleSheet.create({
   // Figma 7128:6408 / 7128:6410.
   errorScroll: {
     alignItems: 'center',
-    paddingTop: ERROR_TOP_GAP,
+    paddingTop: ERROR_TOP_GAP - LOGO_HEADER_PAD,
     paddingBottom: spacing.xxxl,
     gap: ERROR_CTA_GAP,
   },

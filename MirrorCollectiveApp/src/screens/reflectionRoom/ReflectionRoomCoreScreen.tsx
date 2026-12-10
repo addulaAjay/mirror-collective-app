@@ -18,6 +18,7 @@ import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import { LANDING } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { MotifId } from '@features/reflection-room/types/ids';
@@ -47,7 +48,7 @@ const ReflectionRoomCoreScreen: React.FC = () => {
   const { motif } = useJourney();
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} variant="starfield">
       <SafeAreaView style={styles.safe}>
         <LogoHeader showHomeButton />
         <ScrollView
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
   scrollContent: {
     alignItems: 'center',
-    paddingTop: spacing.xxxl, // Figma: 40 gap below the header
+    paddingTop: RR_HEADER_GAP, // Figma: 40 gap below the header
     paddingBottom: spacing.xxxl,
   },
   // Figma 7128:10039 — 345 wide column, 28 gap.
@@ -164,6 +165,8 @@ const styles = StyleSheet.create({
   },
   cta: { alignSelf: 'stretch' },
   resetNote: {
+    // Figma 7128:10037: 40 from the CTAs to the note (content gap 28 + 12).
+    marginTop: spacing.s,
     fontFamily: fontFamily.bodyItalic,
     fontStyle: 'italic',
     fontSize: fontSize.s,

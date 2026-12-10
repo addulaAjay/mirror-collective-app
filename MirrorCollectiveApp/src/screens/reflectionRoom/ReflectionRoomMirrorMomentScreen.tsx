@@ -33,7 +33,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
@@ -41,8 +40,8 @@ import LogoHeader from '@components/LogoHeader';
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import MomentActionButton from '@features/reflection-room/components/MomentActionButton';
-import { MOMENT_INFO_ICON_SVG } from '@features/reflection-room/components/momentArt';
 import {
   MomentLoadingBlock,
   MomentStateBlock,
@@ -50,6 +49,7 @@ import {
 import MomentWave from '@features/reflection-room/components/MomentWave';
 import PracticeOverlay from '@features/reflection-room/components/PracticeOverlay';
 import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
+import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
 import {
   ECHO_SIGNATURE,
@@ -163,7 +163,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
   const overlayOpen = showInfo || practiceShown;
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} variant="starfield">
       <SafeAreaView style={styles.safe}>
         {/* Header and content are hidden from VoiceOver and TalkBack together
             while an overlay is open (accessibilityViewIsModal is iOS-only). */}
@@ -327,7 +327,7 @@ const StateTitleRow: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
       hitSlop={8}
       style={styles.iconSlot}
     >
-      <SvgXml xml={MOMENT_INFO_ICON_SVG} width={ICON} height={ICON} />
+      <RRInfoIcon />
     </Pressable>
   </View>
 );
@@ -397,7 +397,7 @@ const OptionsState: React.FC<OptionsStateProps> = ({
           hitSlop={8}
           style={[styles.iconSlot, styles.infoButton]}
         >
-          <SvgXml xml={MOMENT_INFO_ICON_SVG} width={ICON} height={ICON} />
+          <RRInfoIcon />
         </Pressable>
         <MomentWave />
       </View>
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   scroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: 34,
   },
@@ -535,8 +535,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: spacing.m,
   },
-  // Figma 7128:8151: 227 wide, 0.5 white line.
+  // Figma 7128:8151: 227 wide, 0.5 white line. The options frame (7128:8147)
+  // is 12 taller than its three 52pt rows, so the line sits 28 below the last
+  // option (16 gap + 12).
   divider: {
+    marginTop: spacing.s,
     width: DIVIDER_WIDTH,
     height: StyleSheet.hairlineWidth,
     backgroundColor: palette.gold.subtlest,
@@ -546,7 +549,7 @@ const styles = StyleSheet.create({
     width: CONTENT_WIDTH,
     // Title row now sits at the top of every state, as on the Map; the
     // old 180pt drop only placed a title-less message.
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },

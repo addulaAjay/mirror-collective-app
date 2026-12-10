@@ -149,4 +149,25 @@ describe('ReflectionRoomQuizScreen', () => {
     expect(selected).toHaveLength(1);
     expect(selected[0].props.accessibilityLabel).toBe('SPIRAL');
   });
+
+  // Figma Q3 (7128:4545): the compass is the bold-ring art and each glyph is
+  // drawn at its own Figma art box, not a flat 80% of the circle.
+  it('Q3 uses the Figma quiz compass and per-motif glyph sizes', () => {
+    const { getByLabelText, UNSAFE_getAllByType } = render(
+      <ReflectionRoomQuizScreen />,
+    );
+    fireEvent.press(getByLabelText('CURIOUS'));
+    fireEvent.press(getByLabelText('Next question'));
+    fireEvent.press(getByLabelText('CLARITY'));
+    fireEvent.press(getByLabelText('Next question'));
+
+    const icons = UNSAFE_getAllByType(ImageOptionButton);
+    const byLabel = Object.fromEntries(
+      icons.map(i => [i.props.accessibilityLabel, i.props]),
+    );
+    expect(byLabel.COMPASS.motifKey).toBe('compassRing');
+    expect(byLabel.SPIRAL.motifKey).toBe('spiral');
+    expect(byLabel.BLOCKS.glyphScale).toBeLessThan(0.8);
+    expect(byLabel['RADIANT BURST'].glyphScale).toBeGreaterThan(0.8);
+  });
 });

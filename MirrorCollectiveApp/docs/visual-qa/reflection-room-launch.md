@@ -77,6 +77,16 @@ The info frames are card-only exports (329 wide), so their pixel diff against a 
 - P5: full device frame used for the landing.
 - P6: every italic has `fontStyle: 'italic'`.
 
+## Figma parity pass (fix/rr-figma-parity, 2026-12-09)
+
+| State | Change | Verified |
+| --- | --- | --- |
+| entry-default | Top pad `RR_HEADER_GAP` (40 − LogoHeader pad); info icon now the shared `RRInfoIcon` | title +27 / arch +30 / body +29 vs header +27 |
+| q3-default / q3-selected | `ImageOptionButton glyphScale` (per-motif Figma art boxes) and the Figma Q3 compass `compassRing` | same captures as `reflection-room-quiz` q3 |
+
+The archetype quiz keeps `ImageOptionButton`'s default 80% glyph (no `glyphScale` passed).
+
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`

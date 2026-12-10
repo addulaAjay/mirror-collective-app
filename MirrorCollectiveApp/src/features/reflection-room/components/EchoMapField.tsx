@@ -1,22 +1,22 @@
 // @visual-qa reflection-room-echo-map
 /**
- * Echo Map field (rr-1.1) — Dev-Master 7128:2747 ("Group 142"), re-laid out
- * for handoff V1.1 §9 "Map encoding":
+ * Echo Map field (rr-1.1) — Dev-Master 7128:2747 ("Group 142"), with the
+ * handoff V1.1 §9 "Map encoding":
  *
- *  - YOU in the centre (7128:2755: 80pt disc, Brand-Subtle edge, radial glow).
- *  - Faint dotted guide rings at the Low/Medium (0.40) and Medium/High (0.70)
- *    intensity bands and at the outer bound, so distance can be read. They
- *    use a darker, dotted stroke so they never look like a dashed grey
- *    Building-history orbit.
- *  - One orbit per active family at radius = outer − intensity × (outer −
- *    inner) (see v11/mapLayout), stroked in its trend colour; Building history
- *    is neutral grey and dashed so it never reads as a trend.
- *  - One node per family on its orbit at its stable home angle, collisions
- *    resolved by angle only. Nodes are buttons that open the detail overlay.
+ *  - YOU in the centre (7128:2755: 80pt disc, Brand-Subtle edge, radial glow)
+ *    inside Figma's six thin concentric rings (7128:2749–2754), always drawn,
+ *    so the field keeps the "six circles plus YOU" look whatever the data.
+ *  - One ring per active family between YOU and the nodes, radius = outer −
+ *    intensity × (outer − inner) over Figma's coloured band (v11/mapLayout),
+ *    stroked in its trend colour; Building history is grey and dashed so it
+ *    never reads as a trend.
+ *  - One 100pt node per family in its fixed Figma slot outside the rings,
+ *    joined to its own ring by a short connector in the same colour (§9
+ *    "tangential label placement"). Nodes open the detail overlay.
  *  - One shared 10-second pulse on every node's halo; off when Reduce Motion
  *    is on (§14).
  *
- * Colour encodes trend only (trendColor); intensity is distance and text.
+ * Colour encodes trend only (trendColor); intensity is ring distance and text.
  */
 
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -31,6 +31,7 @@ import {
 import Svg, {
   Circle,
   Defs,
+  Line,
   RadialGradient,
   Stop,
   SvgXml,
@@ -42,16 +43,16 @@ import {
   fontSize,
   lineHeight,
   palette,
-  spacing,
   textShadow,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { displayLoopName, trendMapLabel } from '../copy/strings';
 import {
-  FAMILY_HOME_ANGLE,
   layoutOrbits,
-  orbitBounds,
-  orbitRadius,
+  mapGeometry,
+  radialConnector,
+  slotCentre,
   type MapGeometry,
   type OrbitPlacement,
 } from '../v11/mapLayout';
@@ -60,19 +61,12 @@ import { LOOP_FAMILIES, type LoopV11 } from '../v11/types';
 import { loopIconXml } from './loopIcons';
 import { trendColor } from './trendColors';
 
-/** Dev-Master field width; every length below scales from it. */
-const FIGMA_FIELD = 345;
-const FIGMA_NODE = 80;
-const FIGMA_YOU_RADIUS = 40;
 /** Figma 7128:2773: node icons sit at 25% opacity behind the label. */
 const ICON_OPACITY = 0.25;
-/** Display band edges (handoff §5): Low < 0.40 ≤ Medium < 0.70 ≤ High. */
-const BAND_EDGES = [0.4, 0.7] as const;
-/** Guide rings: Inverse-Paragraph-1 navy, dotted, faint — distinct from the
- *  Building-history grey (navy.light, dashed). */
-const GUIDE_COLOR = palette.navy.medium;
-const GUIDE_OPACITY = 0.3;
-const GUIDE_DASH = '1 5';
+/** Figma 7128:2749–2751: 1pt Border/Subtle rings. Drawn at half strength so
+ *  a 2pt dashed grey Building-history ring still stands out. */
+const GUIDE_COLOR = palette.navy.light;
+const GUIDE_OPACITY = 0.5;
 /** One full pulse every 10 seconds (§9), half in and half out. */
 export const PULSE_PERIOD_MS = 10_000;
 const HALO_MIN = 0.04;
@@ -80,11 +74,11 @@ const HALO_MAX = 0.22;
 const HALO_STATIC = 0.12;
 const HALO_SPREAD = 5;
 const BUILDING_HISTORY_DASH = '4 4';
-const SKELETON_OPACITY = 0.7;
+const CONNECTOR_DASH = '2 2';
 
 export interface EchoMapFieldProps {
   loops: readonly LoopV11[];
-  /** Field side in points (square). */
+  /** Field width in points; the height follows Figma's 345×452 frame. */
   size: number;
   reduceMotion: boolean;
   onSelect: (loop: LoopV11) => void;
@@ -105,16 +99,6 @@ function nodeLabel(loop: LoopV11): { text: string; lines: number } {
   const name = displayLoopName(loop.loop_family);
   const text = name.replace('-', '-\n');
   return { text, lines: text.split('\n').length };
-}
-
-function geometryFor(size: number): MapGeometry {
-  const k = size / FIGMA_FIELD;
-  return {
-    size,
-    nodeSize: FIGMA_NODE * k,
-    youRadius: FIGMA_YOU_RADIUS * k,
-    gap: spacing.xs,
-  };
 }
 
 /** One shared looping value 0→1→0 over 10s; null while motion is reduced. */
@@ -155,7 +139,7 @@ const EchoMapField: React.FC<EchoMapFieldProps> = ({
   reduceMotion,
   onSelect,
 }) => {
-  const geometry = useMemo(() => geometryFor(size), [size]);
+  const geometry = useMemo(() => mapGeometry(size), [size]);
   const placements = useMemo(
     () => layoutOrbits(loops, geometry),
     [loops, geometry],
@@ -170,7 +154,7 @@ const EchoMapField: React.FC<EchoMapFieldProps> = ({
 
   return (
     <View
-      style={{ width: size, height: size }}
+      style={{ width: geometry.width, height: geometry.height }}
       testID="rr-map-field"
       accessibilityLabel={`Echo map with ${loops.length} ${
         loops.length === 1 ? 'pattern' : 'patterns'
@@ -197,22 +181,25 @@ export default EchoMapField;
 interface BackdropProps {
   geometry: MapGeometry;
   placements: readonly OrbitPlacement[];
+  /** Loading skeleton: gold rings, no family rings. */
+  skeleton?: boolean;
 }
 
-/** Guide rings, the family orbits and YOU — drawn once, not interactive. */
-const Backdrop: React.FC<BackdropProps> = ({ geometry, placements }) => {
-  const { size, youRadius } = geometry;
-  const c = size / 2;
-  const { inner, outer } = orbitBounds(geometry);
-  const guides = [outer, ...BAND_EDGES.map(e => orbitRadius(e, inner, outer))];
+/** Guide rings, family rings, connectors and YOU — decorative, not interactive. */
+const Backdrop: React.FC<BackdropProps> = ({
+  geometry,
+  placements,
+  skeleton = false,
+}) => {
+  const { width, height, centreX: cx, centreY: cy, youRadius } = geometry;
   return (
     <View
-      style={[StyleSheet.absoluteFill, styles.centre]}
+      style={StyleSheet.absoluteFill}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           {/* Figma 7128:2755 radial fill, at 70%. */}
           <RadialGradient id="rrYouGlow" cx="50%" cy="50%" r="50%">
@@ -233,37 +220,48 @@ const Backdrop: React.FC<BackdropProps> = ({ geometry, placements }) => {
             />
           </RadialGradient>
         </Defs>
-        {guides.map(r => (
+        {geometry.guideRadii.map(r => (
           <Circle
             key={`guide-${r}`}
-            cx={c}
-            cy={c}
+            testID="rr-map-guide"
+            cx={cx}
+            cy={cy}
             r={r}
-            stroke={GUIDE_COLOR}
+            stroke={skeleton ? palette.gold.dark : GUIDE_COLOR}
             strokeOpacity={GUIDE_OPACITY}
             strokeWidth={borderWidth.regular}
-            strokeDasharray={GUIDE_DASH}
-            strokeLinecap="round"
             fill="none"
           />
         ))}
-        {placements.map(p => (
-          <Circle
-            key={`orbit-${p.loop.loop_family}`}
-            cx={c}
-            cy={c}
-            r={p.radius}
-            stroke={trendColor(p.loop.trend_state)}
-            strokeWidth={borderWidth.thick}
-            strokeDasharray={
-              p.loop.trend_state === null ? BUILDING_HISTORY_DASH : undefined
-            }
-            fill="none"
-          />
-        ))}
+        {placements.map(p => {
+          const colour = trendColor(p.loop.trend_state);
+          const building = p.loop.trend_state === null;
+          const family = p.loop.loop_family;
+          return (
+            <React.Fragment key={`orbit-${family}`}>
+              <Circle
+                testID={`rr-map-ring-${family}`}
+                cx={cx}
+                cy={cy}
+                r={p.ringRadius}
+                stroke={colour}
+                strokeWidth={borderWidth.thick}
+                strokeDasharray={building ? BUILDING_HISTORY_DASH : undefined}
+                fill="none"
+              />
+              <Line
+                testID={`rr-map-connector-${family}`}
+                {...p.connector}
+                stroke={colour}
+                strokeWidth={borderWidth.regular}
+                strokeDasharray={building ? CONNECTOR_DASH : undefined}
+              />
+            </React.Fragment>
+          );
+        })}
         <Circle
-          cx={c}
-          cy={c}
+          cx={cx}
+          cy={cy}
           r={youRadius}
           fill="url(#rrYouGlow)"
           fillOpacity={0.7}
@@ -271,7 +269,24 @@ const Backdrop: React.FC<BackdropProps> = ({ geometry, placements }) => {
           strokeWidth={borderWidth.regular}
         />
       </Svg>
-      <Text style={styles.you}>YOU</Text>
+      <View
+        style={[
+          styles.youLabel,
+          {
+            left: cx - youRadius,
+            top: cy - youRadius,
+            width: youRadius * 2,
+            height: youRadius * 2,
+          },
+        ]}
+      >
+        <Text
+          style={styles.you}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        >
+          YOU
+        </Text>
+      </View>
     </View>
   );
 };
@@ -337,10 +352,17 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
           />
         </View>
         <Text
-          style={styles.nodeLabel}
+          // An explicit width: iOS measures adjustsFontSizeToFit on the first
+          // layout pass, and an unsized label in an absolute node shrank
+          // "Overwhelm" to a few points on a cold launch.
+          style={[styles.nodeLabel, { width: nodeSize }]}
           numberOfLines={label.lines}
           adjustsFontSizeToFit
           minimumFontScale={0.75}
+          // Fixed-size graphic label: the node's accessibility label carries
+          // the full name, so cap growth (the app-wide cap is a no-op on
+          // React 19) to keep "Overwhelm" inside a 95pt SE node at AX5.
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
         >
           {label.text}
         </Text>
@@ -350,7 +372,11 @@ const OrbitNode: React.FC<OrbitNodeProps> = ({
 };
 
 const styles = StyleSheet.create({
-  centre: { alignItems: 'center', justifyContent: 'center' },
+  youLabel: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   // Heading S (Cormorant) 24/28.
   you: {
     fontFamily: fontFamily.heading,
@@ -362,14 +388,14 @@ const styles = StyleSheet.create({
     textShadowRadius: textShadow.glow.radius,
   },
   halo: { position: 'absolute' },
-  // Figma 7128:2773: Bg/Surface-Inverse, 0.5 border, round.
+  // Figma 7128:2773: 100pt, 0.5 border, round. Opaque navy so the halo
+  // reads as a ring of light around the node, not a tint inside it.
   node: {
     position: 'absolute',
     backgroundColor: palette.navy.screen,
     borderWidth: borderWidth.thin,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xxs,
   },
   icon: {
     ...StyleSheet.absoluteFillObject,
@@ -377,50 +403,66 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     opacity: ICON_OPACITY,
   },
-  // Heading XS (Cormorant) 20/24 in Figma's 100pt node; 18/20 at 80pt,
-  // shrinking to fit (Overwhelm) rather than breaking a word.
+  // Heading XS (Cormorant) 20/24 (7128:2774), shrinking to fit on narrow
+  // screens rather than breaking a word.
   nodeLabel: {
     fontFamily: fontFamily.heading,
-    fontSize: fontSize.m,
-    lineHeight: lineHeight.s,
+    fontSize: fontSize.l,
+    lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  skeletonNode: {
-    borderColor: palette.navy.light,
-    opacity: SKELETON_OPACITY,
-  },
+  // Figma 7128:3134: Border/Subtle edge, icon at full strength.
+  skeletonNode: { borderColor: palette.navy.light },
   pressed: { opacity: 0.7 },
 });
 
 // ---------------------------------------------------------------------------
-// Loading skeleton — Dev-Master 7128:3134: YOU, the rings and all six family
-// icons (no labels, no trend colour) while the snapshot loads. Decorative.
+// Loading skeleton — Dev-Master 7128:3134: YOU, the six gold rings and all six
+// family icons in their slots (no labels, no trend colour) while the
+// snapshot loads. Decorative.
 // ---------------------------------------------------------------------------
 
-const SKELETON_INTENSITY = 0.5;
-
 export const EchoMapSkeleton: React.FC<{ size: number }> = ({ size }) => {
-  const geometry = useMemo(() => geometryFor(size), [size]);
-  const placements = useMemo(() => {
-    const { inner, outer } = orbitBounds(geometry);
-    const r = orbitRadius(SKELETON_INTENSITY, inner, outer);
-    const c = size / 2;
-    return LOOP_FAMILIES.map(f => {
-      const rad = (FAMILY_HOME_ANGLE[f] * Math.PI) / 180;
-      return { family: f, x: c + r * Math.cos(rad), y: c + r * Math.sin(rad) };
-    });
-  }, [geometry, size]);
+  const geometry = useMemo(() => mapGeometry(size), [size]);
+  const nodes = useMemo(
+    () =>
+      LOOP_FAMILIES.map(f => {
+        const { x, y } = slotCentre(f, geometry);
+        return {
+          family: f,
+          x,
+          y,
+          connector: radialConnector(x, y, geometry.ringOuter, geometry),
+        };
+      }),
+    [geometry],
+  );
   const n = geometry.nodeSize;
   return (
     <View
-      style={{ width: size, height: size }}
+      style={{ width: geometry.width, height: geometry.height }}
       testID="rr-map-skeleton"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Backdrop geometry={geometry} placements={[]} />
-      {placements.map(p => (
+      <Backdrop geometry={geometry} placements={[]} skeleton />
+      <Svg
+        width={geometry.width}
+        height={geometry.height}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      >
+        {nodes.map(p => (
+          <Line
+            key={`connector-${p.family}`}
+            {...p.connector}
+            stroke={palette.gold.dark}
+            strokeWidth={borderWidth.thin}
+          />
+        ))}
+      </Svg>
+      {nodes.map(p => (
         <View
           key={p.family}
           style={[

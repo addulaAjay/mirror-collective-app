@@ -1,63 +1,102 @@
 /**
- * Echo Map orbit layout (handoff V1.1 §9 "Map encoding").
+ * Echo Map layout (handoff V1.1 §9 "Map encoding") on the Dev-Master
+ * 7128:2747 ("Group 142") structure:
  *
- *  - Distance encodes intensity only:
- *      radius = outer − intensity_score × (outer − inner)
- *    so the strongest pattern sits closest to YOU. Trend never moves a node.
- *  - Angle is stable per family (a fixed home slot, 60° apart, matching the
- *    Dev-Master 7128:2411 arrangement), so a family stays in the same place
- *    whichever other families are active.
- *  - Collisions are resolved by moving angles apart — never by changing the
- *    radius. If relaxing from the home angles does not settle, the families
- *    are swept round from the first slot with every neighbour gap at least
- *    its required separation; if even that cannot fit (the separations add up
- *    to more than 360°), families are spread evenly in their home order.
+ *  - YOU sits inside six thin concentric guide rings (Figma's 16pt steps).
+ *  - Each active family has its own ring, and distance encodes intensity only:
+ *      ringRadius = outer − intensity_score × (outer − inner)
+ *    over Figma's coloured-ring band (56–88pt), so the strongest pattern's
+ *    ring is closest to YOU. Trend never moves a ring.
+ *  - Each family's node sits in its fixed Figma slot outside that band
+ *    (7128:2764–2790) and is joined to its own ring by a short radial
+ *    connector — §9's "tangential label placement without changing intensity
+ *    semantics". Slots are stable per family and never overlap, so no
+ *    collision pass is needed.
  *
- * Pure and deterministic; every coordinate is a node centre measured from the
- * field's top-left corner. Screen-space angles: 0° = right, 90° = down.
+ * Pure and deterministic. Coordinates are measured from the field's top-left
+ * corner; screen angles: 0° = right, 90° = down.
  */
 
 import type { LoopFamily, LoopV11 } from './types';
 
+/** Dev-Master 7128:2747, in Figma points. */
+export const FIGMA_MAP = {
+  width: 345,
+  height: 452,
+  /** YOU's centre (7128:2755). */
+  centreX: 173,
+  centreY: 202,
+  /** Family node diameter (7128:2773). */
+  node: 100,
+  /** YOU disc radius (7128:2755). */
+  you: 40,
+  /** Coloured family-ring band (7128:2752–2754: r 56, 72, 88). */
+  ringInner: 56,
+  ringOuter: 88,
+  /** Every ring in Frame 594 → 588 (7128:2749–2754). */
+  guideRadii: [56, 72, 88, 104, 120, 136],
+} as const;
+
+/** Node centre relative to YOU's centre, in Figma points (7128:2764–2790). */
+export const FAMILY_SLOT: Readonly<
+  Record<LoopFamily, { dx: number; dy: number }>
+> = {
+  // Figma's Overwhelm frame is 98 tall (centre −153); −152 keeps the 100pt
+  // node inside the field.
+  overwhelm: { dx: 0, dy: -152 },
+  pressure: { dx: 120, dy: -70 },
+  agency: { dx: 122, dy: 160 },
+  transition: { dx: -6, dy: 200 },
+  grief: { dx: -123, dy: 132 },
+  self_silencing: { dx: -111, dy: -138 },
+};
+
 export interface MapGeometry {
-  /** Side of the square field. */
-  size: number;
-  /** Diameter of a family node. */
+  width: number;
+  height: number;
+  centreX: number;
+  centreY: number;
   nodeSize: number;
-  /** Radius of the YOU disc in the centre. */
   youRadius: number;
-  /** Minimum clear space between a node and YOU or another node. */
-  gap: number;
+  ringInner: number;
+  ringOuter: number;
+  guideRadii: readonly number[];
+}
+
+export interface Connector {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 export interface OrbitPlacement {
   loop: LoopV11;
-  /** Distance from YOU's centre to the node's centre. */
-  radius: number;
-  /** Screen angle in degrees, normalised to (−180, 180]. */
+  /** Radius of the family's ring around YOU (intensity). */
+  ringRadius: number;
+  /** Screen angle of the node from YOU, degrees in (−180, 180]. */
   angleDeg: number;
+  /** Node centre. */
   x: number;
   y: number;
+  /** From the family ring to the node's edge, along the node's angle. */
+  connector: Connector;
 }
 
-/** Home slots, clockwise from the top (Dev-Master 7128:2411). */
-export const FAMILY_HOME_ANGLE: Readonly<Record<LoopFamily, number>> = {
-  overwhelm: -90,
-  pressure: -30,
-  agency: 30,
-  transition: 90,
-  grief: 150,
-  self_silencing: -150,
-};
-
-const RELAX_ITERATIONS = 200;
-const EPSILON = 1e-6;
-
-export function orbitBounds(g: MapGeometry): { inner: number; outer: number } {
-  const half = g.nodeSize / 2;
-  const inner = g.youRadius + half + g.gap;
-  const outer = Math.max(inner, g.size / 2 - half);
-  return { inner, outer };
+/** The Figma field scaled to `width` (every length scales the same). */
+export function mapGeometry(width: number): MapGeometry {
+  const k = width / FIGMA_MAP.width;
+  return {
+    width,
+    height: FIGMA_MAP.height * k,
+    centreX: FIGMA_MAP.centreX * k,
+    centreY: FIGMA_MAP.centreY * k,
+    nodeSize: FIGMA_MAP.node * k,
+    youRadius: FIGMA_MAP.you * k,
+    ringInner: FIGMA_MAP.ringInner * k,
+    ringOuter: FIGMA_MAP.ringOuter * k,
+    guideRadii: FIGMA_MAP.guideRadii.map(r => r * k),
+  };
 }
 
 export function orbitRadius(
@@ -71,143 +110,56 @@ export function orbitRadius(
   return outer - score * (outer - inner);
 }
 
-function normalise(deg: number): number {
-  const d = ((((deg + 180) % 360) + 360) % 360) - 180;
-  return d === -180 ? 180 : d;
+/** Node centre for a family's slot on this geometry. */
+export function slotCentre(
+  family: LoopFamily,
+  g: MapGeometry,
+): { x: number; y: number } {
+  const k = g.width / FIGMA_MAP.width;
+  const { dx, dy } = FAMILY_SLOT[family];
+  return { x: g.centreX + dx * k, y: g.centreY + dy * k };
 }
 
-/** Smallest angle (degrees) at which two nodes on these orbits stop touching. */
-function minSeparation(r1: number, r2: number, clearance: number): number {
-  const cos = (r1 * r1 + r2 * r2 - clearance * clearance) / (2 * r1 * r2);
-  if (cos >= 1) return 0;
-  if (cos <= -1) return 180;
-  return (Math.acos(cos) * 180) / Math.PI;
+/** Radial line from `fromRadius` to the edge of a node centred at (x, y). */
+export function radialConnector(
+  x: number,
+  y: number,
+  fromRadius: number,
+  g: MapGeometry,
+): Connector {
+  const dx = x - g.centreX;
+  const dy = y - g.centreY;
+  const dist = Math.hypot(dx, dy);
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const end = Math.max(fromRadius, dist - g.nodeSize / 2);
+  return {
+    x1: g.centreX + fromRadius * ux,
+    y1: g.centreY + fromRadius * uy,
+    x2: g.centreX + end * ux,
+    y2: g.centreY + end * uy,
+  };
 }
 
-interface Slot {
-  index: number;
-  radius: number;
-  angle: number; // unwrapped degrees, sorted ascending
-}
-
-/** Smallest angle each slot needs to its clockwise neighbour (wrapping). */
-function requiredSeparations(
-  slots: readonly Slot[],
-  clearance: number,
-): number[] {
-  const n = slots.length;
-  return slots.map((s, i) =>
-    minSeparation(s.radius, slots[(i + 1) % n].radius, clearance),
-  );
-}
-
-function fits(needed: readonly number[]): boolean {
-  return needed.reduce((a, b) => a + b, 0) <= 360 + EPSILON;
-}
-
-/** Angular gap from slot i to its clockwise neighbour (the last one wraps). */
-function gapAfter(angles: readonly number[], i: number): number {
-  const j = (i + 1) % angles.length;
-  return j === 0 ? angles[0] + 360 - angles[i] : angles[j] - angles[i];
-}
-
-/** True when every neighbour pair, including the wrap pair, clears. */
-function settled(
-  angles: readonly number[],
-  needed: readonly number[],
-): boolean {
-  if (angles.length < 2) return true;
-  return needed.every((need, i) => gapAfter(angles, i) >= need - EPSILON);
-}
-
-/**
- * Push neighbouring slots apart from their home angles until each pair
- * clears. Null if the pushes have not settled within RELAX_ITERATIONS, so a
- * tight-but-feasible orbit never returns overlapping nodes.
- */
-function relax(
-  slots: readonly Slot[],
-  needed: readonly number[],
-  iterations: number,
-): Slot[] | null {
-  const n = slots.length;
-  let angles = slots.map(s => s.angle);
-  for (let iter = 0; iter < iterations && n > 1; iter++) {
-    const next = [...angles];
-    let moved = false;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const short = needed[i] - gapAfter(angles, i);
-      if (short > EPSILON) {
-        next[i] -= short / 2;
-        next[j] += short / 2;
-        moved = true;
-      }
-    }
-    angles = next;
-    if (!moved) break;
-  }
-  if (!settled(angles, needed)) return null;
-  return slots.map((s, i) => ({ ...s, angle: angles[i] }));
-}
-
-/**
- * Direct solution when relaxing does not settle: keep the first slot at its
- * home angle and sweep clockwise, giving each pair its required separation
- * plus an equal share of the spare angle. Requires fits(needed).
- */
-function sweep(slots: readonly Slot[], needed: readonly number[]): Slot[] {
-  const spare = (360 - needed.reduce((a, b) => a + b, 0)) / slots.length;
-  let angle = slots[0]?.angle ?? 0;
-  return slots.map((s, i) => {
-    const placed = { ...s, angle };
-    angle += needed[i] + spare;
-    return placed;
-  });
-}
-
-function evenlySpread(slots: readonly Slot[]): Slot[] {
-  const step = 360 / slots.length;
-  const start = slots[0]?.angle ?? 0;
-  return slots.map((s, i) => ({ ...s, angle: start + i * step }));
-}
-
-/**
- * Place each loop on its intensity orbit. `relaxIterations` caps the
- * angle-relaxation pass (tests lower it to exercise the sweep fallback).
- */
+/** One ring + node + connector per loop, in the backend order. */
 export function layoutOrbits(
   loops: readonly LoopV11[],
   g: MapGeometry,
-  relaxIterations: number = RELAX_ITERATIONS,
 ): OrbitPlacement[] {
-  const { inner, outer } = orbitBounds(g);
-  const centre = g.size / 2;
-  const clearance = g.nodeSize + g.gap;
-
-  const slots: Slot[] = loops
-    .map((loop, index) => ({
-      index,
-      radius: orbitRadius(loop.intensity_score, inner, outer),
-      angle: FAMILY_HOME_ANGLE[loop.loop_family],
-    }))
-    .sort((a, b) => a.angle - b.angle || a.index - b.index);
-
-  const needed = requiredSeparations(slots, clearance);
-  const placed = !fits(needed)
-    ? evenlySpread(slots)
-    : relax(slots, needed, relaxIterations) ?? sweep(slots, needed);
-  const byIndex = new Map(placed.map(s => [s.index, s]));
-
-  return loops.map((loop, index) => {
-    const slot = byIndex.get(index) as Slot;
-    const rad = (slot.angle * Math.PI) / 180;
+  return loops.map(loop => {
+    const { x, y } = slotCentre(loop.loop_family, g);
+    const ringRadius = orbitRadius(
+      loop.intensity_score,
+      g.ringInner,
+      g.ringOuter,
+    );
     return {
       loop,
-      radius: slot.radius,
-      angleDeg: normalise(slot.angle),
-      x: centre + slot.radius * Math.cos(rad),
-      y: centre + slot.radius * Math.sin(rad),
+      ringRadius,
+      angleDeg: (Math.atan2(y - g.centreY, x - g.centreX) * 180) / Math.PI,
+      x,
+      y,
+      connector: radialConnector(x, y, ringRadius, g),
     };
   });
 }

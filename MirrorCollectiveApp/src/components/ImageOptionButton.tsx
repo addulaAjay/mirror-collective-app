@@ -26,7 +26,14 @@ interface Props {
   /** Circle diameter in px. Default: Figma 203:2425 (120, scaled). */
   size?: number;
   accessibilityLabel?: string;
+  /**
+   * Glyph size as a fraction of the circle. Default 0.8. Reflection Room Q3
+   * passes a per-motif value so each glyph matches its Figma art box.
+   */
+  glyphScale?: number;
 }
+
+const DEFAULT_GLYPH_SCALE = 0.8;
 
 // Figma 203:2425 — 120×120 circle. Use scale() so on smaller devices the
 // circle shrinks proportionally and the 2×2 grid still fits inside the
@@ -45,8 +52,10 @@ const ImageOptionButton = ({
   onPress,
   size = SIZE,
   accessibilityLabel,
+  glyphScale = DEFAULT_GLYPH_SCALE,
 }: Props) => {
   const svg = resolveSvg(motifKey, symbolType);
+  const glyph = `${Math.round(glyphScale * 100)}%`;
   const box = { width: size, height: size };
   const circle = { ...box, borderRadius: size / 2 };
   return (
@@ -69,7 +78,7 @@ const ImageOptionButton = ({
           ]}
         />
         <View style={styles.symbolWrapper}>
-          {svg ? <SvgXml xml={svg} width="80%" height="80%" /> : null}
+          {svg ? <SvgXml xml={svg} width={glyph} height={glyph} /> : null}
         </View>
       </View>
     </TouchableOpacity>

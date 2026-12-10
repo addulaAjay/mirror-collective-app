@@ -1,0 +1,123 @@
+# Reflection Room V1.1: Figma vs handoff review
+
+**For:** Product and Design
+**Date:** 2026-12-09
+**Sources:** Figma Dev-Master file `xn6MdQV0gGGeedaFtHWWCo`, Reflection Room page `7128:1706` (visual source of truth); V1.1 handoff `reflection-room-v1_1-handoff.md` (requirements source); app plan `docs/reflection-room-v1_1/PLAN.md`.
+
+**Rule the app follows:** Figma decides the visual design (layout, sizes, fonts, colours, assets). The handoff decides behaviour and copy. Where they disagree, the app follows the handoff and the difference is recorded here. Each row ends with the decision needed, so Figma can be updated or the handoff changed.
+
+Handoff rules referred to most often:
+
+- **§5 / §8:** patterns change only from evidence (what the user writes). A quiz retake, a screen view, a helpfulness vote or a practice completion cannot change pattern strength or trend directly.
+- **§9 (Echo Map):** distance from YOU = current intensity; colour = trend (rising amber, steady lavender, softening aqua, Building history grey). The six families are overwhelm, pressure, agency, transition, grief and self-silencing.
+- **§12:** practice durations are estimates; do not claim each practice lasts exactly two minutes; keep the catalog wording.
+- **§14:** no improvement claims; never claim the user is calm or that a pattern improved without evidence.
+
+## a) Info popup copy: handoff vs Figma
+
+Cards not listed here already match Figma, or only their layout changed: Today's Motif, Echo Signature 1 and 2, Echo Map 3 (Intensity), Mirror Moment 2 and the Landing info card.
+
+### Echo Map info 1 (Figma 7128:2361)
+
+| | Text |
+| --- | --- |
+| Figma | "The Echo Map shows how your inner patterns move over time — stress, clarity, grief, confidence, pressure. The closer a pattern is to you, the more it’s influencing your mood, energy, and decisions right now. As it softens, it moves outward. This isn’t a score. It’s awareness — made visible." |
+| App (handoff-approved) | "The Echo Map shows the patterns that are showing up in your reflections right now — overwhelm, pressure, agency, transition, grief and self-silencing. Each pattern sits closer to YOU the stronger it is right now. This isn’t a score. It’s awareness, made visible." |
+| What differs | The list of patterns; "As it softens, it moves outward" is removed. The footer is the same. |
+| Why | The handoff has six families. Stress, clarity and confidence are not families. Distance shows current intensity only (§9), and a high-intensity pattern can still be softening, so "as it softens it moves outward" mixes trend and distance and would be wrong on screen. |
+
+### Echo Map info 2 (Figma 7128:2369)
+
+| | Text |
+| --- | --- |
+| Figma | Subhead "Distance = influence". "Near YOU: Actively shaping how you feel, think, or react right now." / "Middle orbit: Still present, but no longer in control." / "Outer orbit: Easing. Less pull. Integration happening." Footer "Patterns move as you do. Small shifts add up. This map isn’t you — it reflects what you’re working through." |
+| App (handoff-approved) | Subhead "Distance = strength right now". "Closer to YOU: stronger right now." / "Further out: present, with less strength right now." / "Colour shows the trend: rising, steady or softening. Grey means Building history — not enough reflections yet to show a trend." Footer "Patterns change as you do. This map isn’t you — it reflects what you’re working through." |
+| What differs | Subhead; three fixed orbits become two continuous descriptions; a new colour line; "Small shifts add up" is removed. |
+| Why | "No longer in control", "Easing… Integration happening" and "Small shifts add up" are improvement claims (§14). There are no fixed middle or outer orbits: distance is continuous intensity (§9). Figma never explains that colour shows the trend or that grey means Building history, and the map cannot be read without that. |
+
+### Mirror Moment info 1 (Figma 7128:8835)
+
+| | Text |
+| --- | --- |
+| Figma | "A Mirror Moment is a 2-minute reset … this is where you shift them … Small moments like this are what create real change." |
+| App (handoff-approved) | "A Mirror Moment is a short reset … this is where you respond to them … Small moments like this add up." |
+| What differs | "2-minute" becomes "short"; "shift them" becomes "respond to them"; "create real change" becomes "add up". |
+| Why | Practice durations vary and are estimates (§12). A practice does not change patterns (§5, §8). "Create real change" is an improvement claim (§14). |
+
+### Mirror Moment info 3 (Figma 7128:8853)
+
+| | Text |
+| --- | --- |
+| Figma | "Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now." |
+| App (handoff-approved) | "Your practice is saved. Your patterns change only from what you share in your own words, so finishing a practice never changes them by itself." |
+| What differs | The whole card. |
+| Why | The Figma text directly contradicts §5: "A quiz retake, a screen view, a helpfulness vote and a practice completion cannot directly change them." See also §2 stage 6 and §13. |
+
+**Decision needed (Product):** approve the four rewritten cards, then Design updates 7128:2361, 7128:2369, 7128:8835 and 7128:8853.
+
+## b) Other contradictions
+
+| # | Topic | Figma | Handoff | App today | Recommendation | Decision needed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Echo Map encoding | 7128:2411: nodes in fixed slots with Border/Subtle borders; three coloured rings at fixed radii (56/72/88) that belong to no family. Neither intensity nor trend is shown. | §9: distance from YOU = intensity; colour = trend; grey = Building history. | Keeps Figma's structure (YOU inside six thin rings, 100pt nodes in Figma's slots) and adds the encoding: each family gets its own ring at its intensity radius in its trend colour, joined to its node by a short connector; node borders and halos use the trend colour. | Keep the app's approach. | Design (Aneesha, who owns radius bounds per §9): sign off the 56–88pt ring band, the connector style and trend-coloured node borders; draw frames for 1, 3 and 6 families. |
+| 2 | Echo Map: equal intensities | Not covered. | §9 (distance = intensity). | Families with the same intensity share a ring radius, so their rings overlap and only one colour shows on that ring (connectors, borders and halos keep their own colour). | Accept for now. | Design: arcs or offset strokes per family? |
+| 3 | Echo Map loading icon order | 7128:3134 orders the icons differently from 7128:2411 (feather upper-left, spiral top, flame upper-right, trend arrow lower-left, droplet bottom, candle lower-right). Icons look dimmer. | §9: a family should keep a stable position. | Uses the 2411 slots in both states, icons at full strength. | Keep 2411 slots. | Design: update 7128:3134 to the 2411 order; confirm whether loading icons are dimmed. |
+| 4 | Echo Map legend and footer | No legend; footer "This is a mirror, not a label." | §9: colour = trend must be explained; grey = Building history. | Shows a four-swatch legend (Rising, Steady, Softening, Building history) and key text under the field. | Keep the legend. | Design: draw the legend and the grey dashed Building-history ring. |
+| 5 | Hub reset note | 7938:2883: "Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state." | §8: the quiz neither seeds pattern scores nor resets their history; only the motif session expires after 24h; a retake changes the motif only. §2 stage 6, §14: patterns change only from evidence. | Shows the Figma copy verbatim (`LANDING.resetNote`). **Not yet changed.** | Use e.g. "Your motif refreshes every 24 hours. Recalibrate any time to retake the quiz for a new motif. Your patterns come from what you share." | Product (Aneesha): approve the new copy; then the app and 7938:2883 are updated. |
+| 6 | Quiz Q3 options | 7128:4545 shows 6 symbols (burst, blocks, mirror, compass, feather, spiral). | §8: Q3 has 11 options (adds waves, pyramid, tear, brick, sprout); "Accept all 11 specified Q3 options". | Shows the 6 Figma symbols, so 5 motifs can never be a Q3 answer (they are reachable only through other answers). | Ask for an 11-option layout (e.g. a scrollable 3-column grid of 88pt circles). Keep 6 until then. | Design: 11-option Q3 frame. Product: confirm 11 is still required. |
+| 7 | Today's Motif copy | 7128:5771: bold-italic tagline "Growth isn't linear. Each return brings deeper understanding." plus a second paragraph "Spiral suggests you may be working through change, growth, or something you're still integrating." | §9: show the motif and its R15 one-line meaning; §8: use the concise R15 one-liners. | Shows only the one-line `why_text` from the server (in Inter Medium Italic; SemiBold Italic is not bundled). | Keep the one-liner. | Product: is the second paragraph approved R15 copy? If yes it becomes versioned content per motif; its "working through change" wording should be checked against §14. |
+| 8 | Landing tagline | 7128:3505: "Where awareness turns into real change. Small moments. Real change. Over time." | §14 forbids announcing improvement without evidence. This is brand copy, not a claim about the user, so the risk is low. | Shows the Figma copy. | Keep, but flag. | Product: keep, or soften to e.g. "Small moments. Over time." |
+| 9 | Mirror Moment CONTINUE | 7869:4467 has no CONTINUE; 7128:7808 shows CONTINUE enabled with nothing selected. | §9: select an option, then Continue fetches its practice; Continue is disabled until a selection. | CONTINUE always shown, dimmed until an option is selected. | Follow the handoff (done). | Design: draw the disabled and selected states. |
+| 10 | Mirror Moment option labels | Static labels "EASE PRESSURE / EASE OVERWHELM / SOFTEN GRIEF". | §10: label = family + trend lookup (e.g. Pressure steady = "Reclaim Balance"); first-observed labels from §7; only available families (§14: no placeholder third option). | Data-driven labels, 1–3 options. | Follow the handoff (done). Treat Figma labels as examples. | None (Design: note that labels are examples). |
+| 11 | Practice overlay title and duration | 7128:8861 / 8871 / 8880: header "TWO MINUTE PRACTICE"; the action label ("Ease Overwhelm") as the practice name. | §12: show the catalog title (e.g. "Steady your pace"); durations are estimates. §9: show title, instructions and Done/Close. | "YOUR PRACTICE" + catalog title + "About 1 minute" / "About 90 seconds". | Follow the handoff (done). | Design: update the overlay header and add the duration line. Product: approve "YOUR PRACTICE". |
+| 12 | Practice step wording | 7128:8871: "Inhale 4 -- Hold 4 / Exhale 4 -- Hold 4". | §12: keep catalog wording ("Inhale 4 • Hold 4; Exhale 4 • Hold 4; Repeat twice"). | Catalog wording with bullets. | Follow the handoff (done). | None. |
+| 13 | Practice overlay controls | Only DONE; no close (×), no feedback. | §9: "Done/Close"; cancelling returns without completion. §13: completion carries helpful true/false/null, plus a feedback route. | Adds × close and "Was this helpful? (optional) Yes / Not really" above DONE. | Follow the handoff (done). | Design: draw × and the helpful row (default and selected). Product: approve the helpful copy. |
+| 14 | Practice Complete copy and buttons | 7128:8153: "Nice. You noticed it. You shifted it. The more you notice, the easier it gets to choose differently." + "GO TO REFLECTION ROOM" only. | §9, §14: "Practice saved. One small step taken."; do not announce improvement; Back to Reflection Room and Back Home both available. | "Practice saved. One small step taken." + "BACK TO REFLECTION ROOM" (label at 20pt to fit) + "BACK HOME" link. | Follow the handoff (done). | Design: update 7128:8153 with the new copy, both buttons, and the longer label at 24pt. |
+| 15 | Empty / stale / no-active / pending states | No Mirror Moment or Map frames. Signature "None found" (7128:7137) says "All quiet for now." + GO HOME, which is a calm claim. | §7, §14: "Your map is taking shape…" + Open Mirror Chat; stale "Share a new reflection to refresh your map."; "No strong patterns to show from your recent reflections."; never claim calm. | Uses the handoff copy and OPEN MIRROR CHAT. | Follow the handoff (done). | Design: frames using the handoff copy; replace "All quiet for now." in 7128:7137. |
+| 16 | Hub fail state | 7128:10048: RESULTS NOT AVAILABLE / "We couldn't load your reflection room right now." / TRY AGAIN. | PLAN F3 lists the fail state in scope; the room is resolved from a local motif session. | No such state: a failed local session read falls back to the entry screen, so the frame can never show. `LANDING.failHeader/failBody/failRetry` are unused. | Either add the state when the room is read from the server, or mark 7128:10048 not applicable and delete the strings. | Product: is a hub load failure possible in V1.1 (local session only)? |
+| 17 | Mirror Moment loading/error layout | 7128:9225 / 7128:8894: no Back/title row; message about 180pt below the header. | §9: Home/Back must always be available. | Keeps Back · MIRROR MOMENT · info above every state; loading now uses the same four-arch tuning icons as the quiz Loading screen. | Keep the title row. | Design: accept the title row on these states, or redraw. |
+| 18 | Background colour on hub / Mirror Moment / completion | Navy gradient #1a2238 → #0a0d15 with a starfield. | — | Now matches (new `starfield` background variant). The screen edge keeps the flat #0c0f1a for native-stack transitions. | Done. | None. |
+
+## c) States with no Figma frame
+
+The app builds these from the handoff and the shared visual system. Each needs a frame (or a "fine as built") from Design.
+
+- **Recalibrate** (handoff §9 / §8 voluntary retake): the hub RECALIBRATE link, below the fold on iPhone 16 Pro.
+- **Empty-state title row:** Back · title · info above the empty, stale, no-active, pending, error and offline states on Signature, Map and Mirror Moment.
+- Quiz Q1–Q4 selected option (filled glass chip with glow; selected Q3 circle).
+- Quiz NEXT/FINISH disabled (dimmed until a choice).
+- Loading reduced-motion state (icons shown at once).
+- Today's Motif for motifs other than Spiral (variants 7128:1962–7128:2326 exist, but the mock always returns Spiral).
+- Echo Map: 1-family and 3-family maps, Building history (grey dashed ring), equal intensities, analysis pending, insufficient evidence, Private Mode mask, the text legend.
+- Mirror Moment: selected option highlight; CONTINUE disabled; recommending/in-flight; outcome messages (cooldown "This practice is resting until…", no eligible practice, stale snapshot, generic failure); insufficient evidence, no active, stale, analysis pending and offline-kept states; Private Mode mask (PRIVATE MODE / REVEAL).
+- Practice overlay: close (×), "Was this helpful?" row and its selected state, "About N minute(s)" duration line, saving/disabled Close, and the completion-failed retry message.
+- Practice Complete BACK HOME link.
+- Landing pre-resolution frame (blank until the session check finishes).
+- Hub fail state (see #16: designed, but the app has no path to it).
+
+## d) Pre-existing app-wide issue: large-text cap does nothing
+
+`src/theme/fontScaling.ts` sets `Text.defaultProps.maxFontSizeMultiplier = 1.3`. React 19 ignores `defaultProps` on function components, so this cap does nothing anywhere in the app. This predates the Reflection Room work.
+
+- **Effect:** at the largest accessibility text sizes, body copy, quiz chips and button labels scale without limit. The Reflection Room titles, state headings and Echo Map node labels now pass `maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}` explicitly, so they are capped; everything else is not.
+- **Recommended fix (not in this PR):** add a small app `Text` wrapper (e.g. `src/components/AppText.tsx`) that sets `maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}` unless the caller passes one, add a lint rule that bans importing `Text` from `react-native` outside it, and migrate screens. Delete the `defaultProps` assignment. Same for `TextInput`. Check each screen at accessibility-extra-extra-extra-large on the iPhone SE afterwards, because a cap changes wrapping.
+- **Decision needed (Product/Design):** confirm 1.3 is the intended cap. Apple's guidance is to support large text where possible, so a lower cap for body copy should be a deliberate choice.
+
+## Decisions needed (summary)
+
+**Product**
+1. Approve the four rewritten info cards (section a).
+2. Approve the new hub reset note (#5).
+3. Confirm Q3 needs all 11 options (#6).
+4. Is the Today's Motif second paragraph approved R15 copy (#7)?
+5. Keep or soften the Landing tagline (#8).
+6. Approve "YOUR PRACTICE", the helpful row copy and the empty/stale/offline/Private Mode lines (#11, #13, #15).
+7. Is a hub load failure possible in V1.1 (#16)?
+8. Confirm the 1.3 large-text cap (d).
+
+**Design**
+1. Sign off the Echo Map encoding: ring band, connectors, trend-coloured borders, legend, grey Building-history ring; frames for 1/3/6 families; equal-intensity treatment (#1–#4).
+2. Reorder the Echo Map loading icons to match 7128:2411 (#3).
+3. 11-option Q3 layout (#6).
+4. Update the practice overlay, Practice Complete, Mirror Moment states and empty states to the handoff copy (#9, #11, #13, #14, #15, #17).
+5. Frames for the states in section c.

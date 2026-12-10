@@ -72,6 +72,23 @@ Confirmed 2026-12-06:
 - P6 italic font — iOS needs `fontStyle: 'italic'` with the PostScript italic family; fixed here.
 - P5 full frame — references are the 393×852 device frames; Android chrome strips ignored.
 
+## Figma parity pass (fix/rr-figma-parity, 2026-12-09)
+
+**Device:** iPhone 16 Pro simulator (iOS 18.2, 402×874), rr-1.1 mock client, QA-TEMP route helper (all reverted). Offsets below are measured from the header (the iOS status bar puts the app header ~24–27pt lower than Figma's Android frame).
+
+| Finding | Figma | Fix | Verified (re-captured) |
+| --- | --- | --- | --- |
+| Hard-edged band behind the progress bar; NEXT/FINISH glow cut flat at the bottom | 7128:3856 / 4201 / 4545 / 4971 | Scroll `paddingTop: spacing.l` keeps the bar glow inside the content (pitfall P8); `SafeAreaView edges` top/left/right + `insets.bottom + spacing.l` content padding so the scroll reaches the screen bottom | q1-default, q4 FINISH brightened crop: no edges |
+| Header → bar 32 vs 44; footer → NEXT 32 vs 24 | 7128:4162 | `progressWrap.marginTop` removed, `navRow.marginTop` removed | bar +22 / prompt +20 / NEXT +17 vs header +24 (≤4pt) |
+| Bar → prompt 40 (Frame 530/531 gap) | 7128:4162 | Q1/Q2 add `marginBottom: spacing.xs` under the 29pt glow box; Q3/Q4 already land at ~40 | q1, q2, q3, q4 |
+| Q3/Q4 stack gap 32, Q4 chips 58 | 7128:4874 / 7128:5300 | `scrollRoomy` gap `spacing.xxl` for Q3/Q4; Q4 chips `verticalScale(58)` | q3-default, q4-default |
+| Q3 glyphs all at 80% of the circle | 7128:4545 | `ImageOptionButton glyphScale` prop; Q3 map measured from Figma art boxes (burst 1.06, blocks 0.6, mirror 0.8, compass/feather/spiral 0.65) | measured art boxes on device within 2pt of Figma (e.g. blocks 57.7 vs 56×1.023, spiral 66 vs 64.7×1.023) |
+| Q3 compass art | 7128:4895 | New `MOTIF_SVG.compassRing` (Figma SVG export) used only by Q3 | q3-default |
+
+Figma inconsistency (not a handoff conflict): the Q3 compass (7128:4895, bold ring) differs from the daily-motif compass (7128:2168, fine ring). Today's Motif / hub keep the fine-ring `compass` so each matches its own frame. Ask design which one is canonical.
+SE (3rd gen) default text: Q4 scrolls; progress glow and chips intact.
+
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`

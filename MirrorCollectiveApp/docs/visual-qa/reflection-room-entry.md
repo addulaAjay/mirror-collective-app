@@ -101,6 +101,24 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 2. Today's Motif shows a tagline and a description; the API returns one `why_text` per motif. Confirm one line, or supply both lines for all 11 motifs.
 3. Mirror Moment card labels in Figma (e.g. "EASE PRESSURE" on Pressure / steady) differ from the handoff table ("Reclaim Balance"). The app follows the handoff.
 
+## Figma parity pass (fix/rr-figma-parity, 2026-12-09)
+
+**Device:** iPhone 16 Pro simulator (iOS 18.2, 402×874), rr-1.1 mock client, QA-TEMP route helper (all reverted). Offsets below are measured from the header (the iOS status bar puts the app header ~24–27pt lower than Figma's Android frame).
+
+| Finding | Figma | Fix | Verified (re-captured) |
+| --- | --- | --- | --- |
+| Content 11–13pt low: LogoHeader's 12pt pad + 40 top pad | 7128:3505, 7128:5771, 7128:9712 | `RR_HEADER_GAP = round(40 − LogoHeader pad)` (`features/reflection-room/components/layout.ts`) on Landing, Motif (and motif error `180 − pad`), hub, Mirror Moment, Practice Complete | entry title +27 vs header +27; motif +28; motif-error +26; hub title/motif/hint/reset all +27..+29 |
+| Hub flat background | 7128:9712 (fill #1a2238→#0a0d15 + stars 7128:9713) | `BackgroundWrapper variant="starfield"`: `LinearGradient` `navy.starfieldTop` → `navy.DEFAULT` (lighter at the bottom) + `rr-starfield.png` exported from 7128:9713; container keeps `navy.screen` for the native-stack seam | home-cta |
+| Hub reset note 28 vs 40 below the CTAs | 7128:10037 | `resetNote.marginTop: spacing.s` | home-cta (reset +29 vs +27) |
+| Tuning title 34pt high, message 51pt high, no Home | 7128:5315 | `paddingTop: round(verticalScale(85) − pad)`; message block `marginTop: spacing.l` (Figma block y=448 + 8 pad); `LogoHeader showHomeButton` (handoff §9: Home exits without deleting data) | tuning: title +26, status line −3 vs header +27 |
+| Tuning icons duplicated in Mirror Moment loading | 7128:5624 / 7128:9561 | Icons + reduced-motion stagger extracted to `TuningIcons` (shared) | tuning (same layout), MM loading |
+| Info icon art differs per screen | 7128:3809 / 7959:2278 / 7128:8142 | One `RRInfoIcon` (rr-info-icon.png, 24pt, paragraph-1 tint) on Landing, Today's Motif, Mirror Moment | entry, motif, MM |
+
+**Token gap:** `palette.navy.starfieldTop` (#0a0d15) is a raw Figma fill with no variable (like `navy.screen`); add a variable so it can move into `tokens.json`.
+**Not changed:** Today's Motif second paragraph ("Spiral suggests you may be working through change…", 7128:6081) and the SemiBold Italic tagline: the API returns one `why_text` and Inter SemiBold Italic is not bundled (see open question 2). Hub fail state 7128:10048: sessions are local-only; an unreadable store shows the entry screen so the user can still take the quiz. Left as an open question for Product; the unused `LANDING.fail*` strings are kept until it is answered.
+**Body line break (tuning):** Figma breaks after "in a moment."; the app copy runs on. Not changed (copy is from strings.ts).
+
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`
