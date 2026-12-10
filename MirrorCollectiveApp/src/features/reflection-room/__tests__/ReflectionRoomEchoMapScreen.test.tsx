@@ -51,6 +51,7 @@ jest.mock('@components/LogoHeader', () => {
 
 import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
+import { borderWidth, fontFamily, fontSize, lineHeight, palette } from '@theme';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { mapIconBox, signatureIconXml } from '../components/loopIcons';
@@ -146,7 +147,13 @@ function nodeStyle(label: string): ViewStyle {
 
 interface SvgProps {
   r?: number;
+  cx?: number;
+  cy?: number;
+  x1?: number;
+  y1?: number;
   stroke?: string;
+  strokeWidth?: number;
+  strokeOpacity?: number;
   strokeDasharray?: string;
 }
 
@@ -158,11 +165,25 @@ function svgPart(testID: string): SvgProps {
   return node.props as SvgProps;
 }
 
-/** The family's ring around YOU: its radius encodes intensity (§9). */
-const familyRing = (family: string): SvgProps =>
-  svgPart(`rr-map-ring-${family}`);
 const familyConnector = (family: string): SvgProps =>
   svgPart(`rr-map-connector-${family}`);
+
+/** Figma's six fixed circles around YOU (7128:2749–2754), inner to outer. */
+function circles(): SvgProps[] {
+  return screen.UNSAFE_root.findAll(
+    n => (n.props as { testID?: string }).testID === 'rr-map-circle',
+  ).map(n => n.props as SvgProps);
+}
+
+/** Distance from YOU to where the family's connector leaves its circle. */
+function attachedRadius(family: string): number {
+  const [inner] = circles();
+  const c = familyConnector(family);
+  return Math.hypot(
+    (c.x1 ?? 0) - (inner.cx ?? 0),
+    (c.y1 ?? 0) - (inner.cy ?? 0),
+  );
+}
 
 function snapshotWith(loops: readonly unknown[]): unknown {
   return { ...fourMixed, loops };
@@ -219,11 +240,15 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
   it('places stronger families closer to YOU', async () => {
     useScenario('six_families');
     await renderScreen();
-    // grief 0.75 vs agency 0.43, read from the family rings.
-    expect(familyRing('grief').r).toBeLessThan(familyRing('agency').r ?? 0);
+    // grief 0.75 → circle 72; agency 0.43 → circle 104 (Figma 345pt field
+    // scaled to the column, so compare against the drawn circles). Strokes
+    // are INSIDE, so a circle's nominal radius is its outer edge.
+    const radii = circles().map(c => (c.r ?? 0) + (c.strokeWidth ?? 0) / 2);
+    expect(attachedRadius('grief')).toBeCloseTo(radii[1], 3);
+    expect(attachedRadius('agency')).toBeCloseTo(radii[3], 3);
   });
 
-  it('colours each node and orbit by trend only; Building history is grey and dashed', async () => {
+  it('colours each node and connector by trend; Building history is grey and dashed', async () => {
     useScenario('six_families');
     await renderScreen();
     const cases: [string, string, 'rising' | 'steady' | 'softening' | null][] =
@@ -239,34 +264,34 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
       ];
     cases.forEach(([label, family, trend]) => {
       expect(nodeStyle(label).borderColor).toBe(trendNodeBorder(trend));
-      expect(familyRing(family).stroke).toBe(trendColor(trend));
       expect(familyConnector(family).stroke).toBe(trendColor(trend));
     });
     // Two high-intensity families with different trends get different colours.
     expect(nodeStyle('Grief, Softening, high intensity').borderColor).not.toBe(
       nodeStyle('Overwhelm, Rising, high intensity').borderColor,
     );
-    expect(familyRing('agency').strokeDasharray).toBeTruthy();
     expect(familyConnector('agency').strokeDasharray).toBeTruthy();
-    expect(familyRing('pressure').strokeDasharray).toBeUndefined();
+    expect(familyConnector('pressure').strokeDasharray).toBeUndefined();
   });
 
-  it('draws thin, softened family rings and 0.5pt connectors (Figma 7128:2749–2763)', async () => {
+  it('draws no per-pattern rings: the six fixed circles are the rings', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const perFamily = screen.UNSAFE_root.findAll(n =>
+      String((n.props as { testID?: string }).testID ?? '').startsWith(
+        'rr-map-ring-',
+      ),
+    );
+    expect(perFamily).toHaveLength(0);
+    expect(circles()).toHaveLength(6);
+  });
+
+  it('draws 0.5pt connectors (Figma 7128:2758–2763)', async () => {
     useScenario('six_families');
     await renderScreen();
     for (const family of ['overwhelm', 'grief', 'agency']) {
-      const ring = familyRing(family) as SvgProps & {
-        strokeWidth?: number;
-        strokeOpacity?: number;
-      };
-      expect(ring.strokeWidth).toBe(1);
-      expect(ring.strokeOpacity).toBeLessThan(1);
-      const line = familyConnector(family) as SvgProps & {
-        strokeWidth?: number;
-      };
-      expect(line.strokeWidth).toBe(0.5);
+      expect(familyConnector(family).strokeWidth).toBe(0.5);
     }
-    expect(familyRing('agency').strokeDasharray).toBe('3 3');
   });
 
   it('softens node borders like Figma (0.5pt) but keeps the trend colour', () => {
@@ -295,13 +320,26 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     expect(mapIconBox('agency')).toEqual({ width: 77, height: 32 });
   });
 
-  it('always draws six guide rings around YOU, even for one family', async () => {
+  it("always draws Figma's six fixed-colour circles, even for one family", async () => {
     useScenario('section6_rising_high');
     await renderScreen();
-    const guides = screen.UNSAFE_root.findAll(
-      n => (n.props as { testID?: string }).testID === 'rr-map-guide',
-    );
-    expect(guides).toHaveLength(6);
+    const drawn = circles();
+    expect(drawn).toHaveLength(6);
+    // Figma 7128:2754 / 2753 / 2752 / 2751 / 2750 / 2749, inner to outer.
+    expect(drawn.map(c => [c.stroke, c.strokeWidth])).toEqual([
+      [palette.trend.lavender, borderWidth.thick],
+      [palette.gold.dark, borderWidth.thick],
+      [palette.trend.aqua, borderWidth.thick],
+      [palette.navy.light, borderWidth.regular],
+      [palette.navy.light, borderWidth.regular],
+      [palette.navy.light, borderWidth.regular],
+    ]);
+    const radii = drawn.map(c => (c.r ?? 0) + (c.strokeWidth ?? 0) / 2);
+    radii.forEach((r, i) => {
+      if (i > 0) expect(r).toBeGreaterThan(radii[i - 1]);
+    });
+    // Static: no pattern, trend or intensity changes them.
+    drawn.forEach(c => expect(c.strokeDasharray).toBeUndefined());
   });
 
   it('draws two families with no placeholders', async () => {
@@ -355,15 +393,31 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     expect(page2).toMatch(/Building history/);
   });
 
-  it('always shows a text legend for trend colour and distance', async () => {
-    useScenario('section6_rising_high');
+  it("shows Figma's footer instead of a legend (owner decision, 7128:2793)", async () => {
+    useScenario('six_families');
     await renderScreen();
-    const legend = screen.getByTestId('rr-map-legend');
-    expect(legend).toBeTruthy();
+    expect(screen.queryByTestId('rr-map-legend')).toBeNull();
+    expect(screen.queryByText('Closer to YOU = stronger right now')).toBeNull();
+    expect(
+      screen.queryByText('Colour shows the trend, not how strong it is'),
+    ).toBeNull();
     ['Rising', 'Steady', 'Softening', 'Building history'].forEach(t =>
-      expect(screen.getByText(t)).toBeTruthy(),
+      expect(screen.queryByText(t)).toBeNull(),
     );
-    expect(screen.getByText('Closer to YOU = stronger right now')).toBeTruthy();
+    const footer = screen.getByText('This is a mirror, not a label.');
+    // Heading XS Italic 20/24, Paragraph-2 (Figma 7128:2793).
+    expect(flatten(footer.props.style)).toMatchObject({
+      fontFamily: fontFamily.headingItalic,
+      fontStyle: 'italic',
+      fontSize: fontSize.l,
+      lineHeight: lineHeight.m,
+      color: palette.gold.subtlest,
+      textAlign: 'center',
+    });
+    // Trend and strength stay in each node's screen-reader label.
+    expect(
+      screen.getByLabelText('Agency, Building history, medium intensity'),
+    ).toBeTruthy();
   });
 
   it('opens the detail overlay with the same line as the Signature', async () => {

@@ -13,6 +13,7 @@
 | error (first fetch failed) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/error-rn.png) | [compare](reflection-room-echo-signature/error-compare.png) |
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/loading-rn.png) | [compare](reflection-room-echo-signature/loading-compare.png) |
 | one-card (`section6_rising_high`) | no Figma frame yet (uses the three-cards spec) | — | ![](reflection-room-echo-signature/one-card-rn.png) | — |
+| transition-card (`four_mixed`, Transition moved first by a QA-TEMP patch, 2026-12-09) | Transition glyph: https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2792 (no Transition card frame) | — | ![](reflection-room-echo-signature/transition-card-rn.png) | — |
 | building-history (`first_observation`) | no Figma frame yet | — | ![](reflection-room-echo-signature/building-history-rn.png) | — |
 | agency-building-history (`agency_low`) | no Figma frame yet (no agency card in Figma) | — | ![](reflection-room-echo-signature/agency-building-history-rn.png) | — |
 | stale (`stale`) | no Figma frame yet (message layout of 7128:7137) | — | ![](reflection-room-echo-signature/stale-rn.png) | — |
@@ -139,6 +140,11 @@ All four rows were re-captured on 2026-12-09 after the Figma alignment (icon box
 | cards, scrolled | ![](reflection-room-echo-signature/se-cards-bottom-rn.png) | OPEN ECHO MAP reached with Maestro `scrollUntilVisible` (100% visible) |
 | empty | ![](reflection-room-echo-signature/se-empty-rn.png) | NO PATTERNS YET + OPEN MIRROR CHAT above the fold |
 | error | ![](reflection-room-echo-signature/se-error-rn.png) | RESULTS NOT AVAILABLE + TRY AGAIN above the fold |
+
+
+## Transition glyph (2026-12-09)
+
+The Transition icon is now Figma's spiral (Dev-Master 7128:2792, the Echo Map node glyph; exported as SVG via REST into `TRANSITION_ICON_SVG`), replacing the dashed-circle-and-arrow placeholder. There is no Transition card frame in Figma, so the card uses the square 48×48 glyph in a 40×40 box (`signatureIconBox`). Verified on the iPhone 16 Pro: ![](reflection-room-echo-signature/transition-card-rn.png)
 
 ## Checklist
 

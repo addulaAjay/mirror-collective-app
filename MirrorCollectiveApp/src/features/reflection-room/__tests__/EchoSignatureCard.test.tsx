@@ -12,11 +12,17 @@ import React from 'react';
 (jest.requireMock('react-native-svg') as Record<string, unknown>).SvgXml =
   'SvgXml';
 
+import { TRANSITION_ICON_SVG } from '@assets/reflection-room-ech0-map-assets/ReflectionRoomEchoMapAssets';
 import { moderateScale } from '@theme';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import EchoSignatureCard from '../components/EchoSignatureCard';
-import { signatureIconBox, signatureIconXml } from '../components/loopIcons';
+import {
+  loopIconXml,
+  mapIconBox,
+  signatureIconBox,
+  signatureIconXml,
+} from '../components/loopIcons';
 import { trendColor } from '../components/trendColors';
 import firstObservation from '../v11/__fixtures__/first_observation.json';
 import fourMixed from '../v11/__fixtures__/four_mixed.json';
@@ -128,6 +134,16 @@ describe('EchoSignatureCard (rr-1.1)', () => {
       }
       // The agency arrow is wide: width capped at 40, height from its ratio.
       expect(signatureIconBox('agency').height).toBeLessThan(20);
+    });
+
+    it("uses Figma's Transition spiral (Dev-Master 7128:2792), not a placeholder", () => {
+      expect(loopIconXml('transition')).toBe(TRANSITION_ICON_SVG);
+      expect(TRANSITION_ICON_SVG).toContain('tr_paint0_linear');
+      expect(TRANSITION_ICON_SVG).not.toContain('stroke-dasharray');
+      // Cropped to Figma's 48×48 glyph; square, so a 40×40 Signature box.
+      expect(signatureIconXml('transition')).toContain('viewBox="0 0 48 48"');
+      expect(signatureIconBox('transition')).toEqual({ width: 40, height: 40 });
+      expect(mapIconBox('transition')).toEqual({ width: 48, height: 48 });
     });
 
     it('crops each Signature SVG to its glyph (no glow padding)', () => {

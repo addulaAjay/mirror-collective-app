@@ -1,6 +1,6 @@
 {
   "_comment": "Known pre-existing issue counts. CI fails only when a count INCREASES, so existing debt does not block every PR while new debt is still caught. Lower these as debt is paid down; scripts/check-baselines.mjs will tell you when you can.",
   "tsc": 19,
-  "eslint": 540,
-  "_eslint_note": "540 since 2026-12-08 (launch fix removed the Welcome and Quiz Entry screens: 544 -> 540). 544 since 2026-12-06 (F9 removed the unused V1 Reflection Room client, mock, telemetry and label utils: 558 -> 544). 558 since 2026-12-06 (F7/F8 Mirror Moment rebuild removed the V1 Mirror Moment and practice screens: 593 -> 558). History: 638 -> 702 on 2026-12-06 added 64 mc/no-gradient-box-styles hits (pitfall P1, double borders) in 12 pre-existing files; later ratchets lowered it to 617 and then 593. Fix remaining hits as those screens are touched and ratchet down."
+  "eslint": 539,
+  "_eslint_note": "539 since 2026-12-09 (Echo Map six circles: EchoMapLegend removed, 540 -> 539). 540 since 2026-12-08 (launch fix removed the Welcome and Quiz Entry screens: 544 -> 540). 544 since 2026-12-06 (F9 removed the unused V1 Reflection Room client, mock, telemetry and label utils: 558 -> 544). 558 since 2026-12-06 (F7/F8 Mirror Moment rebuild removed the V1 Mirror Moment and practice screens: 593 -> 558). History: 638 -> 702 on 2026-12-06 added 64 mc/no-gradient-box-styles hits (pitfall P1, double borders) in 12 pre-existing files; later ratchets lowered it to 617 and then 593. Fix remaining hits as those screens are touched and ratchet down."
 }

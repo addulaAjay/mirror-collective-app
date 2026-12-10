@@ -1,9 +1,7 @@
 /**
- * Loop-id → SVG mapping for Echo Signature cards and Echo Map per-loop
- * overlays. Sourced from the existing `reflection-room-ech0-map-assets`
- * pack. The 6th V1 loop (`transition`) doesn't have a dedicated icon yet
- * (Tier 3 design ask) — fall back to a generic placeholder until the
- * design ships.
+ * Loop-id → SVG mapping for Echo Signature cards, Echo Map nodes and the
+ * practice overlay. Sourced from the `reflection-room-ech0-map-assets` pack;
+ * Transition is Figma's spiral (Dev-Master 7128:2792).
  */
 
 import {
@@ -12,16 +10,10 @@ import {
   OVERWHELM_ICON_SVG,
   PRESSURE_ICON_SVG,
   SELF_SILENCING_ICON_SVG,
+  TRANSITION_ICON_SVG,
 } from '@assets/reflection-room-ech0-map-assets/ReflectionRoomEchoMapAssets';
 
 import type { LoopId } from '../types/ids';
-
-// Generic placeholder for `transition` until the dedicated icon ships.
-// Same outer 100×100 viewBox so it slots into the existing card layout.
-const TRANSITION_PLACEHOLDER_SVG = `<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="50" cy="50" r="36" stroke="#f2e2b1" stroke-width="2" stroke-dasharray="6 4" fill="none" opacity="0.6"/>
-  <path d="M30 50 L70 50 M62 42 L70 50 L62 58" stroke="#f2e2b1" stroke-width="2" fill="none" stroke-linecap="round"/>
-</svg>`;
 
 const LOOP_ICON_SVG: Record<LoopId, string> = {
   pressure: PRESSURE_ICON_SVG,
@@ -29,7 +21,7 @@ const LOOP_ICON_SVG: Record<LoopId, string> = {
   grief: GRIEF_ICON_SVG,
   self_silencing: SELF_SILENCING_ICON_SVG,
   agency: AGENCY_ICON_SVG,
-  transition: TRANSITION_PLACEHOLDER_SVG,
+  transition: TRANSITION_ICON_SVG,
 };
 
 export function loopIconXml(loopId: LoopId): string {
@@ -52,7 +44,7 @@ const GLYPH_VIEWBOX: Record<LoopId, string> = {
   overwhelm: '146 371 40 61',
   agency: '9.7 32.7 79.6 34.6',
   self_silencing: '26 25 48 48',
-  transition: '13 13 74 74',
+  transition: '0 0 48 48',
 };
 
 /** Figma icon frames are 40pt tall and as wide as the glyph. */
@@ -100,7 +92,7 @@ export function signatureIconXml(loopId: LoopId): string {
 /**
  * Echo Map node icon boxes (unscaled pt, for a 100pt node) from Dev-Master
  * 7128:2747: 7128:2771 drop 40×61, 7128:2775 flame 40×57.1, 7128:2780 candle
- * 19.1×61.1, 7128:2789 / 2792 48×48, 7128:2766 arrow 77×32. Drawn with
+ * 19.1×61.1, 7128:2789 feather / 7128:2792 transition spiral 48×48, 7128:2766 arrow 77×32. Drawn with
  * `signatureIconXml` (cropped to the glyph) so the art fills the box.
  */
 const MAP_ICON_BOX: Readonly<Record<LoopId, IconBox>> = {

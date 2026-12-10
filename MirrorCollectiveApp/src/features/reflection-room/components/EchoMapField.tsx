@@ -4,19 +4,21 @@
  * handoff V1.1 §9 "Map encoding":
  *
  *  - YOU in the centre (7128:2755: 80pt disc, Brand-Subtle edge, radial glow)
- *    inside Figma's six thin concentric rings (7128:2749–2754), always drawn,
- *    so the field keeps the "six circles plus YOU" look whatever the data.
- *  - One ring per active family between YOU and the nodes, radius = outer −
- *    intensity × (outer − inner) over Figma's coloured band (v11/mapLayout),
- *    stroked in its trend colour; Building history is grey and dashed so it
- *    never reads as a trend.
- *  - One 100pt node per family in its fixed Figma slot outside the rings,
- *    joined to its own ring by a short connector in the same colour (§9
- *    "tangential label placement"). Nodes open the detail overlay.
+ *    inside Figma's six static circles (7128:2749–2754) in Figma's FIXED
+ *    colours: lavender, amber, aqua (2pt) then three grey (1pt). Always
+ *    drawn; no pattern adds, moves or recolours a circle.
+ *  - Each pattern attaches to one circle chosen by intensity (snap of §9's
+ *    outer − intensity × (outer − inner), v11/mapLayout): strongest innermost.
+ *  - One 100pt node per family in its fixed Figma slot, joined to its circle
+ *    by a short connector in its trend colour (§9 "tangential label
+ *    placement"). Building history stays grey and dashed on the connector and
+ *    node. Nodes open the detail overlay.
  *  - One shared 10-second pulse on every node's halo; off when Reduce Motion
  *    is on (§14).
  *
- * Colour encodes trend only (trendColor); intensity is ring distance and text.
+ * Trend shows on the node border, halo, connector and detail overlay. A
+ * circle's colour is Figma's fixed colour and does NOT encode trend (owner
+ * decision, FIGMA_VS_HANDOFF.md — needs Product sign-off).
  */
 
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -60,10 +62,24 @@ import { trendColor, trendNodeBorder } from './trendColors';
 const ICON_OPACITY = 0.25;
 /** Figma 7128:3134: loading-skeleton icons at 50% opacity. */
 const SKELETON_ICON_OPACITY = 0.5;
-/** Figma 7128:2749–2751: 1pt Border/Subtle rings. Drawn at half strength so
- *  a 2pt dashed grey Building-history ring still stands out. */
-const GUIDE_COLOR = palette.navy.light;
-const GUIDE_OPACITY = 0.35;
+/** Figma's six circles, inner to outer, by index into `circleRadii`. Strokes
+ *  are INSIDE in Figma, so each is drawn half its width inside the radius. */
+export const ECHO_MAP_CIRCLES: readonly {
+  stroke: string;
+  width: number;
+}[] = [
+  { stroke: palette.trend.lavender, width: borderWidth.thick }, // 7128:2754
+  { stroke: palette.gold.dark, width: borderWidth.thick }, // 7128:2753
+  { stroke: palette.trend.aqua, width: borderWidth.thick }, // 7128:2752
+  { stroke: palette.navy.light, width: borderWidth.regular }, // 7128:2751
+  { stroke: palette.navy.light, width: borderWidth.regular }, // 7128:2750
+  { stroke: palette.navy.light, width: borderWidth.regular }, // 7128:2749
+];
+/** Loading skeleton (7128:3134): six faint gold rings. */
+const SKELETON_RING_COLOR = palette.gold.dark;
+const SKELETON_RING_OPACITY = 0.35;
+/** Skeleton connectors start at the outermost coloured circle (r 88). */
+const SKELETON_CONNECTOR_CIRCLE = 2;
 /** One full pulse every 10 seconds (§9), half in and half out. */
 export const PULSE_PERIOD_MS = 10_000;
 /** Halo: a faint rim of trend colour just outside the node (Figma nodes have
@@ -72,11 +88,6 @@ const HALO_MIN = 0.03;
 const HALO_MAX = 0.12;
 const HALO_STATIC = 0.08;
 const HALO_SPREAD = 3;
-/** Family rings: Figma's coloured rings read as thin lines (7128:2752–2754,
- *  ring component 7128:3128 is 1pt); softened so six of them stay calm. */
-const RING_WIDTH = borderWidth.regular;
-const RING_OPACITY = 0.8;
-const BUILDING_HISTORY_DASH = '3 3';
 /** Figma connectors 7128:2758–2763: 0.5pt lines. */
 const CONNECTOR_WIDTH = borderWidth.thin;
 const CONNECTOR_DASH = '2 2';
@@ -179,11 +190,11 @@ export default EchoMapField;
 interface BackdropProps {
   geometry: MapGeometry;
   placements: readonly OrbitPlacement[];
-  /** Loading skeleton: gold rings, no family rings. */
+  /** Loading skeleton: faint gold rings instead of the coloured circles. */
   skeleton?: boolean;
 }
 
-/** Guide rings, family rings, connectors and YOU — decorative, not interactive. */
+/** The six circles, connectors and YOU — decorative, not interactive. */
 const Backdrop: React.FC<BackdropProps> = ({
   geometry,
   placements,
@@ -233,36 +244,38 @@ const Backdrop: React.FC<BackdropProps> = ({
             <Stop offset="1" stopColor={palette.gold.warm} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        {geometry.guideRadii.map(r => (
-          <Circle
-            key={`guide-${r}`}
-            testID="rr-map-guide"
-            cx={cx}
-            cy={cy}
-            r={r}
-            stroke={skeleton ? palette.gold.dark : GUIDE_COLOR}
-            strokeOpacity={GUIDE_OPACITY}
-            strokeWidth={borderWidth.regular}
-            fill="none"
-          />
-        ))}
+        {geometry.circleRadii.map((r, i) =>
+          skeleton ? (
+            <Circle
+              key={`circle-${i}`}
+              testID="rr-map-skeleton-ring"
+              cx={cx}
+              cy={cy}
+              r={r}
+              stroke={SKELETON_RING_COLOR}
+              strokeOpacity={SKELETON_RING_OPACITY}
+              strokeWidth={borderWidth.regular}
+              fill="none"
+            />
+          ) : (
+            <Circle
+              key={`circle-${i}`}
+              testID="rr-map-circle"
+              cx={cx}
+              cy={cy}
+              r={r - ECHO_MAP_CIRCLES[i].width / 2}
+              stroke={ECHO_MAP_CIRCLES[i].stroke}
+              strokeWidth={ECHO_MAP_CIRCLES[i].width}
+              fill="none"
+            />
+          ),
+        )}
         {placements.map(p => {
           const colour = trendColor(p.loop.trend_state);
           const building = p.loop.trend_state === null;
           const family = p.loop.loop_family;
           return (
             <React.Fragment key={`orbit-${family}`}>
-              <Circle
-                testID={`rr-map-ring-${family}`}
-                cx={cx}
-                cy={cy}
-                r={p.ringRadius}
-                stroke={colour}
-                strokeWidth={RING_WIDTH}
-                strokeOpacity={RING_OPACITY}
-                strokeDasharray={building ? BUILDING_HISTORY_DASH : undefined}
-                fill="none"
-              />
               <Line
                 testID={`rr-map-connector-${family}`}
                 {...p.connector}
@@ -480,7 +493,12 @@ export const EchoMapSkeleton: React.FC<{ size: number }> = ({ size }) => {
           family: f,
           x,
           y,
-          connector: radialConnector(x, y, geometry.ringOuter, geometry),
+          connector: radialConnector(
+            x,
+            y,
+            geometry.circleRadii[SKELETON_CONNECTOR_CIRCLE],
+            geometry,
+          ),
         };
       }),
     [geometry],

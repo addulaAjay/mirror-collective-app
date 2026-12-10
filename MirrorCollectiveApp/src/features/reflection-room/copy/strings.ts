@@ -226,10 +226,6 @@ export const ECHO_MAP = {
   subhead: 'See what’s repeating, and ready to change.',
   footer: 'This is a mirror, not a label.',
   viewMirrorMoment: 'VIEW MIRROR MOMENT',
-  // rr-1.1 text legend (handoff V1.1 §9: always show a text legend). No Figma
-  // frame yet — designer list in docs/visual-qa/reflection-room-echo-map.md.
-  legendDistance: 'Closer to YOU = stronger right now',
-  legendColour: 'Colour shows the trend, not how strong it is',
   refreshFailed: 'We couldn’t refresh your Echo Map.',
   tapOverlayContinue: 'click anywhere to continue',
   loadingHeader: 'YOUR ECHO MAP IS LOADING...',

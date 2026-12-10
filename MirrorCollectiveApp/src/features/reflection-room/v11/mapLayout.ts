@@ -2,16 +2,19 @@
  * Echo Map layout (handoff V1.1 §9 "Map encoding") on the Dev-Master
  * 7128:2747 ("Group 142") structure:
  *
- *  - YOU sits inside six thin concentric guide rings (Figma's 16pt steps).
- *  - Each active family has its own ring, and distance encodes intensity only:
- *      ringRadius = outer − intensity_score × (outer − inner)
- *    over Figma's coloured-ring band (56–88pt), so the strongest pattern's
- *    ring is closest to YOU. Trend never moves a ring.
- *  - Each family's node sits in its fixed Figma slot outside that band
- *    (7128:2764–2790) and is joined to its own ring by a short radial
- *    connector — §9's "tangential label placement without changing intensity
- *    semantics". Slots are stable per family and never overlap, so no
- *    collision pass is needed.
+ *  - YOU sits inside Figma's six fixed circles (7128:2749–2754, r 56–136 in
+ *    16pt steps). They are static: no pattern adds, moves or recolours one.
+ *  - Each pattern attaches to ONE circle, chosen by intensity only:
+ *      r = outer − intensity_score × (outer − inner)   (inner 56, outer 136)
+ *    snapped to the nearest circle (exact ties go inward), so the strongest
+ *    pattern is innermost. Equal intensity may share a circle. Trend never
+ *    chooses a circle.
+ *  - Each family's node sits in its fixed Figma slot (7128:2764–2790) and is
+ *    joined to its circle by a short radial connector — §9's "tangential
+ *    label placement without changing intensity semantics". Slots are stable
+ *    per family and never overlap, so no collision pass is needed. Where a
+ *    circle passes under a node (outer circles at the Overwhelm / Pressure
+ *    slots) the connector has zero length.
  *
  * Pure and deterministic. Coordinates are measured from the field's top-left
  * corner; screen angles: 0° = right, 90° = down.
@@ -30,11 +33,11 @@ export const FIGMA_MAP = {
   node: 100,
   /** YOU disc radius (7128:2755). */
   you: 40,
-  /** Coloured family-ring band (7128:2752–2754: r 56, 72, 88). */
+  /** Intensity band (§9 inner / outer): the innermost and outermost circle. */
   ringInner: 56,
-  ringOuter: 88,
-  /** Every ring in Frame 594 → 588 (7128:2749–2754). */
-  guideRadii: [56, 72, 88, 104, 120, 136],
+  ringOuter: 136,
+  /** The six circles, inner to outer (7128:2754 → 7128:2749). */
+  circleRadii: [56, 72, 88, 104, 120, 136],
 } as const;
 
 /** Node centre relative to YOU's centre, in Figma points (7128:2764–2790). */
@@ -60,7 +63,7 @@ export interface MapGeometry {
   youRadius: number;
   ringInner: number;
   ringOuter: number;
-  guideRadii: readonly number[];
+  circleRadii: readonly number[];
 }
 
 export interface Connector {
@@ -72,14 +75,14 @@ export interface Connector {
 
 export interface OrbitPlacement {
   loop: LoopV11;
-  /** Radius of the family's ring around YOU (intensity). */
-  ringRadius: number;
+  /** Radius of the circle the pattern attaches to (one of `circleRadii`). */
+  circleRadius: number;
   /** Screen angle of the node from YOU, degrees in (−180, 180]. */
   angleDeg: number;
   /** Node centre. */
   x: number;
   y: number;
-  /** From the family ring to the node's edge, along the node's angle. */
+  /** From the pattern's circle to the node's edge, along the node's angle. */
   connector: Connector;
 }
 
@@ -95,7 +98,7 @@ export function mapGeometry(width: number): MapGeometry {
     youRadius: FIGMA_MAP.you * k,
     ringInner: FIGMA_MAP.ringInner * k,
     ringOuter: FIGMA_MAP.ringOuter * k,
-    guideRadii: FIGMA_MAP.guideRadii.map(r => r * k),
+    circleRadii: FIGMA_MAP.circleRadii.map(r => r * k),
   };
 }
 
@@ -108,6 +111,22 @@ export function orbitRadius(
     ? Math.min(1, Math.max(0, intensity))
     : 0;
   return outer - score * (outer - inner);
+}
+
+/** Ties within this distance count as exact midpoints and snap inward. */
+const SNAP_EPSILON = 1e-6;
+
+/**
+ * The circle nearest `radius`. Exact ties go to the inner circle, so a
+ * pattern on a midpoint reads as the stronger of the two.
+ */
+export function snapToCircle(
+  radius: number,
+  circles: readonly number[],
+): number {
+  return circles.reduce((best, r) =>
+    Math.abs(r - radius) < Math.abs(best - radius) - SNAP_EPSILON ? r : best,
+  );
 }
 
 /** Node centre for a family's slot on this geometry. */
@@ -141,25 +160,24 @@ export function radialConnector(
   };
 }
 
-/** One ring + node + connector per loop, in the backend order. */
+/** One circle + node + connector per loop, in the backend order. */
 export function layoutOrbits(
   loops: readonly LoopV11[],
   g: MapGeometry,
 ): OrbitPlacement[] {
   return loops.map(loop => {
     const { x, y } = slotCentre(loop.loop_family, g);
-    const ringRadius = orbitRadius(
-      loop.intensity_score,
-      g.ringInner,
-      g.ringOuter,
+    const circleRadius = snapToCircle(
+      orbitRadius(loop.intensity_score, g.ringInner, g.ringOuter),
+      g.circleRadii,
     );
     return {
       loop,
-      ringRadius,
+      circleRadius,
       angleDeg: (Math.atan2(y - g.centreY, x - g.centreX) * 180) / Math.PI,
       x,
       y,
-      connector: radialConnector(x, y, ringRadius, g),
+      connector: radialConnector(x, y, circleRadius, g),
     };
   });
 }
