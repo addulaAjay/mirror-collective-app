@@ -1,6 +1,6 @@
 /**
  * Mirror Moment artwork shared by the Mirror Moment and Practice Complete
- * screens (Dev-Master 7128:8143 wave, 7128:8142 info glyph). Self-contained
+ * screens (Dev-Master 7128:8143 wave; the info glyph is RRInfoIcon). Self-contained
  * SVG strings tinted from theme tokens.
  */
 
@@ -15,10 +15,3 @@ export const MOMENT_WAVE_WIDTH = 345;
 export const MOMENT_WAVE_HEIGHT = 161;
 /** Centre of the glowing dot on the wave's dip (Figma 7128:8144). */
 export const MOMENT_WAVE_DOT = { x: 172, y: 136, size: 15 } as const;
-
-/** Circled-i info glyph, 24×24 (Figma 7869:4467). */
-export const MOMENT_INFO_ICON_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="12" cy="12" r="10.5" stroke="${palette.gold.DEFAULT}" stroke-width="1"/>
-<circle cx="12" cy="7.6" r="1.1" fill="${palette.gold.DEFAULT}"/>
-<rect x="11" y="10.4" width="2" height="7" rx="1" fill="${palette.gold.DEFAULT}"/>
-</svg>`;

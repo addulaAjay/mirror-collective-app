@@ -30,6 +30,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import MomentWave from '@features/reflection-room/components/MomentWave';
 import { MIRROR_MOMENT } from '@features/reflection-room/copy/strings';
 import {
@@ -50,7 +51,7 @@ const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
   const { backToReflectionRoom, backHome } = MIRROR_MOMENT.postCompleteCtas;
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         <LogoHeader showHomeButton />
         <ScrollView
@@ -78,6 +79,7 @@ const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
               accessibilityRole="header"
               numberOfLines={1}
               adjustsFontSizeToFit
+              minimumFontScale={TITLE_MIN_SCALE}
             >
               {MIRROR_MOMENT.completeHeader}
             </Text>
@@ -120,6 +122,9 @@ const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
 export default ReflectionRoomPracticeCompleteScreen;
 
 const ICON = 24;
+// Auto-fit may shrink the title a little on narrow screens, never to a few
+// points (a fractional layout once collapsed it to ~5pt on iOS).
+const TITLE_MIN_SCALE = 0.7;
 const CONTENT_WIDTH = scale(345);
 
 const styles = StyleSheet.create({
@@ -129,7 +134,7 @@ const styles = StyleSheet.create({
   scroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: 34,
   },

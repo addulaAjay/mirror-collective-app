@@ -20,6 +20,12 @@ jest.mock('react-native', () => {
       addEventListener: jest.fn(),
       removeEventListener: jest.fn(),
     },
+    useWindowDimensions: jest.fn(() => ({
+      width: 375,
+      height: 667,
+      scale: 2,
+      fontScale: 1,
+    })),
     Animated: {
       Value: jest.fn(() => ({
         interpolate: jest.fn(),

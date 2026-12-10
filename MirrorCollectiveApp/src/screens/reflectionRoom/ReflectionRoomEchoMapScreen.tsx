@@ -40,6 +40,7 @@ import EchoMapLegend from '@features/reflection-room/components/EchoMapLegend';
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
 import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
@@ -132,7 +133,7 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
     view.kind === 'cards' || view.kind === 'message' ? view.notice : null;
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         {/* Header and content are hidden from VoiceOver and TalkBack together
             while an overlay is open (§14; accessibilityViewIsModal is
@@ -387,11 +388,12 @@ const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
-  // Figma 7128:2736/2738: 40 below the header, 24 between sections.
+  // Figma 7128:2736/2738: 40 below the header frame (RR_HEADER_GAP takes off
+  // LogoHeader's own bottom pad), 24 between sections.
   scroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xl,
     alignItems: 'center',

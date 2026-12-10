@@ -1,5 +1,13 @@
+// @visual-qa reflection-room-entry
 import React from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle, TouchableWithoutFeedback, Keyboard, View } from 'react-native';
+import {
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+  TouchableWithoutFeedback,
+  Keyboard,
+  View,
+} from 'react-native';
 
 import { palette } from '@theme';
 

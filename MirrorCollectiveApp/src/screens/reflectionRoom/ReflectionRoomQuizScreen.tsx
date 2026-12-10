@@ -38,7 +38,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
@@ -81,6 +84,9 @@ const WordOptions: React.FC<QuestionViewProps> = ({
   onSelect,
 }) => {
   if (question.type !== 'word') return null;
+  // Figma Q4 chips are 58 tall; Q1/Q2 are 55.
+  const chipStyle =
+    question.id === 4 ? styles.wordChipButtonTall : styles.wordChipButton;
   return (
     <View style={styles.wordList} accessibilityRole="radiogroup">
       {question.options.map(option => (
@@ -90,11 +96,27 @@ const WordOptions: React.FC<QuestionViewProps> = ({
           selected={selectedValue === option.value}
           onPress={() => onSelect(option.value)}
           style={styles.wordChip}
-          buttonStyle={styles.wordChipButton}
+          buttonStyle={chipStyle}
         />
       ))}
     </View>
   );
+};
+
+/**
+ * Q3 glyph art per motif, measured from the Figma art boxes in 7128:4545
+ * (100pt circles). The MOTIF_SVG viewBoxes carry different amounts of empty
+ * margin, so one flat ratio makes blocks/spiral too big and burst too small.
+ * Q3 uses the bold-ring compass (7128:4895); the daily-motif frames keep the
+ * fine-ring `compass`.
+ */
+const Q3_ART: Record<string, { key: string; glyphScale: number }> = {
+  burst: { key: 'burst', glyphScale: 1.06 },
+  blocks: { key: 'blocks', glyphScale: 0.6 },
+  mirror: { key: 'mirror', glyphScale: 0.8 },
+  compass: { key: 'compassRing', glyphScale: 0.65 },
+  feather: { key: 'feather', glyphScale: 0.65 },
+  spiral: { key: 'spiral', glyphScale: 0.65 },
 };
 
 const IconOptions: React.FC<QuestionViewProps> = ({
@@ -107,10 +129,12 @@ const IconOptions: React.FC<QuestionViewProps> = ({
     <View style={styles.iconGrid} accessibilityRole="radiogroup">
       {question.options.map(option => {
         const isSelected = selectedValue === option.value;
+        const art = Q3_ART[option.motifKey];
         return (
           <ImageOptionButton
             key={option.value}
-            motifKey={option.motifKey}
+            motifKey={art?.key ?? option.motifKey}
+            glyphScale={art?.glyphScale}
             size={MOTIF_CIRCLE}
             selected={isSelected}
             onPress={() => onSelect(option.value)}
@@ -124,6 +148,7 @@ const IconOptions: React.FC<QuestionViewProps> = ({
 
 const ReflectionRoomQuizScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
+  const insets = useSafeAreaInsets();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<PartialQuizAnswers>({});
 
@@ -160,16 +185,26 @@ const ReflectionRoomQuizScreen: React.FC = () => {
   // Figma: Q1 starts empty, the last question is full.
   const progress =
     QUIZ_QUESTIONS.length > 1 ? currentIndex / (QUIZ_QUESTIONS.length - 1) : 1;
+  // Figma Frame 529: Q1/Q2 stack at 24, Q3/Q4 at 32.
+  const roomyGap = question.id >= 3;
 
   return (
-    <BackgroundWrapper style={styles.bg}>
-      <SafeAreaView style={styles.safe}>
+    <BackgroundWrapper style={styles.bg} scrollable>
+      {/* The scroll runs to the screen bottom so NEXT/FINISH's glow is not cut
+          off at the home-indicator inset; the inset is added as padding. */}
+      <SafeAreaView style={styles.safe} edges={SAFE_EDGES}>
         <LogoHeader showHomeButton />
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            roomyGap && styles.scrollRoomy,
+            { paddingBottom: insets.bottom + spacing.l },
+          ]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.progressWrap}>
+          <View
+            style={[styles.progressWrap, !roomyGap && styles.progressWrapQ12]}
+          >
             <ProgressBar progress={progress} width={scale(345)} />
           </View>
 
@@ -237,8 +272,10 @@ const ReflectionRoomQuizScreen: React.FC = () => {
 
 export default ReflectionRoomQuizScreen;
 
+const SAFE_EDGES = ['top', 'left', 'right'] as const;
 const CHIP_WIDTH = scale(305);
 const CHIP_HEIGHT = verticalScale(55);
+const CHIP_HEIGHT_TALL = verticalScale(58); // Figma Q4 chips 7128:5303-5307
 const MOTIF_CIRCLE = scale(100);
 const BACK_BOX = scale(44);
 
@@ -247,14 +284,25 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: {
     alignItems: 'center',
+    // The ScrollView clips to its frame, so the progress glow (radius 12)
+    // needs room inside the content. 12 (LogoHeader pad) + 12 (glow box above
+    // the bar) + 20 = Figma's 44 from the header frame to the bar.
+    paddingTop: spacing.l,
     paddingHorizontal: spacing.l,
-    paddingBottom: spacing.xxxl,
     gap: spacing.xl,
+  },
+  scrollRoomy: {
+    gap: spacing.xxl, // Figma Q3/Q4 Frame 529 gap 32
   },
   progressWrap: {
     width: '100%',
     alignItems: 'center',
-    marginTop: spacing.xs,
+  },
+  // Figma Frame 530/531: 40 from the 10pt bar to the prompt. ProgressBar's
+  // 29pt glow box adds ~9.5 below the bar, so Q3/Q4 (gap 32) already land at
+  // ~40; Q1/Q2 (gap 24) need 8 more.
+  progressWrapQ12: {
+    marginBottom: spacing.xs,
   },
   prompt: {
     fontFamily: fontFamily.heading,
@@ -280,6 +328,9 @@ const styles = StyleSheet.create({
   wordChipButton: {
     minHeight: CHIP_HEIGHT,
   },
+  wordChipButtonTall: {
+    minHeight: CHIP_HEIGHT_TALL,
+  },
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -304,7 +355,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     width: '100%',
     paddingHorizontal: spacing.m,
-    marginTop: spacing.xs,
   },
   backButton: {
     width: BACK_BOX,

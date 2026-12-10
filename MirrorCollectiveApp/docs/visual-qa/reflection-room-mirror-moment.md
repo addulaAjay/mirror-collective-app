@@ -9,9 +9,9 @@
 | State | Figma link | Reference | App capture | Compare |
 | --- | --- | --- | --- | --- |
 | unselected | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 | ![](reflection-room-mirror-moment/unselected-figma.png) | ![](reflection-room-mirror-moment/unselected-rn.png) | [compare](reflection-room-mirror-moment/unselected-compare.png) |
-| selected (Ease Pressure) | 7128:7808 (no selected frame) | ![](reflection-room-mirror-moment/selected-figma.png) | ![](reflection-room-mirror-moment/selected-rn.png) | [compare](reflection-room-mirror-moment/selected-compare.png) |
+| selected (Soften Grief) | 7128:7808 (no selected frame) | ![](reflection-room-mirror-moment/selected-figma.png) | ![](reflection-room-mirror-moment/selected-rn.png) | [compare](reflection-room-mirror-moment/selected-compare.png) |
 | cooldown (Ease Pressure, `cooldown_active`) | 7128:7808 (no cooldown frame) | ![](reflection-room-mirror-moment/cooldown-figma.png) | ![](reflection-room-mirror-moment/cooldown-rn.png) | [compare](reflection-room-mirror-moment/cooldown-compare.png) |
-| overlay (pressure → `breath_4_6`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8861 (card only) | ![](reflection-room-mirror-moment/overlay-figma.png) | ![](reflection-room-mirror-moment/overlay-rn.png) | [compare](reflection-room-mirror-moment/overlay-compare.png) |
+| overlay (grief practice, re-captured 2026-12-09) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8861 (card only) | ![](reflection-room-mirror-moment/overlay-figma.png) | ![](reflection-room-mirror-moment/overlay-rn.png) | [compare](reflection-room-mirror-moment/overlay-compare.png) |
 | completion | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8153 | ![](reflection-room-mirror-moment/completion-figma.png) | ![](reflection-room-mirror-moment/completion-rn.png) | [compare](reflection-room-mirror-moment/completion-compare.png) |
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9225 | ![](reflection-room-mirror-moment/loading-figma.png) | ![](reflection-room-mirror-moment/loading-rn.png) | [compare](reflection-room-mirror-moment/loading-compare.png) |
 | error (first fetch failed) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8894 | ![](reflection-room-mirror-moment/error-figma.png) | ![](reflection-room-mirror-moment/error-rn.png) | [compare](reflection-room-mirror-moment/error-compare.png) |
@@ -41,7 +41,7 @@ From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. 
 | --- | --- | --- | --- | --- | --- |
 | Header | menu · logo · home | 7128:8134 | `LogoHeader showHomeButton` | matches | ✓ |
 | Title row | back 24 · Heading M 28/32 glow | 7128:8137 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` | matches | ✓ |
-| Info + wave | info 24 right, wave 345×161, 2 gap | 7128:8140 | `MOMENT_INFO_ICON_SVG` · `MomentWave` | matches; wave stroke is solid gold (Figma gradient), pre-existing art | ✓ accepted |
+| Info + wave | info 24 right, wave 345×161, 2 gap | 7128:8140 | `RRInfoIcon` · `MomentWave` | matches; wave stroke is solid gold (Figma gradient), pre-existing art | ✓ accepted |
 | Wave dot | 15, 1pt #c59d5f, gold glow 34 | 7128:8144 | `palette.gold.dark` · `gold.subtle` | matches; glow softer (iOS shadow) | ✓ accepted |
 | Subhead | Body S 16/24 paragraph-2 | 7128:8145 | `fontSize.s` · `lineHeight.m` | matches | ✓ |
 | Option | 240×52, r16, 0.5 Border/Subtle, translucent gradient, glow 16 @25%, Heading S 24/28 | 7128:8148 | `MomentActionButton` · `glassGradient.echoPrimary` | matches | ✓ |
@@ -59,7 +59,7 @@ From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. 
 | Completion body | Body S 16/24 | 7128:8489 | handoff copy | handoff copy (Figma has old copy) | ✓ by design |
 | Completion CTA | Component 9 full width, Heading S 24 | 7128:8490 | `Button primary L` stretch, label 20 | handoff label is longer than Figma's, so 20pt to fit one line | ✓ accepted |
 | Back Home | — | none | `Button link L` | shown | designer list |
-| Loading | header, sparkles, "Please wait." | 7128:9225 | `MomentLoadingBlock` (spinner) | matches; spinner instead of sparkle row, as Signature/Map | ✓ accepted |
+| Loading | header, tuning icons, "Please wait." | 7128:9225 | `MomentLoadingBlock` · `TuningIcons` | matches (title row kept) | ✓ |
 | Error | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:8894 | `MomentStateBlock` · `Button` | matches | ✓ |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits ~25–40pt lower. That explains most of the 3.5–9% compare mismatch.
@@ -137,6 +137,35 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - **P5:** full 393×852 frames for options, completion, loading and error.
 - **P6:** step text and the duration line set `fontStyle: 'italic'`.
 - **P7:** every state relaunched and captured ~15s after launch; each `-rn.png` checked by eye.
+
+## Figma parity pass (fix/rr-figma-parity, 2026-12-09)
+
+**Device:** iPhone 16 Pro simulator (iOS 18.2), rr-1.1 mock client (`six_families`, `error`, a hanging snapshot for loading, `insufficient_evidence`), QA-TEMP route helper (all reverted). Re-captured: unselected, selected (Soften Grief), overlay (grief practice), completion, loading, error, empty, moment-info1. Not re-captured (prod-only or multi-step states, captured before this pass on the flat background): cooldown, live-*, moment-info2/3, se-xxxl.
+
+| Finding | Figma | Fix | Verified |
+| --- | --- | --- | --- |
+| Background on Mirror Moment, its states and Practice Complete | 7128:7808, 7128:8894, 7128:9225, 7128:8153 (gradient + stars) | Figma outdated — owner decision: flat dark like Login: default `BackgroundWrapper` (#0c0f1a); starfield variant removed | unselected, selected, overlay, completion, empty, error, moment-info1 re-captured flat on the 16 Pro (2026-12-09); loading not re-captured (needs a hanging snapshot) — same wrapper |
+| Content ~12pt low | 7128:8133 / 7128:8478 | `RR_HEADER_GAP` on `scroll` and `stateScroll` | title +22, options +19, divider +18 vs header +24 |
+| Divider 15 below the last option vs 28 | 7128:8147 / 7128:8151 | `divider.marginTop: spacing.s` | last option → divider 54 vs Figma 53 |
+| Thin 20pt info glyph | 7128:8142 | Shared `RRInfoIcon` (same art as Landing / Motif); `MOMENT_INFO_ICON_SVG` removed from use | unselected, empty |
+| Loading spinner | 7128:9225 + 7128:9561 | `MomentLoadingBlock` uses the shared `TuningIcons` (reduced-motion aware) | loading |
+| PRACTICE COMPLETE title collapsed to ~5pt after the top-pad change | 7128:8483 | `RR_HEADER_GAP` rounded; `minimumFontScale` 0.7 on the auto-fit title (pitfall P9) | completion (16 Pro and SE) |
+
+Kept (accepted difference, recorded before): loading/error keep the Back · MIRROR MOMENT · info row so every state has Back; Figma has no title row there. Practice Complete body/CTA follow the handoff (§14 no improvement claims): Figma still shows "You noticed it. You shifted it." and "GO TO REFLECTION ROOM".
+SE (3rd gen) default text: options, completion title (one line) and hub fit.
+
+
+## iPhone SE pass (3rd gen, text size Large, 2026-12-09)
+
+Background rows: **Figma outdated — owner decision: flat dark like Login.**
+
+| State | Capture | Result |
+| --- | --- | --- |
+| options | ![](reflection-room-mirror-moment/se-unselected-rn.png) | 3 options fit; CONTINUE below the fold |
+| options, scrolled | ![](reflection-room-mirror-moment/se-continue-rn.png) | CONTINUE (disabled) reachable |
+| selected | ![](reflection-room-mirror-moment/se-selected-rn.png) | CONTINUE enabled, reachable |
+| practice overlay | ![](reflection-room-mirror-moment/se-overlay-rn.png) | card, helpful row and DONE all on screen; no clipping |
+| Practice Complete | ![](reflection-room-mirror-moment/se-completion-rn.png) | title one line, both buttons on screen |
 
 ## Checklist
 

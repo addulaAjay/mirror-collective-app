@@ -12,7 +12,11 @@ import React from 'react';
 (jest.requireMock('react-native-svg') as Record<string, unknown>).SvgXml =
   'SvgXml';
 
+import { moderateScale } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
+
 import EchoSignatureCard from '../components/EchoSignatureCard';
+import { signatureIconBox, signatureIconXml } from '../components/loopIcons';
 import { trendColor } from '../components/trendColors';
 import firstObservation from '../v11/__fixtures__/first_observation.json';
 import fourMixed from '../v11/__fixtures__/four_mixed.json';
@@ -102,5 +106,87 @@ describe('EchoSignatureCard (rr-1.1)', () => {
       trendColor(null),
     ]);
     expect(all.size).toBe(4);
+  });
+
+  describe('icon (Figma 7938:2852 / 2860 / 2869)', () => {
+    it('uses the Figma icon boxes: 40 tall, as wide as the glyph', () => {
+      expect(signatureIconBox('overwhelm')).toEqual({ width: 26, height: 40 });
+      expect(signatureIconBox('pressure')).toEqual({ width: 28, height: 40 });
+      expect(signatureIconBox('grief')).toEqual({ width: 13, height: 40 });
+    });
+
+    it('keeps families with no Figma card inside a 40pt box', () => {
+      for (const family of [
+        'agency',
+        'self_silencing',
+        'transition',
+      ] as const) {
+        const box = signatureIconBox(family);
+        expect(box.width).toBeLessThanOrEqual(40);
+        expect(box.height).toBeLessThanOrEqual(40);
+        expect(Math.max(box.width, box.height)).toBe(40);
+      }
+      // The agency arrow is wide: width capped at 40, height from its ratio.
+      expect(signatureIconBox('agency').height).toBeLessThan(20);
+    });
+
+    it('crops each Signature SVG to its glyph (no glow padding)', () => {
+      expect(signatureIconXml('grief')).toContain('viewBox="40 19 19.2 61.1"');
+      expect(signatureIconXml('overwhelm')).toContain(
+        'viewBox="146 371 40 61"',
+      );
+      expect(signatureIconXml('pressure')).toContain('viewBox="30 21 40 57.1"');
+    });
+
+    it('renders the SVG at the box size in a slot of the same size', () => {
+      const { UNSAFE_getByType } = render(
+        <EchoSignatureCard loop={griefSoftening} />,
+      );
+      const svg = UNSAFE_getByType('SvgXml' as never);
+      expect(svg.props.width).toBe(moderateScale(13));
+      expect(svg.props.height).toBe(moderateScale(40));
+      expect(svg.props.preserveAspectRatio).toBe('xMidYMid meet');
+      expect(svg.props.xml).toBe(signatureIconXml('grief'));
+      const slot = Object.assign(
+        {},
+        ...[svg.parent?.props.style].flat(Infinity),
+      );
+      expect(slot.width).toBe(moderateScale(13));
+      expect(slot.height).toBe(moderateScale(40));
+      expect(slot.position).toBeUndefined();
+    });
+  });
+
+  describe('heading (Figma 7938:2854: two texts, 8 gap, centred)', () => {
+    it('renders family and trend as sibling texts in a centred wrapping row', () => {
+      const { getByText, getByTestId } = render(
+        <EchoSignatureCard loop={firstObserved} />,
+      );
+      const row = getByTestId('rr-signature-card-heading');
+      const texts = row.findAll(n => (n.type as unknown) === 'Text');
+      expect(texts).toEqual([
+        getByText('OVERWHELM'),
+        getByText('- Building history'),
+      ]);
+      const style = Object.assign({}, ...[row.props.style].flat(Infinity));
+      expect(style).toMatchObject({
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        columnGap: 8,
+      });
+    });
+
+    it('caps large-text scaling on the heading', () => {
+      const { getByText } = render(
+        <EchoSignatureCard loop={overwhelmRising} />,
+      );
+      expect(getByText('OVERWHELM').props.maxFontSizeMultiplier).toBe(
+        MAX_FONT_SIZE_MULTIPLIER,
+      );
+      expect(getByText('- Rising').props.maxFontSizeMultiplier).toBe(
+        MAX_FONT_SIZE_MULTIPLIER,
+      );
+    });
   });
 });

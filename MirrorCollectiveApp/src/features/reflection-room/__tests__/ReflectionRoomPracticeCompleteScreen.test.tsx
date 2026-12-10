@@ -74,4 +74,13 @@ describe('ReflectionRoomPracticeCompleteScreen (rr-1.1)', () => {
     fireEvent.press(getByLabelText('Back'));
     expect(mockGoBack).toHaveBeenCalled();
   });
+
+  // Device bug: with a fractional top pad iOS auto-fit shrank the one-line
+  // title to ~5pt. The title may only shrink a little.
+  it('the auto-fit title has a minimum scale', () => {
+    const { getByText } = render(<ReflectionRoomPracticeCompleteScreen />);
+    const title = getByText('PRACTICE COMPLETE');
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    expect(title.props.minimumFontScale).toBeGreaterThanOrEqual(0.7);
+  });
 });

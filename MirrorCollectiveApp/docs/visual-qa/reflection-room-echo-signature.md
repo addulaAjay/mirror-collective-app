@@ -14,6 +14,7 @@
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/loading-rn.png) | [compare](reflection-room-echo-signature/loading-compare.png) |
 | one-card (`section6_rising_high`) | no Figma frame yet (uses the three-cards spec) | — | ![](reflection-room-echo-signature/one-card-rn.png) | — |
 | building-history (`first_observation`) | no Figma frame yet | — | ![](reflection-room-echo-signature/building-history-rn.png) | — |
+| agency-building-history (`agency_low`) | no Figma frame yet (no agency card in Figma) | — | ![](reflection-room-echo-signature/agency-building-history-rn.png) | — |
 | stale (`stale`) | no Figma frame yet (message layout of 7128:7137) | — | ![](reflection-room-echo-signature/stale-rn.png) | — |
 | analysis-pending (`analysis_pending`) | no Figma frame yet | — | ![](reflection-room-echo-signature/analysis-pending-rn.png) | — |
 | analysis-pending-empty (no loops, `analysis_status: pending`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 (loading layout; processing copy from handoff) | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/analysis-pending-empty-rn.png) | — |
@@ -21,7 +22,7 @@
 | SE bottom (`four_mixed`, iPhone SE 3rd gen, 375×667, text size Large, scrolled) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6439 | ![](reflection-room-echo-signature/three-cards-figma.png) | ![](reflection-room-echo-signature/se-bottom-rn.png) | — (different device width) |
 | SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-signature/se-xxxl-rn.png) | — |
 
-SE checks (iPhone SE 3rd gen, signed out, mock client): with three cards the content is 699pt tall in a 579pt viewport, so OPEN ECHO MAP sits 120pt below the fold and is reached by scrolling (`se-bottom`); Maestro `scroll` / `scrollUntilVisible` reach it and tapping it opens the Echo Map. Raw coordinate `swipe` steps (50%,80% → 50%,25%, also with 1000/1500ms) did not move the ScrollView on the SE simulator, which is a Maestro gesture quirk, not an app bug: the label matches and the list scrolls by hand and with `scroll`. On the iPhone 16 Pro the button is on screen without scrolling. At the largest accessibility text size the title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO SIGNATURE" wraps by word instead of breaking mid-word (`se-xxxl`).
+SE checks (iPhone SE 3rd gen, signed out, mock client): with three cards OPEN ECHO MAP sits below the fold and is reached by scrolling (`se-bottom`, re-captured 2026-12-09 on the current layout); Maestro `scroll` / `scrollUntilVisible` reach it and tapping it opens the Echo Map. Raw coordinate `swipe` steps (50%,80% → 50%,25%, also with 1000/1500ms) did not move the ScrollView on the SE simulator, which is a Maestro gesture quirk, not an app bug: the label matches and the list scrolls by hand and with `scroll`. On the iPhone 16 Pro the button is on screen without scrolling. At the largest accessibility text size the title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO SIGNATURE" wraps by word instead of breaking mid-word (`se-xxxl`, re-captured 2026-12-09; OPEN ECHO MAP is still reached by scrolling at AX5).
 
 The analysis-pending, analysis-pending-empty and analysis-error-empty captures were retaken after the architect-review fixes (Retry on the pending notice; no empty-result copy while analysis is pending or failed). The error capture forces a failed first fetch (the QA helper points the mock at an unknown scenario, so `parseSnapshot` rejects it). The loading capture uses 120s of mock latency.
 
@@ -51,19 +52,20 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 | Header (all) | menu · logo · home | 7128:1707 | `LogoHeader showHomeButton` | home shown | ✓ |
 | Title row | back 24 · Heading M 28/32 glow · info 24, space-between | 7128:6768 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow`; title `flex: 1` + 8 side margin so large text wraps instead of pushing the info icon off-screen | matches | ✓ |
 | Subhead | Body S 16/24, paragraph-2 | 7128:6772 | `fontSize.s` · `lineHeight.m` · `palette.gold.subtlest` | matches; wraps one word later (Inter optical size) | ✓ font gap |
-| Content column | 345 wide, 40 below header, 24 between sections | 7128:6764/6766 | `scale(345)` · `spacing.xxxl` · `spacing.xl` | matches (iOS sits ~40pt lower) | ✓ |
+| Content column | 345 wide, 40 below header, 24 between sections | 7128:6764/6766 | `scale(345)` · `RR_HEADER_GAP` (40 − LogoHeader's 12pt bottom pad, `components/layout.ts`) · `spacing.xl` | title row now 40 below the logo row (was 52); same constant on the Map | ✓ |
 | Card list | 8 inset, 12 gap | 7938:2849 | `spacing.xs` · `spacing.s` | matches | ✓ |
 | Card | 329w, 120h, padding 16/12, gap 8, no radius | 7938:2850 | `minHeight verticalScale(120)` · `spacing.m/s/xs` | matches; grows for long lines instead of clipping | ✓ |
 | Card fill | transparent-white gradient | 7938:2850 | `glassGradient.echoSecondary` as background layer (P1) | matches | ✓ |
 | Card accent | 2pt left border: rising #c59d5f · steady #b18df3 · softening #55d2de | 7938:2850/2858/2867 | `borderWidth.thick` · `trendColor()` → `palette.gold.dark` · `palette.trend.lavender` · `palette.trend.aqua` | matches | ✓ |
 | Building history accent | neutral grey (handoff §7) | no frame | `palette.navy.light` (Border/Subtle) | grey | designer list |
-| Card heading | Heading S 24/28 regular, paragraph-1, "FAMILY - Trend" | 7938:2854 | `fontFamily.heading` · `fontSize.xl` · `fontSize['2xl']` line | matches (trend is upright, as in Figma; V1 used italic) | ✓ |
-| Card icon | 40pt glyph, 16 gap to heading | 7938:2852 | shared loop SVGs at 64 in a 40 slot | glyph ~40pt | ✓ |
+| Card heading | Heading S 24/28 regular, paragraph-1, family and trend as two texts 8 apart, row centred | 7938:2854 | `headingRow` (row, wrap, centred, `columnGap: spacing.xs`) with two `Text`s · `fontFamily.heading` · `fontSize.xl` · `fontSize['2xl']` line · `maxFontSizeMultiplier` | 8pt gap; a long trend ("- Building history") drops whole onto a centred second line | ✓ |
+| Card icon | 40pt-tall box as wide as the glyph (drop 26, flame 28, candle 13), 16 gap to heading | 7938:2852 / 2860 / 2869 | `signatureIconBox` + `signatureIconXml` (shared SVG with its viewBox cropped to the measured glyph bounds; Map/overlay keep the shared viewBoxes) · `SvgXml` at the box size, `xMidYMid meet` | glyph 40 tall, 16 gap, row centred; agency 40×17, self-silencing / transition 40×40 (no Figma card) | ✓ |
 | Reflection line | Body S Italic 16/24, paragraph-2, full width | 7938:2857 | `bodyItalic` + `fontStyle: 'italic'` | matches; not truncated | ✓ |
 | CTA | Component 5, Heading S, "OPEN ECHO MAP" | 7128:6805 | `Button primary L` | matches | ✓ |
 | State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` (`stateScroll` gap) | 40 below the title row: the title row now sits above every state, so the 180pt drop is gone (it pushed the CTA off an SE screen) | ✓ by design |
 | Error state | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:6806 | `StateBlock` | matches | ✓ |
-| Loading | header ~85 below header, indicator, "Your reflection is taking shape." | 7128:7468 | `LOADING_TOP_GAP` · `ActivityIndicator` | header aligned; spinner instead of the icon row | ✓ see gaps |
+| Loading | header, four tuning icons 60 below it, "Your reflection is taking shape." 274 below the header top | 7128:7775 (gap 60) · 7128:7777 · 7128:7803 | `TuningIcons` (same component and reduced-motion handling as quiz Loading and Mirror Moment) · `loadingBlock` gap 60 · body `marginTop` 20 (60 + 70pt icons + 80) | icons and body where Figma puts them; Figma's icon row is a broken 10pt export, the app uses the 70pt icons the other loading screens use | ✓ |
+| Heading glow (title, state headers, CTA label) | DROP_SHADOW #f0d4a8 30% r10, fades out | 7128:6770 · 7128:6805 | `textShadow.glow` / Button `warmGlow` | **open:** iOS clips the text shadow to the text's own box, so a faint hard-edged box shows behind the glow. Padding the Text by the blur radius did not help (tried and reverted 2026-12-09: the box moved with the glyph run, not the Text frame). Needs a different glow technique app-wide (e.g. a blurred duplicate layer) | ✗ known, app-wide |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–10% compare mismatch. The three-cards frame shows example families. The capture uses the `four_mixed` fixture, which has the same three trends in the backend's order (grief, overwhelm, pressure).
 
@@ -98,7 +100,8 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | Component 5 (glass text button) | `Button` primary L | `Button.figma.tsx` | Replaces the hand-built `GlassCta` (LinearGradient with padding and border, P1) |
 | Header 7128:1707 | `LogoHeader showHomeButton` | — | |
 | Signature card 7938:2850 | `EchoSignatureCard` (rr-1.1) | — | The one recognition card (§9). Hand-built because there is no library component for it. Not pressable. |
-| Loop icons | `loopIconXml` (shared with the Map) | — | Same art as the Figma card icons. Reused so Signature and Map match, and so all six families have one. |
+| Loop icons | `signatureIconXml` / `signatureIconBox` (`loopIcons.ts`, shared art with the Map) | — | Same art as the Figma card icons, cropped to the glyph so each fills its Figma box. All six families have one. |
+| Loading icons 7128:7777 | `TuningIcons` | — | Shared with quiz Loading and Mirror Moment loading. |
 
 ## Token gaps
 
@@ -113,7 +116,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - No-evidence, stale and no-active states. They use the 7128:7137 layout with the handoff copy, and the headers ("NO PATTERNS YET", "NO RECENT REFLECTIONS", "NO LOOPS FOUND") are placeholders.
 - The pending, analysis-error and refresh-failed notice, with its as-of line and Retry.
 - Pending and failed analysis with no loops yet. They reuse the loading (7128:7468, plus a Retry link) and error (7128:6806) layouts with the handoff's processing copy.
-- **Loading:** Figma's icon row renders at 10pt and its body copy is from the quiz tuning screen, so the app shows a spinner and only "Your reflection is taking shape."
+- **Loading:** Figma's icon row renders at 10pt (broken export) and its body copy is from the quiz tuning screen. The app uses the 70pt tuning icons of the other loading screens and only "Your reflection is taking shape."
 - The Figma three-cards frame still implies a practice flow in its user-story note. The handoff removes it (§9).
 
 ## Pitfalls checked (references/pitfalls.md)
@@ -124,6 +127,19 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - **P6:** the reflection line and the as-of line set `fontStyle: 'italic'`.
 - **P7:** every state was relaunched and captured 14s after launch. Each `-rn.png` was checked by eye.
 
+## iPhone SE pass (3rd gen, text size Large, 2026-12-09)
+
+Background: **Figma outdated — owner decision: flat dark like Login.**
+
+All four rows were re-captured on 2026-12-09 after the Figma alignment (icon boxes, two-text heading, `RR_HEADER_GAP`).
+
+| State | Capture | Result |
+| --- | --- | --- |
+| cards | ![](reflection-room-echo-signature/se-cards-rn.png) | icon boxes 40pt tall, 16pt to the heading; every "FAMILY - Trend" heading fits on one line (a longer trend would drop whole onto a centred second line, not split at the hyphen); title row 40pt under the logo row; no clipping |
+| cards, scrolled | ![](reflection-room-echo-signature/se-cards-bottom-rn.png) | OPEN ECHO MAP reached with Maestro `scrollUntilVisible` (100% visible) |
+| empty | ![](reflection-room-echo-signature/se-empty-rn.png) | NO PATTERNS YET + OPEN MIRROR CHAT above the fold |
+| error | ![](reflection-room-echo-signature/se-error-rn.png) | RESULTS NOT AVAILABLE + TRY AGAIN above the fold |
+
 ## Checklist
 
 - [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png` (states with no frame are listed above with captures)
@@ -132,3 +148,14 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - [x] Existing components reused; Code Connect present for each (`Button`)
 - [x] `npx eslint` clean on touched files
 - [x] Behavior section confirmed with design/product (handoff V1.1 + PLAN.md §2 decisions)
+
+## Figma parity pass (2026-12-09, follow-up)
+
+Verified on the iPhone 16 Pro against 7128:6439 / 7128:7468 (mock client, QA entry helper, reverted after):
+
+- **Icons:** each icon is a 40pt-tall box as wide as its glyph, 16pt from the heading, row centred (`three-cards`, `one-card`, `building-history`, `agency-building-history`). Before, the candle drew ~57pt tall and sat ~50pt from its heading, and the agency arrow overflowed its slot. Unit-tested (`EchoSignatureCard.test.tsx`).
+- **Heading:** family and trend are two texts 8pt apart; "OVERWHELM / - Building history" and "AGENCY / - Building history" wrap as whole centred lines. Heading capped with `MAX_FONT_SIZE_MULTIPLIER`.
+- **Loading:** four tuning icons 60pt under the heading, body 80pt under them (`loading`). Unit-tested (no spinner, gap 60).
+- **Header → title:** 40pt from the logo row (`RR_HEADER_GAP`), same as Mirror Moment and now the Map. `empty`, `error` and `analysis-pending` re-captured with the new offset.
+- **Not fixed:** the glow box behind glowing headings and the Button label (see the Spec row).
+- **Re-captured after the alignment (architect follow-up):** `stale`, `analysis-error-empty` and `analysis-pending-empty` on the iPhone 16 Pro; `se-cards`, `se-cards-bottom`, `se-bottom`, `se-empty`, `se-error` and `se-xxxl` (AX5) on the iPhone SE, text size Large unless noted, mock client, QA helpers reverted afterwards. On the SE every card heading now fits on one line ("OVERWHELM - Rising" no longer splits at the hyphen), the icons sit 16pt from their headings, and OPEN ECHO MAP is reached with `scrollUntilVisible` at Large and at AX5.

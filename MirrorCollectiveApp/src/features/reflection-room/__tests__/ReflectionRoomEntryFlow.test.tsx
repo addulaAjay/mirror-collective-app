@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { Modal } from 'react-native';
+import { Modal, ScrollView } from 'react-native';
 
 import ReflectionRoomCoreScreen from '@screens/reflectionRoom/ReflectionRoomCoreScreen';
 import ReflectionRoomLandingScreen from '@screens/reflectionRoom/ReflectionRoomLandingScreen';
@@ -127,6 +127,62 @@ describe('Landing', () => {
     fireEvent.press(screen.getByLabelText('About Reflection Room'));
     expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
     expect(screen.getByText('A quick check-in with yourself.')).toBeTruthy();
+  });
+});
+
+// Owner SE report: START was off-screen (below an unmarked scroll fold) and
+// the REFLECTION ROOM title was clipped to one line ("REFLECTION ROO").
+describe('Landing fits short screens', () => {
+  const flat = (style: unknown): Record<string, unknown> =>
+    Array.isArray(style)
+      ? Object.assign({}, ...style.map(flat))
+      : ((style ?? {}) as Record<string, unknown>);
+
+  async function renderEntry() {
+    render(
+      <JourneyProvider>
+        <ReflectionRoomLandingScreen />
+      </JourneyProvider>,
+    );
+    await act(async () => {});
+  }
+
+  it('lets the two-line title grow instead of fixing the row height', async () => {
+    await renderEntry();
+    const row = flat(screen.getByTestId('rr-landing-title-row').props.style);
+    expect(row.height).toBeUndefined();
+    expect(row.minHeight).toBe(64);
+  });
+
+  it('caps OS text scaling on the title, body and START', async () => {
+    await renderEntry();
+    const { MAX_FONT_SIZE_MULTIPLIER } = require('@theme/fontScaling');
+    ['REFLECTION ROOM', 'START'].forEach(label =>
+      expect(screen.getByText(label).props.maxFontSizeMultiplier).toBe(
+        MAX_FONT_SIZE_MULTIPLIER,
+      ),
+    );
+    expect(
+      screen.getByTestId('rr-landing-body').props.maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
+  });
+
+  it('shrinks the archway so START fits a short viewport', async () => {
+    await renderEntry();
+    const art = () =>
+      flat(screen.getByTestId('rr-landing-art').props.style).height;
+    expect(art()).toBe(300);
+
+    // No testID on the ScrollView: Maestro's synthesized swipes stop
+    // scrolling an identified RCTScrollView on iOS.
+    const scroll = screen.UNSAFE_getByType(ScrollView);
+    act(() => {
+      fireEvent(scroll, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 571 } },
+      });
+      fireEvent(scroll, 'contentSizeChange', 375, 700);
+    });
+    expect(art()).toBe(171);
   });
 });
 

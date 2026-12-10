@@ -23,7 +23,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -40,8 +39,10 @@ import EchoSignatureCard from '@features/reflection-room/components/EchoSignatur
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
+import TuningIcons from '@features/reflection-room/components/TuningIcons';
 import { ECHO_SIGNATURE } from '@features/reflection-room/copy/strings';
 import { useRRSnapshot } from '@features/reflection-room/v11';
 import {
@@ -110,7 +111,7 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
   const openChat = () => navigation.navigate('MirrorChat');
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         {/* Header and content are hidden from VoiceOver and TalkBack together
             while the info is open (accessibilityViewIsModal is iOS-only). */}
@@ -329,12 +330,20 @@ interface LoadingBlockProps {
   onRetry?: () => void;
 }
 
-/** Figma 7128:7468 — loading header, spinner, body. */
+/**
+ * Figma 7128:7468 — loading header, the four tuning icons 60 below it
+ * (7128:7775 gap 60), then the body where Figma places it (7128:7803, 274
+ * below the header top: 60 + 70pt icons + 80).
+ */
 const LoadingBlock: React.FC<LoadingBlockProps> = ({
   body = ECHO_SIGNATURE.loadingBody,
   onRetry,
 }) => (
-  <View style={styles.stateBlock} accessibilityLiveRegion="polite">
+  <View
+    style={styles.loadingBlock}
+    accessibilityLiveRegion="polite"
+    testID="rr-signature-loading"
+  >
     <Text
       style={styles.stateHeader}
       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -342,7 +351,7 @@ const LoadingBlock: React.FC<LoadingBlockProps> = ({
     >
       {ECHO_SIGNATURE.loadingHeader}
     </Text>
-    <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
+    <TuningIcons />
     <Text style={styles.loadingBody}>{body}</Text>
     {onRetry && (
       <Button
@@ -396,6 +405,10 @@ const StateBlock: React.FC<StateBlockProps> = ({
 // ---------------------------------------------------------------------------
 
 const ICON_SIZE = 24;
+/** Figma 7128:7775 gap. */
+const LOADING_GAP = 60;
+/** Figma 7128:7803 sits 80 below the 70pt icons; the gap gives 60 of it. */
+const LOADING_BODY_EXTRA = 20;
 const CONTENT_WIDTH = scale(345);
 
 const headingGlow = {
@@ -408,11 +421,12 @@ const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
-  // Figma 7128:6764/6766: 40 below the header, 24 between sections.
+  // Figma 7128:6764/6766: 40 below the header frame (RR_HEADER_GAP takes
+  // off LogoHeader's own bottom pad), 24 between sections.
   scroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xl,
     alignItems: 'center',
@@ -473,13 +487,18 @@ const styles = StyleSheet.create({
     width: CONTENT_WIDTH,
     // Title row now sits at the top of every state, as on the Map; the
     // old 180pt drop only placed a title-less message.
-    paddingTop: spacing.xxxl,
+    paddingTop: RR_HEADER_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },
   stateBlock: {
     alignItems: 'center',
     gap: spacing.xxxl,
+  },
+  // Figma 7128:7775: 60 between the heading and the icons.
+  loadingBlock: {
+    alignItems: 'center',
+    gap: LOADING_GAP,
   },
   stateHeader: {
     fontFamily: fontFamily.heading,
@@ -497,6 +516,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loadingBody: {
+    marginTop: LOADING_BODY_EXTRA,
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,

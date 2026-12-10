@@ -49,10 +49,12 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
-import { trendColor } from '../components/trendColors';
+import { mapIconBox, signatureIconXml } from '../components/loopIcons';
+import { trendColor, trendNodeBorder } from '../components/trendColors';
 import {
   __setPrefsClientForTests,
   __setRRClientV11ForTests,
@@ -66,6 +68,7 @@ import {
   type MockScenario,
 } from '../v11/client';
 import type { RRClientV11 } from '../v11/client';
+import { nodeLabelFont } from '../v11/mapNodeLabel';
 import { MockPrefsClient } from '../v11/preferences';
 
 function useScenario(scenario: MockScenario): void {
@@ -141,30 +144,25 @@ function nodeStyle(label: string): ViewStyle {
   return flatten(resolved) as unknown as ViewStyle;
 }
 
-/** Distance from YOU (the field centre) to the node's centre, from left/top. */
-function nodeRadius(label: string): number {
-  const field = flatten(screen.getByTestId('rr-map-field').props.style) as {
-    width: number;
-  };
-  const n = nodeStyle(label);
-  const c = field.width / 2;
-  return Math.hypot(n.left + n.width / 2 - c, n.top + n.width / 2 - c);
-}
-
-interface CircleProps {
-  r: number;
+interface SvgProps {
+  r?: number;
   stroke?: string;
   strokeDasharray?: string;
 }
 
-/** Family orbit rings: the trend-stroked circles at a node's radius. */
-function orbitRingAt(radius: number): CircleProps[] {
-  return screen.UNSAFE_root.findAll(
-    n =>
-      (n.type as unknown) === 'Circle' &&
-      Math.abs((n.props as CircleProps).r - radius) < 0.01,
-  ).map(n => n.props as CircleProps);
+/** A decorative SVG element in the (a11y-hidden) map backdrop, by testID. */
+function svgPart(testID: string): SvgProps {
+  const [node] = screen.UNSAFE_root.findAll(
+    n => (n.props as { testID?: string }).testID === testID,
+  );
+  return node.props as SvgProps;
 }
+
+/** The family's ring around YOU: its radius encodes intensity (§9). */
+const familyRing = (family: string): SvgProps =>
+  svgPart(`rr-map-ring-${family}`);
+const familyConnector = (family: string): SvgProps =>
+  svgPart(`rr-map-connector-${family}`);
 
 function snapshotWith(loops: readonly unknown[]): unknown {
   return { ...fourMixed, loops };
@@ -221,38 +219,89 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
   it('places stronger families closer to YOU', async () => {
     useScenario('six_families');
     await renderScreen();
-    // grief 0.75 vs agency 0.43, read from the nodes' positions.
-    expect(nodeRadius('Grief, Softening, high intensity')).toBeLessThan(
-      nodeRadius('Agency, Building history, medium intensity'),
-    );
+    // grief 0.75 vs agency 0.43, read from the family rings.
+    expect(familyRing('grief').r).toBeLessThan(familyRing('agency').r ?? 0);
   });
 
   it('colours each node and orbit by trend only; Building history is grey and dashed', async () => {
     useScenario('six_families');
     await renderScreen();
-    const cases: [string, 'rising' | 'steady' | 'softening' | null][] = [
-      ['Overwhelm, Rising, high intensity', 'rising'],
-      ['Self-silencing, Steady, medium intensity', 'steady'],
-      ['Grief, Softening, high intensity', 'softening'],
-      ['Agency, Building history, medium intensity', null],
-    ];
-    cases.forEach(([label, trend]) => {
-      expect(nodeStyle(label).borderColor).toBe(trendColor(trend));
-      const rings = orbitRingAt(nodeRadius(label));
-      expect(rings.map(r => r.stroke)).toContain(trendColor(trend));
+    const cases: [string, string, 'rising' | 'steady' | 'softening' | null][] =
+      [
+        ['Overwhelm, Rising, high intensity', 'overwhelm', 'rising'],
+        [
+          'Self-silencing, Steady, medium intensity',
+          'self_silencing',
+          'steady',
+        ],
+        ['Grief, Softening, high intensity', 'grief', 'softening'],
+        ['Agency, Building history, medium intensity', 'agency', null],
+      ];
+    cases.forEach(([label, family, trend]) => {
+      expect(nodeStyle(label).borderColor).toBe(trendNodeBorder(trend));
+      expect(familyRing(family).stroke).toBe(trendColor(trend));
+      expect(familyConnector(family).stroke).toBe(trendColor(trend));
     });
     // Two high-intensity families with different trends get different colours.
     expect(nodeStyle('Grief, Softening, high intensity').borderColor).not.toBe(
       nodeStyle('Overwhelm, Rising, high intensity').borderColor,
     );
-    const agencyRing = orbitRingAt(
-      nodeRadius('Agency, Building history, medium intensity'),
-    ).find(r => r.stroke === trendColor(null));
-    expect(agencyRing?.strokeDasharray).toBeTruthy();
-    const risingRing = orbitRingAt(
-      nodeRadius('Pressure, Rising, high intensity'),
-    ).find(r => r.stroke === trendColor('rising'));
-    expect(risingRing?.strokeDasharray).toBeUndefined();
+    expect(familyRing('agency').strokeDasharray).toBeTruthy();
+    expect(familyConnector('agency').strokeDasharray).toBeTruthy();
+    expect(familyRing('pressure').strokeDasharray).toBeUndefined();
+  });
+
+  it('draws thin, softened family rings and 0.5pt connectors (Figma 7128:2749–2763)', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    for (const family of ['overwhelm', 'grief', 'agency']) {
+      const ring = familyRing(family) as SvgProps & {
+        strokeWidth?: number;
+        strokeOpacity?: number;
+      };
+      expect(ring.strokeWidth).toBe(1);
+      expect(ring.strokeOpacity).toBeLessThan(1);
+      const line = familyConnector(family) as SvgProps & {
+        strokeWidth?: number;
+      };
+      expect(line.strokeWidth).toBe(0.5);
+    }
+    expect(familyRing('agency').strokeDasharray).toBe('3 3');
+  });
+
+  it('softens node borders like Figma (0.5pt) but keeps the trend colour', () => {
+    expect(trendNodeBorder('rising')).toBe('rgba(197, 158, 95, 0.6)');
+    expect(trendNodeBorder('softening')).toBe('rgba(85, 210, 222, 0.6)');
+    const all = new Set(
+      (['rising', 'steady', 'softening', null] as const).map(trendNodeBorder),
+    );
+    expect(all.size).toBe(4);
+  });
+
+  it('draws each node icon at its Figma size, cropped to the glyph', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const nodeSize = nodeStyle('Overwhelm, Rising, high intensity').width;
+    const k = nodeSize / 100;
+    const icons = screen.UNSAFE_root.findAll(
+      n =>
+        (n.type as unknown) === 'SvgXml' &&
+        (n.props as { xml?: string }).xml === signatureIconXml('overwhelm'),
+    );
+    expect(icons).toHaveLength(1);
+    expect(icons[0].props.width).toBeCloseTo(40 * k, 5);
+    expect(icons[0].props.height).toBeCloseTo(61 * k, 5);
+    expect(mapIconBox('grief')).toEqual({ width: 19.1, height: 61.1 });
+    expect(mapIconBox('agency')).toEqual({ width: 77, height: 32 });
+  });
+
+  it('always draws six guide rings around YOU, even for one family', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    const guides = screen.UNSAFE_root.findAll(
+      n => (n.props as { testID?: string }).testID === 'rr-map-guide',
+    );
+    expect(guides).toHaveLength(6);
   });
 
   it('draws two families with no placeholders', async () => {
@@ -595,6 +644,28 @@ describe('ReflectionRoomEchoMapScreen — empty state keeps navigation', () => {
   });
 });
 
+describe('Echo Map — layout', () => {
+  it("loading skeleton shows all six icons at Figma's 50% (7128:3134)", () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    const icons = screen.getAllByTestId('rr-map-skeleton-icon', {
+      includeHiddenElements: true,
+    });
+    expect(icons).toHaveLength(6);
+    icons.forEach(i => expect(flatten(i.props.style).opacity).toBe(0.5));
+  });
+
+  it('puts the title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    const pads = screen.UNSAFE_root.findAll(
+      n => (n.type as unknown) === 'ScrollView',
+    ).map(sv => flatten(sv.props.contentContainerStyle).paddingTop);
+    expect(pads).toContain(RR_HEADER_GAP);
+    expect(pads).not.toContain(40);
+  });
+});
+
 describe('Echo Map — large text', () => {
   // The app-wide Text.defaultProps cap is ignored under React 19, so the
   // Cormorant titles cap themselves: uncapped, "ECHO MAP" broke mid-word at
@@ -605,6 +676,40 @@ describe('Echo Map — large text', () => {
     expect(screen.getByText('ECHO MAP').props.maxFontSizeMultiplier).toBe(
       MAX_FONT_SIZE_MULTIPLIER,
     );
+  });
+
+  it('sizes node labels up front, never with adjustsFontSizeToFit (cold-launch shrink)', async () => {
+    // iOS (new arch) ignores minimumFontScale and fits down to 4pt, which drew
+    // "Overwhelm" tiny on some cold launches. The size is computed instead.
+    useScenario('six_families');
+    await renderScreen();
+    const nodeSize = nodeStyle('Overwhelm, Rising, high intensity').width;
+    for (const [text, family] of [
+      ['Overwhelm', 'overwhelm'],
+      ['Transition', 'transition'],
+      ['Self-\nsilencing', 'self_silencing'],
+    ] as const) {
+      const label = screen.getByText(text);
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(label.props.minimumFontScale).toBeUndefined();
+      // The computed size already includes the capped system text scale.
+      expect(label.props.allowFontScaling).toBe(false);
+      const style = flatten(label.props.style);
+      const want = nodeLabelFont(family, nodeSize, 1);
+      expect(style.fontSize).toBeCloseTo(want.fontSize, 5);
+      expect(style.lineHeight).toBeCloseTo(want.lineHeight, 5);
+      expect(style.width).toBe(nodeSize);
+    }
+  });
+
+  it('caps font scaling on the YOU label inside the fixed centre circle', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(
+      // The centre label is decorative (hidden from screen readers).
+      screen.getByText('YOU', { includeHiddenElements: true }).props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
   });
 
   it('caps font scaling on the loading heading', () => {

@@ -1,13 +1,13 @@
 // @visual-qa reflection-room-mirror-moment
 /**
  * Mirror Moment loading and message layouts — Dev-Master 7128:9225 (loading:
- * header, spinner, "Please wait.") and 7128:8894 (error: header, body, CTA,
+ * header, the four-arch tuning icons 7128:9561, "Please wait.") and 7128:8894 (error: header, body, CTA,
  * 40 gap). The no-evidence / stale / no-active messages reuse the error
  * layout with the Echo Signature copy (handoff V1.1 §14), as on Echo Map.
  */
 
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import Button from '@components/Button';
 import {
@@ -20,6 +20,8 @@ import {
 } from '@theme';
 
 import { MIRROR_MOMENT } from '../copy/strings';
+
+import TuningIcons from './TuningIcons';
 
 export interface MomentLoadingBlockProps {
   body?: string;
@@ -36,7 +38,7 @@ export const MomentLoadingBlock: React.FC<MomentLoadingBlockProps> = ({
     <Text style={styles.header} accessibilityRole="header">
       {MIRROR_MOMENT.loadingHeader}
     </Text>
-    <ActivityIndicator size="large" color={palette.gold.DEFAULT} />
+    <TuningIcons />
     <Text style={styles.body}>{body}</Text>
     {onRetry && retryLabel && (
       <Button variant="link" size="S" title={retryLabel} onPress={onRetry} />

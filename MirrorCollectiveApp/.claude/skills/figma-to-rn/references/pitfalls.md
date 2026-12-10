@@ -113,3 +113,24 @@ which already includes it). Applies to every italic face — Cormorant, Inter, P
 **Fix:** wait ~3s after editing before relaunch, ~12s after launch before `qa:capture`, and
 eyeball every `-rn.png` before trusting the compare numbers.
 
+
+## P8 — ScrollView clips glows at its frame
+
+**Symptom:** a hard-edged lighter band behind the quiz progress bar, and NEXT/FINISH's
+glow cut flat at the bottom (Reflection Room quiz, 2026-12).
+**Cause:** an RN `ScrollView` clips to its own frame, so a shadow/glow that reaches past the
+first or last child is cut. The bottom edge also sits at the safe-area inset.
+**Fix:** keep the glow inside the content (top padding at least the glow radius), and let the
+ScrollView run to the screen bottom (`SafeAreaView edges={['top','left','right']}`) with the
+inset added as content padding. Do not use `overflow: 'visible'` — scrolled content would
+draw over the header.
+**Detection:** brighten the capture (`magick … -level 0%,40%`) around every glow.
+
+## P9 — Fractional layout collapses `adjustsFontSizeToFit`
+
+**Symptom:** a one-line auto-fit title (PRACTICE COMPLETE) renders at ~5pt on iOS.
+**Cause:** a fractional `paddingTop` above it (`40 - verticalScale(12)`); iOS auto-fit then
+shrinks the text to almost nothing.
+**Fix:** round layout constants (`Math.round`) and always give auto-fit text a
+`minimumFontScale` (0.7) so it can only shrink a little.
+**Detection:** device capture; pinned by `layout.test.ts` and the Practice Complete test.

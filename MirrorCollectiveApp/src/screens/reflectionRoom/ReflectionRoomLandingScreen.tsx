@@ -1,7 +1,7 @@
 // @visual-qa reflection-room-launch
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -15,7 +15,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
+import {
+  LANDING_ART_HEIGHT,
+  LANDING_ART_WIDTH,
+  fitLandingArtHeight,
+} from '@features/reflection-room/components/landingFit';
 import LandingInfoOverlay from '@features/reflection-room/components/LandingInfoOverlay';
+import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import { QUIZ_ENTRY } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import {
@@ -31,12 +38,15 @@ import {
   theme,
   verticalScale,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import type { RootStackParamList } from '@types';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('screen');
+const { width: screenWidth } = Dimensions.get('screen');
 
-// Figma 7128:3809 column gap. No spacing token at 36 (token gap: xxl=32, xxxl=40).
-const ENTRY_GAP = 36;
+// Figma 7128:3809 column gap. No spacing token at 36 (token gap: xxl=32,
+// xxxl=40). Tightened in proportion on frames shorter than Figma's 852 (SE: 28)
+// so the column — START included — fits without scrolling.
+const ENTRY_GAP = Math.min(36, Math.round(verticalScale(36)));
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -48,6 +58,24 @@ const ReflectionRoomLandingScreen: React.FC = () => {
   // see the entry screen flash.
   const [entryReady, setEntryReady] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  // Short screens: the archway gives up the column's overflow so START stays
+  // on screen (landingFit.ts). Below its floor the ScrollView takes over.
+  const [artHeight, setArtHeight] = useState(LANDING_ART_HEIGHT);
+  const renderedArt = useRef(LANDING_ART_HEIGHT);
+  renderedArt.current = artHeight;
+  // Each content measurement is paired with the art height it was laid out
+  // with, so a late viewport event can never apply the same overflow twice.
+  const measure = useRef({ viewport: 0, content: 0, art: LANDING_ART_HEIGHT });
+  const refit = useCallback(() => {
+    const m = measure.current;
+    setArtHeight(
+      fitLandingArtHeight({
+        artHeight: m.art,
+        contentHeight: m.content,
+        viewportHeight: m.viewport,
+      }),
+    );
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -79,24 +107,44 @@ const ReflectionRoomLandingScreen: React.FC = () => {
 
   if (!entryReady) {
     return (
-      <BackgroundWrapper style={styles.bg}>
+      <BackgroundWrapper style={styles.bg} scrollable>
         <View />
       </BackgroundWrapper>
     );
   }
 
   return (
-    <BackgroundWrapper style={styles.bg}>
+    <BackgroundWrapper style={styles.bg} scrollable>
       <SafeAreaView style={styles.safe}>
         <LogoHeader showHomeButton />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          onLayout={e => {
+            measure.current = {
+              ...measure.current,
+              viewport: e.nativeEvent.layout.height,
+            };
+            refit();
+          }}
+          onContentSizeChange={(_w, h) => {
+            measure.current = {
+              ...measure.current,
+              content: h,
+              art: renderedArt.current,
+            };
+            refit();
+          }}
         >
           {/* Frame 600: 345x64, HORIZONTAL, pa=CENTER, ca=CENTER
               No back button. Title centered with info icon absolutely pinned right. */}
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>REFLECTION ROOM</Text>
+          <View style={styles.titleRow} testID="rr-landing-title-row">
+            <Text
+              style={styles.title}
+              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            >
+              REFLECTION ROOM
+            </Text>
             {/* Frame 612: 24x64, vertically centered info icon */}
             <View style={styles.infoWrapper}>
               <TouchableOpacity
@@ -104,41 +152,37 @@ const ReflectionRoomLandingScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel="About Reflection Room"
               >
-                <Image
-                  source={require('@assets/rr-info-icon.png')}
-                  style={styles.infoIcon}
-                  resizeMode="contain"
-                />
+                <RRInfoIcon />
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Frame 486: 317x300 archway illustration */}
-          <View style={styles.imageContainer}>
-            <Image
-              source={require('@assets/reflection-room-arch-1.png')}
-              style={styles.archLayer1}
-              resizeMode="contain"
-            />
-            <Image
-              source={require('@assets/reflection-room-arch-2.png')}
-              style={styles.archLayer2}
-              resizeMode="contain"
-            />
-            <Image
-              source={require('@assets/reflection-room-stairs.png')}
-              style={styles.stairsImage}
-              resizeMode="contain"
-            />
-            <Image
-              source={require('@assets/reflection-room-arch-3.png')}
-              style={styles.archLayer3}
-              resizeMode="contain"
-            />
+          {/* Frame 486: 317x300 archway illustration, scaled down as a
+              unit when a short screen needs the room (landingFit.ts). Layer
+              sizes are scaled directly — a transform-scaled wrapper stopped
+              drags that started on the art from scrolling the page. */}
+          <View
+            testID="rr-landing-art"
+            style={[styles.imageContainer, { height: artHeight }]}
+          >
+            {ART_LAYERS.map(layer => (
+              <Image
+                key={layer.key}
+                source={layer.source}
+                style={artLayerStyle(layer, artHeight / LANDING_ART_HEIGHT)}
+                resizeMode="contain"
+              />
+            ))}
           </View>
 
           {/* Description: Inter 16 palette.gold.subtlest, 317w, centered */}
-          <Text style={styles.description}>{QUIZ_ENTRY.body}</Text>
+          <Text
+            testID="rr-landing-body"
+            style={styles.description}
+            maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          >
+            {QUIZ_ENTRY.body}
+          </Text>
 
           {/* START: Component 2 — 104x52, r=12, border=Border/Subtle 0.5 */}
           <TouchableOpacity
@@ -148,7 +192,12 @@ const ReflectionRoomLandingScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel="Start reflection"
           >
-            <Text style={styles.startText}>START</Text>
+            <Text
+              style={styles.startText}
+              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            >
+              START
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
@@ -164,6 +213,52 @@ export default ReflectionRoomLandingScreen;
 
 const CONTENT_WIDTH = Math.min(screenWidth - 40, 345);
 
+/**
+ * Frame 486 layers, back to front, in Figma points: size and the left edge's
+ * offset from the frame's centre line. All sit on the frame's bottom edge.
+ */
+const ART_LAYERS = [
+  {
+    key: 'arch-1',
+    source: require('@assets/reflection-room-arch-1.png'),
+    width: 263,
+    height: 300,
+    dx: -131.5,
+  },
+  {
+    key: 'arch-2',
+    source: require('@assets/reflection-room-arch-2.png'),
+    width: 238,
+    height: 282,
+    dx: -119,
+  },
+  {
+    key: 'stairs',
+    source: require('@assets/reflection-room-stairs.png'),
+    width: 183,
+    height: 172,
+    dx: -76.5,
+  },
+  {
+    key: 'arch-3',
+    source: require('@assets/reflection-room-arch-3.png'),
+    width: 213,
+    height: 265,
+    dx: -106.5,
+  },
+] as const;
+
+type ArtLayer = (typeof ART_LAYERS)[number];
+
+/** A layer's absolute box at art scale `k` (1 = Figma size). */
+const artLayerStyle = (layer: ArtLayer, k: number) => ({
+  position: 'absolute' as const,
+  bottom: 0,
+  width: layer.width * k,
+  height: layer.height * k,
+  left: LANDING_ART_WIDTH / 2 + layer.dx * k,
+});
+
 const styles = StyleSheet.create({
   bg: {
     flex: 1,
@@ -176,18 +271,21 @@ const styles = StyleSheet.create({
   scrollContent: {
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxxl,
-    paddingBottom: Math.max(40, screenHeight * 0.05),
+    paddingTop: RR_HEADER_GAP,
+    // Below START. The SafeAreaView already clears the home indicator.
+    paddingBottom: spacing.xl,
     gap: ENTRY_GAP,
   },
 
-  // Frame 600: 345x64, title centered, info icon absolute right
+  // Frame 600: 345x64, title centered, info icon absolute right. minHeight,
+  // not a fixed (verticalScale) height: on the SE that came to 50pt, under the
+  // title's two 32pt lines, and iOS clipped it to one line ("REFLECTION ROO").
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     width: CONTENT_WIDTH,
-    height: verticalScale(64),
+    minHeight: 64,
   },
   // Title: Figma Heading M (Cormorant) — 2XL=28 / lineHeight XL=32, gold,
   // 217w fixed forces the 2-line "REFLECTION ROOM" wrap, centered in row.
@@ -211,50 +309,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     alignItems: 'center',
   },
-  infoIcon: {
-    width: 24,
-    height: 24,
-  },
 
   // Frame 486: 317x300
   imageContainer: {
-    width: 317,
-    height: 300,
+    width: LANDING_ART_WIDTH,
+    height: LANDING_ART_HEIGHT,
     position: 'relative',
   },
-  archLayer1: {
-    position: 'absolute',
-    width: 263,
-    height: 300,
-    bottom: 0,
-    left: '50%',
-    transform: [{ translateX: -131.5 }],
-  },
-  archLayer2: {
-    position: 'absolute',
-    width: 238,
-    height: 282,
-    bottom: 0,
-    left: '50%',
-    transform: [{ translateX: -119 }],
-  },
-  archLayer3: {
-    position: 'absolute',
-    width: 213,
-    height: 265,
-    bottom: 0,
-    left: '50%',
-    transform: [{ translateX: -106.5 }],
-  },
-  stairsImage: {
-    position: 'absolute',
-    bottom: 0,
-    left: '50%',
-    transform: [{ translateX: -76.5 }],
-    width: 183,
-    height: 172,
-  },
-
   // Description: Inter 16 palette.gold.subtlest, 317w, centered
   description: {
     fontFamily: theme.typography.fontFamily.body,
