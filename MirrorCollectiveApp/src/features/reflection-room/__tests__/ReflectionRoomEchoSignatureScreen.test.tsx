@@ -49,6 +49,7 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import {
   __setPrefsClientForTests,
@@ -488,5 +489,68 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
     await renderScreen();
     fireEvent.press(screen.getByLabelText('Back'));
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  // Dev-Master 7128:10394 / 7128:10402 (labelled "Info for echo map").
+  it('the info icon opens the two Echo Signature pages', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('About Echo Signature'));
+    expect(screen.getByText('WHAT IS THE ECHO SIGNATURE?')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Next'));
+    expect(screen.getByText('HOW TO READ ECHO SIGNATURE')).toBeTruthy();
+  });
+});
+
+describe('ReflectionRoomEchoSignatureScreen — empty state keeps navigation', () => {
+  it('no evidence: Back and the info icon are still offered', async () => {
+    useScenario('insufficient_evidence');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(mockGoBack).toHaveBeenCalled();
+    expect(screen.getByLabelText('About Echo Signature')).toBeTruthy();
+  });
+});
+
+// accessibilityViewIsModal is iOS-only: TalkBack needs the screen hidden.
+describe('Echo Signature — accessibility', () => {
+  const hidden = { includeHiddenElements: true };
+  const bg = () => screen.getByTestId('rr-signature-background', hidden);
+
+  it.each([
+    ['cards', 'section6_rising_high'],
+    ['message', 'insufficient_evidence'],
+  ] as const)(
+    'hides the header and %s content from screen readers while the info is open',
+    async (_state, scenario) => {
+      useScenario(scenario);
+      await renderScreen();
+      expect(bg().props.importantForAccessibility).toBe('auto');
+      fireEvent.press(screen.getByLabelText('About Echo Signature'));
+      expect(bg().props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(bg().props.accessibilityElementsHidden).toBe(true);
+      expect(screen.queryByTestId('logo-header')).toBeNull();
+      expect(screen.getByTestId('logo-header', hidden)).toBeTruthy();
+      expect(screen.queryByLabelText('Back')).toBeNull();
+      // The overlay itself stays reachable; closing it restores the screen.
+      fireEvent.press(screen.getByLabelText('Close'));
+      expect(bg().props.importantForAccessibility).toBe('auto');
+      expect(screen.getByLabelText('Back')).toBeTruthy();
+    },
+  );
+});
+
+describe('Echo Signature — large text', () => {
+  it('caps font scaling on the title and the loading heading', async () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expect(
+      screen.getByText('YOUR ECHO SIGNATURE IS LOADING...').props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
+    await renderScreen();
+    expect(screen.getByText('ECHO SIGNATURE').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
   });
 });

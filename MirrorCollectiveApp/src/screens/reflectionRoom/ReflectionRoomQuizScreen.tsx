@@ -11,8 +11,8 @@
  *  - Word questions show vertically-stacked glass chips. Q3 shows a
  *    motif-icon grid using the existing MOTIF_SVG asset map.
  *  - Footer microcopy switches between word and icon variants per spec.
- *  - Back button on Q1 returns to QuizEntry; later questions step back
- *    one question at a time.
+ *  - Back button on Q1 returns to the Reflection Room landing screen;
+ *    later questions step back one question at a time.
  *  - Final NEXT/FINISH navigates to ReflectionRoomLoading with the full
  *    QuizAnswers payload as a route param. Loading owns the API call.
  *
@@ -39,11 +39,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 
-import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
+import ImageOptionButton from '@components/ImageOptionButton';
 import LogoHeader from '@components/LogoHeader';
 import OptionButton from '@components/OptionsButton';
 import ProgressBar from '@components/ProgressBar';
@@ -108,31 +107,15 @@ const IconOptions: React.FC<QuestionViewProps> = ({
     <View style={styles.iconGrid} accessibilityRole="radiogroup">
       {question.options.map(option => {
         const isSelected = selectedValue === option.value;
-        const xml =
-          MOTIF_SVG[option.motifKey] ??
-          MOTIF_SVG[option.motifKey.replace('_', '-')] ??
-          '';
         return (
-          <Pressable
+          <ImageOptionButton
             key={option.value}
+            motifKey={option.motifKey}
+            size={MOTIF_CIRCLE}
+            selected={isSelected}
             onPress={() => onSelect(option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
             accessibilityLabel={option.label}
-            style={({ pressed }) => [
-              styles.iconCell,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View
-              style={[
-                styles.iconCircle,
-                isSelected && styles.iconCircleSelected,
-              ]}
-            >
-              <SvgXml xml={xml} width={scale(84)} height={scale(84)} />
-            </View>
-          </Pressable>
+          />
         );
       })}
     </View>
@@ -303,23 +286,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     rowGap: spacing.xl, // Figma 24
     columnGap: scale(40), // Figma 40 (no spacing token at 40)
-  },
-  iconCell: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCircle: {
-    width: MOTIF_CIRCLE,
-    height: MOTIF_CIRCLE,
-    borderRadius: radius.full,
-    borderWidth: borderWidth.hairline,
-    borderColor: palette.navy.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCircleSelected: {
-    borderColor: palette.gold.DEFAULT,
-    borderWidth: borderWidth.regular,
   },
   footer: {
     fontFamily: fontFamily.headingItalic,

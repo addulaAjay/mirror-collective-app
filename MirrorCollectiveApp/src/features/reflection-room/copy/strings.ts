@@ -16,30 +16,34 @@
 import type { IntensityLabel, LoopId, MotifId, ToneState } from '../types/ids';
 
 // ---------------------------------------------------------------------------
-// 12.1 — First-time Welcome (3 onboarding overlays — node 4654-3338)
+// Landing info overlay — opened only from the info icon (user story).
+// Dev-Master "Welcome to RR1" 7128:9701 and "Welcome to RR 3" 7128:9679.
 // ---------------------------------------------------------------------------
 
-export const WELCOME_OVERLAYS = [
+export interface LandingInfoPage {
+  title: string;
+  /** Cormorant italic line under the title (page 1 only). */
+  subtitle?: string;
+  body: string;
+  /** Inter italic paragraph after the body (page 2 only). */
+  note?: string;
+  tagline: string;
+}
+
+export const LANDING_INFO_PAGES: readonly LandingInfoPage[] = [
   {
-    eyebrow: 'WELCOME TO REFLECTION ROOM',
-    headline: 'Catch the Pattern.',
-    body: 'Notice the feeling. See it repeat. Watch it shift.',
+    title: 'WELCOME TO\nREFLECTION ROOM',
+    subtitle: 'A quick check-in with yourself.',
+    body: 'You’ll answer four simple questions about how you’re arriving today. The Mirror turns those answers into a reflection of your current state, then helps you see the emotional patterns that may be shaping how you feel, think, or react.',
     tagline: 'Change starts here.',
   },
   {
-    eyebrow: 'ONE SMALL STEP, EVERY DAY',
-    headline: 'Your emotional snapshot — right now.',
-    body: 'Your pattern, in real time. What’s rising. What’s steady. One small step to shift it.',
+    title: 'ONE SMALL STEP,\nEVERY DAY',
+    body: 'From there, you can explore what’s showing up, see which patterns have the strongest pull right now, and take a two-minute Mirror Moment to help you pause, reset, and choose what comes next.',
+    note: 'It’s not a test, and there are no right answers. It’s a snapshot of this moment — designed to help you notice yourself before autopilot takes over.',
     tagline: 'See it. Shift it.',
   },
-  {
-    eyebrow: 'SEE YOUR PATTERNS CLEARLY',
-    headline:
-      'Your Echo Map shows what’s strongest — and what’s ready to shift.',
-    body: 'Your Echo Map shows what’s strongest, what’s softening, and what keeps repeating. Your Mirror Moment gives you one small action to shift it.',
-    tagline: 'You can’t change what you can’t see.',
-  },
-] as const;
+];
 
 // ---------------------------------------------------------------------------
 // 12.2 — Reflection Room landing (node 4791-2304, Homescreen RR CTA)
@@ -72,7 +76,8 @@ export const LANDING = {
 
 export const QUIZ_ENTRY = {
   eyebrow: 'REFLECTION ROOM',
-  body: 'Where awareness turns into real change. Small moments. Real change. Over time. A quick reflection helps you access the space you need right now.',
+  // Figma 7128:3829 breaks after each of the first two sentences.
+  body: 'Where awareness turns into real change.\nSmall moments. Real change. Over time.\nA quick reflection helps you access the space you need right now.',
   ambientToggle: 'Ambient Sounds',
 } as const;
 
@@ -110,6 +115,13 @@ export const QUIZ_TUNING = {
 
 export const TODAYS_MOTIF = {
   eyebrow: 'TODAY’S MOTIF',
+  // Dev-Master 7959:2267 "Info for Motif".
+  infoOverlay: {
+    header: 'WHAT’S NEXT?',
+    wide: true,
+    star: true,
+    body: 'Your motif reflects how you arrived. Your Echo Signature shows what may be moving underneath it.\n\nThe Echo Signature takes the reflection one step deeper by showing the emotional patterns that are most active right now — what may be rising, steady, or beginning to soften.',
+  },
   // Motif name shown UPPERCASE — derived from MotifId via displayMotifName()
 } as const;
 
@@ -128,6 +140,41 @@ export const QUIZ_ERROR = {
 
 export const ECHO_SIGNATURE = {
   eyebrow: 'ECHO SIGNATURE',
+  // Dev-Master 7128:10394 and 7128:10402 (both labelled "Info for echo map").
+  infoOverlay1: {
+    header: 'WHAT IS THE ECHO SIGNATURE?',
+    headerDisplay: 'WHAT IS THE\nECHO SIGNATURE?',
+    body: 'Echo Signature is a distilled snapshot of your emotional and reflective patterns capturing how you feel, respond, and process experiences over time.\nBy making your tone visible, your Echo Signature becomes a guide for more intentional reflection',
+    footer:
+      'Capture how you feel, respond, and process experiences over time—not just what you say',
+  },
+  infoOverlay2: {
+    header: 'HOW TO READ ECHO SIGNATURE',
+    headerDisplay: 'HOW TO READ\nECHO SIGNATURE',
+    body: 'Color and motion will help you read these patterns intuitively:',
+    // Figma colours the trend word only (rising amber, softening aqua,
+    // steady lavender) — the same colours the cards use.
+    list: [
+      {
+        lead: 'Amber',
+        trend: 'rising',
+        bullet: true,
+        text: '▲ Rising — energy building and asking for attention',
+      },
+      {
+        lead: 'Aqua',
+        trend: 'softening',
+        bullet: true,
+        text: '▼ Softening — emotions or experiences settling and integrating',
+      },
+      {
+        lead: 'Lavender',
+        trend: 'steady',
+        bullet: true,
+        text: '≈ Steady — a balanced or resting state',
+      },
+    ],
+  },
   subhead: 'Recognize and implement any changes in your life.',
   loadingHeader: 'YOUR ECHO SIGNATURE IS LOADING...',
   loadingBody: 'Your reflection is taking shape.',
@@ -196,16 +243,55 @@ export const ECHO_MAP = {
   // (PLAN §9 "Echo Map info overlay copy").
   infoOverlay1: {
     header: 'WHAT IS THE ECHO MAP?',
+    headerDisplay: 'WHAT IS THE\nECHO MAP?',
     body: 'The Echo Map shows the patterns that are showing up in your reflections right now — overwhelm, pressure, agency, transition, grief and self-silencing. Each pattern sits closer to YOU the stronger it is right now. This isn’t a score. It’s awareness, made visible.',
     footer:
       'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
   },
   infoOverlay2: {
     header: 'HOW TO READ YOUR ECHO MAP',
+    headerDisplay: 'HOW TO READ\nYOUR ECHO MAP',
     subhead: 'Distance = strength right now',
-    body: 'Closer to YOU: stronger right now.\nFurther out: present, with less strength right now.\nColour shows the trend: rising, steady or softening. Grey means Building history — not enough reflections yet to show a trend.',
+    // Figma 7128:2369: bulleted list with SemiBold leads, blank line apart.
+    listMarkers: true,
+    list: [
+      { lead: 'Closer to YOU:', text: 'stronger right now.' },
+      { lead: 'Further out:', text: 'present, with less strength right now.' },
+      {
+        lead: 'Colour shows the trend:',
+        text: 'rising, steady or softening. Grey means Building history — not enough reflections yet to show a trend.',
+      },
+    ],
     footer:
       'Patterns change as you do. This map isn’t you — it reflects what you’re working through.',
+  },
+  // Dev-Master 7961:2328 "Info for echo map 3".
+  infoOverlay3: {
+    header: 'WHAT IS INTENSITY?',
+    wide: true,
+    star: true,
+    subhead:
+      'Intensity reflects how strongly a pattern is showing up right now.',
+    // Figma 7961:2328: tight bulleted list with SemiBold leads.
+    listMarkers: true,
+    compactList: true,
+    list: [
+      {
+        lead: 'High:',
+        text: 'This pattern has a stronger pull on how you may be feeling, thinking, or reacting.',
+      },
+      {
+        lead: 'Medium:',
+        text: 'The pattern is present and influencing you, but it isn’t dominating the moment.',
+      },
+      {
+        lead: 'Low:',
+        text: 'The pattern is quieter or beginning to have less influence.',
+      },
+    ],
+    footerTight: true,
+    footer:
+      'Intensity is not a score or measure of how “good” or “bad” you’re doing. It simply helps you notice what may deserve your attention right now. Echo map isn’t you — it reflects what you’re working through.',
   },
 } as const;
 
@@ -250,14 +336,26 @@ export const MIRROR_MOMENT = {
   completeBody: 'Practice saved. One small step taken.',
   infoOverlay1: {
     header: 'WHAT IS A MIRROR MOMENT?',
+    star: true,
     body: 'A Mirror Moment is a short reset that turns awareness into action. After you see your patterns, this is where you respond to them. You’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting. Small moments like this add up.',
   },
   infoOverlay2: {
     header: 'WHEN SHOULD I USE IT?',
-    body: 'When you feel overwhelmed or emotionally tight\nBefore a hard conversation\nWhen your thoughts are spiraling\nWhen you want to reset without overthinking',
+    headerDisplay: 'WHEN SHOULD I\nUSE IT?',
+    // Dev-Master 7128:8843: star, then a tight bulleted list.
+    star: true,
+    listMarkers: true,
+    compactList: true,
+    list: [
+      { text: 'When you feel overwhelmed or emotionally tight' },
+      { text: 'Before a hard conversation' },
+      { text: 'When your thoughts are spiraling' },
+      { text: 'When you want to reset without overthinking' },
+    ],
   },
   infoOverlay3: {
     header: 'WHAT HAPPENS AFTER?',
+    star: true,
     body: 'Your practice is saved. Your patterns change only from what you share in your own words, so finishing a practice never changes them by itself.',
   },
   postCompleteCtas: {

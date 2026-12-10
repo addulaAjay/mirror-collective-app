@@ -66,6 +66,7 @@ import {
   spacing,
   textShadow,
 } from '@theme';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -91,17 +92,9 @@ const MESSAGE_COPY: Readonly<
 };
 
 const INFO_PAGES: InfoPage[] = [
-  {
-    header: ECHO_MAP.infoOverlay1.header,
-    body: ECHO_MAP.infoOverlay1.body,
-    footer: ECHO_MAP.infoOverlay1.footer,
-  },
-  {
-    header: ECHO_MAP.infoOverlay2.header,
-    subhead: ECHO_MAP.infoOverlay2.subhead,
-    body: ECHO_MAP.infoOverlay2.body,
-    footer: ECHO_MAP.infoOverlay2.footer,
-  },
+  ECHO_MAP.infoOverlay1,
+  ECHO_MAP.infoOverlay2,
+  ECHO_MAP.infoOverlay3,
 ];
 
 const ReflectionRoomEchoMapScreen: React.FC = () => {
@@ -141,102 +134,108 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
   return (
     <BackgroundWrapper style={styles.bg}>
       <SafeAreaView style={styles.safe}>
-        <LogoHeader showHomeButton />
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-          // Hidden from TalkBack/VoiceOver while an overlay is open (§14).
+        {/* Header and content are hidden from VoiceOver and TalkBack together
+            while an overlay is open (§14; accessibilityViewIsModal is
+            iOS-only). */}
+        <View
+          style={styles.flex}
           accessibilityElementsHidden={overlayOpen}
           importantForAccessibility={
             overlayOpen ? 'no-hide-descendants' : 'auto'
           }
           testID="rr-map-content"
         >
-          {view.kind === 'loading' && <LoadingBlock />}
-          {view.kind === 'error' && (
-            <StateBlock
-              header={ECHO_MAP.errorHeader}
-              body={
-                view.offline ? ECHO_SIGNATURE.offlineBody : ECHO_MAP.errorBody
-              }
-              cta={ECHO_SIGNATURE.tryAgain}
-              ctaLabel="Try again"
-              onPress={retry}
+          <LogoHeader showHomeButton />
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Back + info in every state: empty/loading/error had no way
+              back but Home, and no way to read what the map is. */}
+            <TitleBlock
+              onBack={() => navigation.goBack()}
+              onInfo={() => setShowInfo(true)}
             />
-          )}
-          {view.kind === 'message' && view.message === 'analysis_pending' && (
-            <LoadingBlock
-              body={ECHO_SIGNATURE.analysisPending}
-              onRetry={retry}
-            />
-          )}
-          {view.kind === 'message' && view.message === 'analysis_error' && (
-            <StateBlock
-              header={ECHO_MAP.errorHeader}
-              body={ECHO_SIGNATURE.analysisError}
-              cta={ECHO_SIGNATURE.tryAgain}
-              ctaLabel="Try again"
-              onPress={retry}
-            />
-          )}
-          {view.kind === 'message' && isEvidenceMessage(view.message) && (
-            <>
-              {notice?.kind !== 'stale' && (
-                <Notice notice={notice} onRetry={retry} />
-              )}
+            {view.kind === 'loading' && <LoadingBlock />}
+            {view.kind === 'error' && (
               <StateBlock
-                {...MESSAGE_COPY[view.message]}
-                cta={ECHO_SIGNATURE.openMirrorChat}
-                ctaLabel="Open Mirror Chat"
-                onPress={openChat}
-              />
-              {/* Stale: the last-updated time sits under the message. */}
-              {notice?.kind === 'stale' && (
-                <Notice notice={notice} onRetry={retry} />
-              )}
-            </>
-          )}
-          {view.kind === 'cards' && (
-            <>
-              <TitleBlock
-                onBack={() => navigation.goBack()}
-                onInfo={() => setShowInfo(true)}
-              />
-              <Notice notice={notice} onRetry={retry} />
-              {privacy.masked ? (
-                <PrivateModeMask onReveal={privacy.reveal} />
-              ) : (
-                <EchoMapField
-                  loops={view.loops}
-                  size={FIELD_SIZE}
-                  reduceMotion={reduceMotion}
-                  onSelect={l => setSelectedFamily(l.loop_family)}
-                />
-              )}
-              <EchoMapLegend />
-              <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
-              <Button
-                variant="primary"
-                size="L"
-                title={ECHO_MAP.viewMirrorMoment}
-                accessibilityLabel="View Mirror Moment"
-                onPress={() =>
-                  navigation.navigate('ReflectionRoomMirrorMoment')
+                header={ECHO_MAP.errorHeader}
+                body={
+                  view.offline ? ECHO_SIGNATURE.offlineBody : ECHO_MAP.errorBody
                 }
-                testID="rr-map-continue"
+                cta={ECHO_SIGNATURE.tryAgain}
+                ctaLabel="Try again"
+                onPress={retry}
               />
-            </>
-          )}
-        </ScrollView>
-
-        {selected && <LoopOverlay loop={selected} onDismiss={closeDetail} />}
-        {showInfo && (
-          <InfoOverlay
-            pages={INFO_PAGES}
-            onDismiss={() => setShowInfo(false)}
-          />
-        )}
+            )}
+            {view.kind === 'message' && view.message === 'analysis_pending' && (
+              <LoadingBlock
+                body={ECHO_SIGNATURE.analysisPending}
+                onRetry={retry}
+              />
+            )}
+            {view.kind === 'message' && view.message === 'analysis_error' && (
+              <StateBlock
+                header={ECHO_MAP.errorHeader}
+                body={ECHO_SIGNATURE.analysisError}
+                cta={ECHO_SIGNATURE.tryAgain}
+                ctaLabel="Try again"
+                onPress={retry}
+              />
+            )}
+            {view.kind === 'message' && isEvidenceMessage(view.message) && (
+              <>
+                {notice?.kind !== 'stale' && (
+                  <Notice notice={notice} onRetry={retry} />
+                )}
+                <StateBlock
+                  {...MESSAGE_COPY[view.message]}
+                  cta={ECHO_SIGNATURE.openMirrorChat}
+                  ctaLabel="Open Mirror Chat"
+                  onPress={openChat}
+                />
+                {/* Stale: the last-updated time sits under the message. */}
+                {notice?.kind === 'stale' && (
+                  <Notice notice={notice} onRetry={retry} />
+                )}
+              </>
+            )}
+            {view.kind === 'cards' && (
+              <>
+                <Notice notice={notice} onRetry={retry} />
+                {privacy.masked ? (
+                  <PrivateModeMask onReveal={privacy.reveal} />
+                ) : (
+                  <EchoMapField
+                    loops={view.loops}
+                    size={FIELD_SIZE}
+                    reduceMotion={reduceMotion}
+                    onSelect={l => setSelectedFamily(l.loop_family)}
+                  />
+                )}
+                <EchoMapLegend />
+                <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
+                <Button
+                  variant="primary"
+                  size="L"
+                  title={ECHO_MAP.viewMirrorMoment}
+                  accessibilityLabel="View Mirror Moment"
+                  onPress={() =>
+                    navigation.navigate('ReflectionRoomMirrorMoment')
+                  }
+                  testID="rr-map-continue"
+                />
+              </>
+            )}
+          </ScrollView>
+        </View>
       </SafeAreaView>
+      {/* Overlays sit outside the SafeAreaView so their scrim also dims the
+          status-bar and home-indicator insets. */}
+      {selected && <LoopOverlay loop={selected} onDismiss={closeDetail} />}
+      {showInfo && (
+        <InfoOverlay pages={INFO_PAGES} onDismiss={() => setShowInfo(false)} />
+      )}
     </BackgroundWrapper>
   );
 };
@@ -283,7 +282,11 @@ const TitleBlock: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
           resizeMode="contain"
         />
       </Pressable>
-      <Text style={styles.heading} accessibilityRole="header">
+      <Text
+        style={styles.title}
+        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+        accessibilityRole="header"
+      >
         {ECHO_MAP.eyebrow}
       </Text>
       <Pressable
@@ -310,7 +313,11 @@ const LoadingBlock: React.FC<{ body?: string; onRetry?: () => void }> = ({
   onRetry,
 }) => (
   <View style={styles.loadingBlock} accessibilityLiveRegion="polite">
-    <Text style={styles.heading} accessibilityRole="header">
+    <Text
+      style={styles.heading}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {ECHO_MAP.loadingHeader}
     </Text>
     {body !== undefined && <Text style={styles.stateBody}>{body}</Text>}
@@ -344,7 +351,11 @@ const StateBlock: React.FC<StateBlockProps> = ({
   onPress,
 }) => (
   <View style={styles.stateBlock}>
-    <Text style={styles.heading} accessibilityRole="header">
+    <Text
+      style={styles.heading}
+      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+      accessibilityRole="header"
+    >
       {header}
     </Text>
     <Text style={styles.stateBody}>{body}</Text>
@@ -365,8 +376,6 @@ const StateBlock: React.FC<StateBlockProps> = ({
 const ICON_SIZE = 24;
 const CONTENT_WIDTH = scale(345);
 const FIELD_SIZE = CONTENT_WIDTH;
-/** Figma 7128:3099: the error block sits ~180 below the header. */
-const STATE_TOP_GAP = 180;
 
 const headingGlow = {
   textShadowColor: textShadow.glow.color,
@@ -377,6 +386,7 @@ const headingGlow = {
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
+  flex: { flex: 1 },
   // Figma 7128:2736/2738: 40 below the header, 24 between sections.
   scroll: {
     alignSelf: 'center',
@@ -412,6 +422,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...headingGlow,
   },
+  // The title between Back and info: flex: 1 keeps the icons on-screen
+  // when large text widens it.
+  title: {
+    flex: 1,
+    marginHorizontal: spacing.s,
+    fontFamily: fontFamily.heading,
+    fontSize: fontSize['2xl'],
+    lineHeight: lineHeight.xl,
+    color: palette.gold.DEFAULT,
+    textAlign: 'center',
+    ...headingGlow,
+  },
   // Body S 16/24, paragraph-2.
   subhead: {
     fontFamily: fontFamily.body,
@@ -430,10 +452,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loadingBlock: { alignItems: 'center', gap: spacing.xxxl },
+  // No extra drop: the Back · title · info row now sits above every state,
+  // as on Echo Signature, so the old 180pt gap pushed the CTA below the fold
+  // on an iPhone SE.
   stateBlock: {
     alignItems: 'center',
     gap: spacing.xxxl,
-    paddingTop: STATE_TOP_GAP - spacing.xxxl,
   },
   stateBody: {
     fontFamily: fontFamily.body,

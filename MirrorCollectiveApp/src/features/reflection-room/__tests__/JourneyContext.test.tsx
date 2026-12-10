@@ -1,11 +1,10 @@
 /**
- * Tests for JourneyContext — verifies that welcome-seen state syncs from
- * AsyncStorage and that session mutations update the context. The V1
+ * Tests for JourneyContext — session mutations update the context. The V1
  * snapshot cache is gone: the rr-1.1 SnapshotStore holds the snapshot.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import React from 'react';
 
 import type { MotifPayload } from '../api/types';
@@ -35,47 +34,8 @@ describe('JourneyContext', () => {
     return <JourneyProvider>{children}</JourneyProvider>;
   }
 
-  it('starts unchecked and resolves welcomeSeen=false when storage is empty', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(null);
-    const { result } = renderHook(() => useJourney(), { wrapper });
-
-    expect(result.current.welcomeChecked).toBe(false);
-    expect(result.current.welcomeSeen).toBe(false);
-
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
-    expect(result.current.welcomeSeen).toBe(false);
-  });
-
-  it('resolves welcomeSeen=true when stored', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce('true');
-    const { result } = renderHook(() => useJourney(), { wrapper });
-
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
-    expect(result.current.welcomeSeen).toBe(true);
-  });
-
-  it('setWelcomeSeen updates state and writes AsyncStorage', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(null);
-    (AsyncStorage.setItem as jest.Mock).mockResolvedValueOnce(undefined);
-
-    const { result } = renderHook(() => useJourney(), { wrapper });
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
-
-    await act(async () => {
-      await result.current.setWelcomeSeen();
-    });
-
-    expect(result.current.welcomeSeen).toBe(true);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-      'RR_WELCOME_SEEN',
-      'true',
-    );
-  });
-
   it('setSession updates sessionId + motif', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(null);
     const { result } = renderHook(() => useJourney(), { wrapper });
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
 
     act(() => {
       result.current.setSession({ sessionId: 'sess-1', motif: mockMotif });
@@ -85,10 +45,8 @@ describe('JourneyContext', () => {
     expect(result.current.motif).toEqual(mockMotif);
   });
 
-  it('reset clears session and motif but preserves welcome flag', async () => {
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce('true');
+  it('reset clears session and motif', async () => {
     const { result } = renderHook(() => useJourney(), { wrapper });
-    await waitFor(() => expect(result.current.welcomeChecked).toBe(true));
 
     act(() => {
       result.current.setSession({ sessionId: 'sess-1', motif: mockMotif });
@@ -103,7 +61,6 @@ describe('JourneyContext', () => {
     expect(result.current.motif).toBeNull();
     expect('snapshot' in result.current).toBe(false);
     expect('setSnapshot' in result.current).toBe(false);
-    expect(result.current.welcomeSeen).toBe(true);
   });
 
   it('useJourney throws when used outside the provider', () => {

@@ -52,7 +52,10 @@ const MomentActionButton: React.FC<MomentActionButtonProps> = ({
   onPress,
   testID,
 }) => (
-  <View style={[styles.glow, selected && styles.glowSelected]}>
+  <View
+    style={[styles.glow, selected && styles.glowSelected]}
+    testID={testID ? `glow-${testID}` : undefined}
+  >
     <Pressable
       onPress={onPress}
       disabled={disabled}
@@ -82,14 +85,22 @@ const MomentActionButton: React.FC<MomentActionButtonProps> = ({
 
 export default MomentActionButton;
 
-const BUTTON_WIDTH = moderateScale(240);
+/**
+ * Figma: 240 wide. A minimum, not a fixed width: real action labels vary in
+ * length, and a fixed width made each long label auto-shrink on its own, so
+ * one list showed three different type sizes. The options column
+ * (Mirror Moment `options`) shrink-wraps to the widest option and stretches
+ * every option to it; adjustsFontSizeToFit is only a last resort when a label
+ * is wider than the screen.
+ */
+const BUTTON_MIN_WIDTH = moderateScale(240);
 
 const styles = StyleSheet.create({
   // Figma: drop shadow #f2e2b1 @ 25%, blur 16. Shadow on a wrapper that does
   // not clip, so it shows outside the rounded button.
   glow: {
-    width: BUTTON_WIDTH,
-    alignSelf: 'center',
+    minWidth: BUTTON_MIN_WIDTH,
+    alignSelf: 'stretch',
     borderRadius: radius.m,
     shadowColor: palette.gold.DEFAULT,
     shadowOffset: { width: 0, height: 0 },

@@ -145,14 +145,59 @@ describe('ReflectionRoomTodaysMotifScreen', () => {
       ).toBeTruthy();
     });
 
-    it('RETAKE QUIZ replaces nav with QuizEntry', () => {
+    it('RETAKE QUIZ goes straight to the quiz', () => {
       const { getByLabelText } = render(
         <JourneyProvider>
           <ReflectionRoomTodaysMotifScreen />
         </JourneyProvider>,
       );
       fireEvent.press(getByLabelText('Retake quiz'));
-      expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomQuizEntry');
+      expect(mockReplace).toHaveBeenCalledWith('ReflectionRoomQuiz');
     });
+  });
+
+  // Dev-Master 7959:2267 "Info for Motif".
+  it('the info icon opens the "WHAT’S NEXT?" page', async () => {
+    const { getByLabelText, getByText } = render(
+      <JourneyProvider>
+        <Seed motif={mockMotif}>
+          <ReflectionRoomTodaysMotifScreen />
+        </Seed>
+      </JourneyProvider>,
+    );
+    await waitFor(() => expect(getByText('SPIRAL')).toBeTruthy());
+    fireEvent.press(getByLabelText('About Today’s Motif'));
+    expect(getByText('WHAT’S NEXT?')).toBeTruthy();
+  });
+
+  // accessibilityViewIsModal is iOS-only: TalkBack needs the screen hidden.
+  it('hides the header and content from screen readers while the info is open', async () => {
+    const {
+      getByLabelText,
+      getByText,
+      getByTestId,
+      queryByTestId,
+      queryByLabelText,
+    } = render(
+      <JourneyProvider>
+        <Seed motif={mockMotif}>
+          <ReflectionRoomTodaysMotifScreen />
+        </Seed>
+      </JourneyProvider>,
+    );
+    await waitFor(() => expect(getByText('SPIRAL')).toBeTruthy());
+    const hidden = { includeHiddenElements: true };
+    expect(
+      getByTestId('rr-motif-background').props.importantForAccessibility,
+    ).toBe('auto');
+    fireEvent.press(getByLabelText('About Today’s Motif'));
+    const bg = getByTestId('rr-motif-background', hidden);
+    expect(bg.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(bg.props.accessibilityElementsHidden).toBe(true);
+    expect(queryByTestId('logo-header')).toBeNull();
+    expect(getByTestId('logo-header', hidden)).toBeTruthy();
+    expect(queryByLabelText('View Echo Signature')).toBeNull();
+    // The overlay itself stays reachable.
+    expect(getByLabelText('Close')).toBeTruthy();
   });
 });

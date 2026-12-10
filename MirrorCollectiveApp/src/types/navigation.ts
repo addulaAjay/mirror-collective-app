@@ -23,8 +23,6 @@ export type RootStackParamList = {
   MirrorEcho: undefined;
   ReflectionRoom: undefined;
   ReflectionRoomCommingsoon: undefined;
-  ReflectionRoomWelcome: undefined;
-  ReflectionRoomQuizEntry: undefined;
   ReflectionRoomQuiz: undefined;
   ReflectionRoomLoading: { answers: RRQuizAnswers };
   ReflectionRoomTodaysMotif:

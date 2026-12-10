@@ -10,6 +10,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
   type RenderResult,
 } from '@testing-library/react-native';
 import React from 'react';
@@ -49,6 +50,7 @@ jest.mock('@components/LogoHeader', () => {
 });
 
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
+import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { trendColor } from '../components/trendColors';
 import {
@@ -281,8 +283,19 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     const page1 = screen.getByText(/Each pattern sits closer to YOU/).props
       .children as string;
     fireEvent.press(screen.getByLabelText('Next'));
-    const page2 = screen.getByText(/Colour shows the trend/).props
-      .children as string;
+    // Page 2 is a list: each line is a Text with a SemiBold lead nested in
+    // it, so read every line's full text (lead + rest).
+    const lineText = (node: unknown): string => {
+      if (typeof node === 'string') return node;
+      if (Array.isArray(node)) return node.map(lineText).join('');
+      const children = (node as { props?: { children?: unknown } } | null)
+        ?.props?.children;
+      return children === undefined ? '' : lineText(children);
+    };
+    const page2 = ['Closer to YOU:', 'Further out:', 'Colour shows the trend:']
+      .map(lead => lineText(screen.getByText(lead).parent?.props.children))
+      .join('\n');
+    expect(page2).toMatch(/Closer to YOU: stronger right now\./);
     [page1, page2].forEach(text => {
       expect(text).not.toMatch(/softens, it moves outward/);
       expect(text).not.toMatch(/Integration/);
@@ -334,6 +347,13 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     });
     expect(content.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(content.props.accessibilityElementsHidden).toBe(true);
+    // The LogoHeader sits inside the hidden wrapper too: TalkBack ignores
+    // accessibilityViewIsModal, so only this hides it on Android.
+    expect(
+      within(content).getByTestId('logo-header', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
   });
 
   it('closes the detail overlay on Android back instead of leaving the screen', async () => {
@@ -551,5 +571,48 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
       await act(async () => listener?.(true));
       expect(stop).toHaveBeenCalled();
     });
+  });
+
+  // Dev-Master 7961:2328 — the third Echo Map info page.
+  it('the info overlay has the "WHAT IS INTENSITY?" page third', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('About the Echo Map'));
+    fireEvent.press(screen.getByLabelText('Next'));
+    fireEvent.press(screen.getByLabelText('Next'));
+    expect(screen.getByText('WHAT IS INTENSITY?')).toBeTruthy();
+    expect(screen.queryByLabelText('Next')).toBeNull();
+  });
+});
+
+describe('ReflectionRoomEchoMapScreen — empty state keeps navigation', () => {
+  it('no evidence: Back and the info icon are still offered', async () => {
+    useScenario('insufficient_evidence');
+    await renderScreen();
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(mockGoBack).toHaveBeenCalled();
+    expect(screen.getByLabelText('About the Echo Map')).toBeTruthy();
+  });
+});
+
+describe('Echo Map — large text', () => {
+  // The app-wide Text.defaultProps cap is ignored under React 19, so the
+  // Cormorant titles cap themselves: uncapped, "ECHO MAP" broke mid-word at
+  // the largest accessibility size on an iPhone SE.
+  it('caps font scaling on the title and the state heading', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByText('ECHO MAP').props.maxFontSizeMultiplier).toBe(
+      MAX_FONT_SIZE_MULTIPLIER,
+    );
+  });
+
+  it('caps font scaling on the loading heading', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    expect(
+      screen.getByText('YOUR ECHO MAP IS LOADING...').props
+        .maxFontSizeMultiplier,
+    ).toBe(MAX_FONT_SIZE_MULTIPLIER);
   });
 });

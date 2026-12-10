@@ -1,0 +1,87 @@
+# Visual QA — Reflection Room launch (landing, info overlay, Q3 selected)
+
+**Slug:** `reflection-room-launch`
+**Code:** `src/screens/reflectionRoom/ReflectionRoomLandingScreen.tsx`, `src/features/reflection-room/components/LandingInfoOverlay.tsx`, `src/components/ImageOptionButton.tsx`
+**Device:** iPhone 16 Pro simulator · 393×852pt
+
+Fixes from the prod device review (2026-12-08):
+1. The info pages opened automatically on first launch.
+2. The landing didn't match Figma.
+3. The Q3 icon's selected glow didn't match the archetype quiz.
+
+## Source (Dev-Master-File)
+
+| State | Figma link | Reference | App capture | Compare |
+| --- | --- | --- | --- | --- |
+| entry-default | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-3505 | ![](reflection-room-launch/entry-default-figma.png) | ![](reflection-room-launch/entry-default-rn.png) | [compare](reflection-room-launch/entry-default-compare.png) |
+| info-page1 | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9701 | ![](reflection-room-launch/info-page1-figma.png) | ![](reflection-room-launch/info-page1-rn.png) | [compare](reflection-room-launch/info-page1-compare.png) |
+| info-page3 | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9679 | ![](reflection-room-launch/info-page3-figma.png) | ![](reflection-room-launch/info-page3-rn.png) | [compare](reflection-room-launch/info-page3-compare.png) |
+| q3-default | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-4545 | ![](reflection-room-launch/q3-default-figma.png) | ![](reflection-room-launch/q3-default-rn.png) | [compare](reflection-room-launch/q3-default-compare.png) |
+| q3-selected | — (no selected frame in Figma; matches archetype quiz per device review) | — | ![](reflection-room-launch/q3-selected-rn.png) | — |
+
+The info frames are card-only exports (329 wide), so their pixel diff against a full-screen capture is meaningless. They were compared by eye.
+
+## Behavior
+
+- **Info overlay:** opens only from the info icon. This follows the Dev-Master "User Story for RR": *"User lands on the Reflection Room homepage. User can learn more about Reflection Room by selecting the info icon that opens an overlay of information."* The first-run auto Welcome screen, the separate Quiz Entry screen and the `RR_WELCOME_SEEN` flag are removed.
+- **Info pages:** two pages (RR1, RR 3; Figma has no RR 2).
+  - Page 1's → goes to page 2, and page 2's ← goes back.
+  - × or tapping outside closes the overlay, and it reopens on page 1.
+- **START:** opens the quiz.
+- **Quiz retries:** Today's Motif "Retake quiz" now goes straight to the quiz, and a missing-answers Loading goes back to the landing.
+- **Q3 selected:** reuses the archetype quiz's `ImageOptionButton` warm halo (device review: "archetype is closer to the requirement").
+- **Archetype quiz unchanged:** `ImageOptionButton` gained optional `motifKey` and `size` props for Q3. The archetype quiz (`QuizQuestionsScreen`) passes neither, so it keeps the default path: `symbolType` → motif icon at `scale(120)`. Pinned by `ImageOptionButton.test.tsx` (every symbol at the default size). No fresh archetype capture: `QuizQuestions` lives only in the signed-out onboarding stack, and the QA device stays signed in. Motif keys now map every `_` to `-` (was only the first).
+- **Landing fail state removed:** the unreachable "RESULTS NOT AVAILABLE" branch (nothing set it) and the old welcome/ambient-toggle styles were deleted. A storage read failure still shows the entry screen.
+
+## Spec (acceptance test)
+
+| Element | Property | Figma | Token / component | App | Pass |
+| --- | --- | --- | --- | --- | --- |
+| Header | home icon | 24 gold, right | `LogoHeader showHomeButton` | shown | ✅ |
+| Content column | gap / sides / top | 36 / 24 / 40 below header | `ENTRY_GAP` · `spacing.xl` · `spacing.xxxl` | 36 / 24 / 40 | ✅ |
+| Title | font / color | Cormorant 28/32, paragraph-1, 2 lines | `sizes['3xl']` · `lineHeights['2xl']` | matches | ✅ |
+| Info icon | position | 24, top-aligned, 8 padding | `spacing.xs` | on first title line | ✅ |
+| Arch | size | 317×300 | existing arch layers | 317×300 (art ≈4% narrower) | ✅ accepted |
+| Body | text / breaks | Inter 16/24, paragraph-2, break after sentences 1 and 2 | `QUIZ_ENTRY.body` with `\n` | matches | ✅ |
+| START | radius / padding / text | r16 · 16/12 · Cormorant 24/28 + glow | `radius.m` · `spacing.m/s` · `textShadow.glow` | matches | ✅ |
+| Info card | size / padding / radius | 329 · 24 · 16 | `GlassCard` · `spacing.xl` · `radius.m` | 329 · 24 · 16 | ✅ |
+| Info card | border / glow | 0.25 Border/Subtle · glow 15/3 #F2E2B1 30% | `borderWidth.hairline` · `palette.navy.light` · boxShadow | matches | ✅ |
+| Info card | fill | transparent-white blur (renders grey in export) | `GlassCard` navy (see its notes: blur reads transparent on device) | navy | ✅ accepted |
+| Info title | font | Cormorant 28/32 paragraph-1 + glow | `fontSize['2xl']` · `lineHeight.xl` | matches | ✅ |
+| Info subtitle (p1) | font | Cormorant Italic 24 / 1.3 paragraph-2 | `headingItalic` + `fontStyle: italic` | matches | ✅ |
+| Star divider | asset | 18 (26 with glow) | `info-star.svg` | shown | ✅ |
+| Info body / note | font | Inter 16/24 / Inter Italic 16/24 | `fontSize.s` · `lineHeight.m` | matches | ✅ |
+| Tagline | font | Inter Italic 14/20 paragraph-1 | `fontSize.xs` · `lineHeight.s` | matches | ✅ |
+| Close / arrows | assets | × 20 · → / ← 24 | `info-close.svg` · `info-arrow-*.svg` | shown | ✅ |
+| Q3 icon | unselected | circle 100, thin outline | `ImageOptionButton size={100}` | matches | ✅ |
+| Q3 icon | selected | — | archetype halo `0 0 24px 4px` gold 50% | matches archetype | ✅ |
+
+## Component reuse
+
+| Figma instance | RN component | Code Connect | Notes |
+| --- | --- | --- | --- |
+| Header (Frame 382) | `LogoHeader` | — | `showHomeButton` |
+| Q3 motif circle | `ImageOptionButton` | — | extended with `motifKey`, `size`, `accessibilityLabel` |
+| Info card | `LandingInfoOverlay` on `GlassCard` | — | new: `InfoOverlay` has an inline close + no subtitle/star; changing it would restyle Echo Map / Mirror Moment |
+
+## Token gaps
+
+- Content column gap 36 has no spacing token (`ENTRY_GAP`).
+- Info card glow is a literal `boxShadow` (same pattern as `ImageOptionButton`).
+
+## Pitfalls checked (references/pitfalls.md)
+
+- P1: no gradient box styles.
+- P2: components reused (`LogoHeader`, `ImageOptionButton`, `GlassCard`).
+- P4: assets exported to `design/.figma-export`, then copied and renamed into `src/assets/reflection-room-launch/`.
+- P5: full device frame used for the landing.
+- P6: every italic has `fontStyle: 'italic'`.
+
+## Checklist
+
+- [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`
+- [x] Every Spec row marked pass (or accepted platform difference noted)
+- [x] Compare images reviewed by eye for each state
+- [x] Existing components reused; Code Connect present for each
+- [x] `npx eslint` clean on touched files
+- [x] Behavior section confirmed with design/product

@@ -18,6 +18,10 @@
 | analysis-pending (`analysis_pending`) | no Figma frame yet | — | ![](reflection-room-echo-signature/analysis-pending-rn.png) | — |
 | analysis-pending-empty (no loops, `analysis_status: pending`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 (loading layout; processing copy from handoff) | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/analysis-pending-empty-rn.png) | — |
 | analysis-error-empty (no loops, `analysis_status: error`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 (error layout; copy from handoff) | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/analysis-error-empty-rn.png) | — |
+| SE bottom (`four_mixed`, iPhone SE 3rd gen, 375×667, text size Large, scrolled) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6439 | ![](reflection-room-echo-signature/three-cards-figma.png) | ![](reflection-room-echo-signature/se-bottom-rn.png) | — (different device width) |
+| SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-signature/se-xxxl-rn.png) | — |
+
+SE checks (iPhone SE 3rd gen, signed out, mock client): with three cards the content is 699pt tall in a 579pt viewport, so OPEN ECHO MAP sits 120pt below the fold and is reached by scrolling (`se-bottom`); Maestro `scroll` / `scrollUntilVisible` reach it and tapping it opens the Echo Map. Raw coordinate `swipe` steps (50%,80% → 50%,25%, also with 1000/1500ms) did not move the ScrollView on the SE simulator, which is a Maestro gesture quirk, not an app bug: the label matches and the list scrolls by hand and with `scroll`. On the iPhone 16 Pro the button is on screen without scrolling. At the largest accessibility text size the title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO SIGNATURE" wraps by word instead of breaking mid-word (`se-xxxl`).
 
 The analysis-pending, analysis-pending-empty and analysis-error-empty captures were retaken after the architect-review fixes (Retry on the pending notice; no empty-result copy while analysis is pending or failed). The error capture forces a failed first fetch (the QA helper points the mock at an unknown scenario, so `parseSnapshot` rejects it). The loading capture uses 120s of mock latency.
 
@@ -38,14 +42,14 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 - **Sign-out:** every session end (sign-out, account deletion, forced logout on 401, launch without a restored session) clears the shared snapshot and the stored motif session (`resetReflectionRoomV11`), and drops responses still in flight, so the next account never sees the previous account's patterns (§14 data handling).
 - **First fetch failed:** RESULTS NOT AVAILABLE and TRY AGAIN.
 - **Accessibility:** each card announces "Family, Trend or Building history, intensity. Reflection line." (§14).
-- **Back** goes back. The header uses `LogoHeader showHomeButton`. The info icon is decorative here, as it was before (info overlays are out of scope).
+- **Back** goes back. The header uses `LogoHeader showHomeButton`. The info icon opens the two-page info overlay (below).
 
 ## Spec (acceptance test)
 
 | Element | Property | Figma | Token / component | App | Pass |
 | --- | --- | --- | --- | --- | --- |
 | Header (all) | menu · logo · home | 7128:1707 | `LogoHeader showHomeButton` | home shown | ✓ |
-| Title row | back 24 · Heading M 28/32 glow · info 24, space-between | 7128:6768 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` | matches | ✓ |
+| Title row | back 24 · Heading M 28/32 glow · info 24, space-between | 7128:6768 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow`; title `flex: 1` + 8 side margin so large text wraps instead of pushing the info icon off-screen | matches | ✓ |
 | Subhead | Body S 16/24, paragraph-2 | 7128:6772 | `fontSize.s` · `lineHeight.m` · `palette.gold.subtlest` | matches; wraps one word later (Inter optical size) | ✓ font gap |
 | Content column | 345 wide, 40 below header, 24 between sections | 7128:6764/6766 | `scale(345)` · `spacing.xxxl` · `spacing.xl` | matches (iOS sits ~40pt lower) | ✓ |
 | Card list | 8 inset, 12 gap | 7938:2849 | `spacing.xs` · `spacing.s` | matches | ✓ |
@@ -57,11 +61,35 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 | Card icon | 40pt glyph, 16 gap to heading | 7938:2852 | shared loop SVGs at 64 in a 40 slot | glyph ~40pt | ✓ |
 | Reflection line | Body S Italic 16/24, paragraph-2, full width | 7938:2857 | `bodyItalic` + `fontStyle: 'italic'` | matches; not truncated | ✓ |
 | CTA | Component 5, Heading S, "OPEN ECHO MAP" | 7128:6805 | `Button primary L` | matches | ✓ |
-| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` · `STATE_TOP_GAP` | matches | ✓ |
+| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` (`stateScroll` gap) | 40 below the title row: the title row now sits above every state, so the 180pt drop is gone (it pushed the CTA off an SE screen) | ✓ by design |
 | Error state | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:6806 | `StateBlock` | matches | ✓ |
 | Loading | header ~85 below header, indicator, "Your reflection is taking shape." | 7128:7468 | `LOADING_TOP_GAP` · `ActivityIndicator` | header aligned; spinner instead of the icon row | ✓ see gaps |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–10% compare mismatch. The three-cards frame shows example families. The capture uses the `four_mixed` fixture, which has the same three trends in the backend's order (grief, overwhelm, pressure).
+
+## Live production data (signed-in owner account, 2026-12-08)
+
+| State | Figma link | Reference | App capture | Compare |
+| --- | --- | --- | --- | --- |
+| populated, three Building-history cards (after Private Mode Reveal) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6439 | ![](reflection-room-echo-signature/live-populated-figma.png) | ![](reflection-room-echo-signature/live-populated-rn.png) | [compare](reflection-room-echo-signature/live-populated-compare.png) |
+
+Real snapshot after six chat reflections: Transition, Self-silencing, Overwhelm, all `Building history`, so the accent is the neutral grey and the line is the first-observed copy (both by design; Figma shows trended sample data). Long "FAMILY - Building history" headings wrap to two lines; no clipping. No code change.
+
+## Info overlay — Echo Signature (`signature-info1`, `signature-info2`)
+
+Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD data (2026-12-08, Maestro). Accepted differences: card fill is the app's GlassCard navy, not Figma's grey blur; iOS status bar offset.
+
+| Element | Figma | Node | Code | RN result | Status |
+| --- | --- | --- | --- | --- | --- |
+| Card | 329 wide, 24 pad, 16 radius, hairline, gold glow | 7128:10394 / 10402 | `InfoOverlay` default width | matches | ✓ |
+| Header | Cormorant 28/32 glow, Figma line break ("WHAT IS THE / ECHO SIGNATURE?", "HOW TO READ / ECHO SIGNATURE") | 7128:10398 / 10406 | `InfoPage.headerDisplay` (a11y label keeps `header`) | matches | ✓ |
+| Star | none on either page | — | `star` unset | none | ✓ |
+| Page 1 body + footer | Inter 16/24 centred; Inter Italic 14/20 footer 24 below | 7128:10399 / 10400 | `body` · `footer` (`footerSpaced`) | matches; Figma's footer box is 256 wide so it wraps on 3 lines, the app's on 2 | ✓ minor |
+| Page 2 list | inline "• " bullets, trend word coloured (amber / aqua / lavender), blank line between items, left-aligned | 7128:10408 | `list` items with `trend` + `bullet` | matches; colours from `trendColor` | ✓ |
+| Arrows | page 1 forward only, page 2 back only | 7128:10401 / 10409 | `info-arrow-*.svg` | matches | ✓ |
+| Clipping | — | — | — | no clipped text | ✓ |
+| Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`signature-info1/2` re-captured 2026-12-08, architect follow-up) | ✓ |
+| Screen readers | only the card is reachable while open | — | header + content wrapper sets `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` (TalkBack ignores `accessibilityViewIsModal`) | pinned by the screen's unit test | ✓ |
 
 ## Component reuse
 

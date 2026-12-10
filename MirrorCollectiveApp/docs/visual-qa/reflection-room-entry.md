@@ -57,6 +57,22 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 20–25pt lower. That accounts for most of the 5–15% compare mismatch.
 
+## Info overlay — Today's Motif + shared card (`motif-info`)
+
+Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD data (2026-12-08, Maestro). Accepted differences: card fill is the app's GlassCard navy, not Figma's grey blur; iOS status bar offset.
+
+| Element | Figma | Node | Code | RN result | Status |
+| --- | --- | --- | --- | --- | --- |
+| Card | 345 wide (Motif is a wide card), 24 pad, 16 radius, Border/Subtle hairline, gold glow 15/3 | 7959:2267 | `InfoPage.wide` · `GlassCard` · `boxShadow` | matches | ✓ |
+| Close | 20 icon, top-right | 7959:2270 | `info-close.svg` | matches | ✓ |
+| Header | Heading M Cormorant 28/32, glow, centred | 7959:2271 | `fontSize['2xl']` · `textShadow.glow` | matches | ✓ |
+| Star | 18 star under the header | 7959:2272 | `InfoPage.star` · `info-star.svg` | present | ✓ |
+| Body | two Inter 16/24 paragraphs, 16 apart | 7959:2273/2274 | body split on `\n\n`, content gap 16 | matches; last line wraps at "steady," vs Figma's "rising," (font metrics) | ✓ |
+| Arrows | none (single page) | — | nav row hidden | none shown | ✓ |
+| Clipping | — | — | — | no clipped text | ✓ |
+| Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`motif-info` re-captured 2026-12-08, architect follow-up) | ✓ |
+| Screen readers | only the card is reachable while open | — | header + content wrapper sets `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` (TalkBack ignores `accessibilityViewIsModal`) | pinned by the screen's unit test | ✓ |
+
 ## Component reuse
 
 | Figma instance | RN component | Code Connect | Notes |

@@ -46,7 +46,7 @@ Seen on the Welcome card while capturing; each needs its own pass through the sk
 `PracticeOverlay`, `AboutScreen`, `AddStorageScreen`, `AppVideoScreen`, `FAQScreen`,
 `MirrorChatScreen`, `MySubscriptionScreen`, `NavigationMenuScreen`, `StartFreeTrialScreen`,
 `CreateEchoScreen`, `ManageRecipientScreen`, `NewEchoComposeScreen`, `NewEchoVaultScreen`,
-`ReflectionRoomEchoMapScreen`, `ReflectionRoomLandingScreen`, `ReflectionRoomWelcomeScreen`.
+`ReflectionRoomEchoMapScreen`, `ReflectionRoomLandingScreen`, `ReflectionRoomWelcomeScreen` (since removed).
 
 ## Token gaps
 

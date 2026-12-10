@@ -18,8 +18,14 @@
 | detail-building-history (Agency, `six_families`) | 7744:2750 layout, handoff §7 copy | — | ![](reflection-room-echo-map/detail-building-history-rn.png) | — |
 | empty (`insufficient_evidence`) | no Map frame; Signature message layout + handoff copy | — | ![](reflection-room-echo-map/empty-rn.png) | — |
 | analysis-pending (`analysis_pending`) | no Figma frame | — | ![](reflection-room-echo-map/analysis-pending-rn.png) | — |
+| SE error (iPhone SE 3rd gen, 375×667, text size Large) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2795 | ![](reflection-room-echo-map/error-figma.png) | ![](reflection-room-echo-map/se-error-rn.png) | — (different device width) |
+| SE detail overlay (Pressure, iPhone SE) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7744-2750 (card only) | ![](reflection-room-echo-map/detail-figma.png) | ![](reflection-room-echo-map/se-detail-rn.png) | — |
+| SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-map/se-xxxl-rn.png) | — |
 
 The three-families capture uses the `four_mixed` fixture cut to its first three loops (grief softening, overwhelm rising, pressure steady), so all three trend colours appear; the QA helper does the cut, the app has no 3-loop fixture. The error capture points the mock at an unknown scenario so `parseSnapshot` rejects it. The loading capture uses 120s of mock latency. The detail Figma reference is the overlay card alone (217×300) while the app capture is the full screen, so its compare mismatch percentage is not meaningful; the card was compared by eye.
+
+SE checks (iPhone SE 3rd gen, signed out, mock client): the error state now has no extra 180pt drop above it, because the Back · title · info row already sits above every state, so TRY AGAIN / OPEN MIRROR CHAT stay well above the fold. The detail overlay is rendered outside the SafeAreaView, so its scrim also dims the status-bar and home-indicator insets and it is its own screen-reader element. At the largest accessibility text size the title and state headings cap their scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO MAP" no longer breaks mid-word; body text still scales fully.
+
 
 ## Behavior
 
@@ -32,7 +38,7 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 - **Text legend:** always shown, always all four states, plus "Closer to YOU = stronger right now" and "Colour shows the trend, not how strong it is".
 - **Detail overlay:** tapping a node opens `LoopOverlay` with family, trend or Building history, the snapshot's `reflection_line` (the same line as the Signature card) and the intensity label. Tap anywhere to close.
 - **Pulse:** one shared 10-second cycle (5s in, 5s out) on every node's halo. Off when iOS/Android Reduce Motion is on (`AccessibilityInfo`, live via `reduceMotionChanged`; motion stays off until the OS answers).
-- **Accessibility:** each node announces "Family, Trend or Building history, intensity" and has the hint "Opens details"; the overlay announces the full line; the legend is one labelled element (§14). While the detail or info overlay is open, the screen content is hidden from VoiceOver/TalkBack and the detail scrim is `accessibilityViewIsModal`; Android back closes the detail overlay instead of leaving the screen. The open overlay follows the latest snapshot and closes if its family leaves the map.
+- **Accessibility:** each node announces "Family, Trend or Building history, intensity" and has the hint "Opens details"; the overlay announces the full line; the legend is one labelled element (§14). While the detail or info overlay is open, the header and screen content are hidden from VoiceOver/TalkBack and the detail scrim is `accessibilityViewIsModal`; Android back closes the detail overlay instead of leaving the screen. The open overlay follows the latest snapshot and closes if its family leaves the map.
 - **Empty / stale / no active / pending / errors:** identical rules and copy to Signature (F5): no calm claims, pending keeps the snapshot with a notice and is re-polled, a failed refresh keeps the map with "We couldn't refresh your Echo Map." and Retry.
 - **Continue:** VIEW MIRROR MOMENT opens `ReflectionRoomMirrorMoment`. Back goes back. The info icon opens the existing two-page info overlay.
 
@@ -41,7 +47,7 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 | Element | Property | Figma | Token / component | App | Pass |
 | --- | --- | --- | --- | --- | --- |
 | Header | menu · logo · home | 7128:2411 | `LogoHeader showHomeButton` | matches | ✓ |
-| Title row | back 24 · Heading M 28/32 glow · info 24 | 7128:2741 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` | matches | ✓ |
+| Title row | back 24 · Heading M 28/32 glow · info 24 | 7128:2741 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow`; title-only `title` style with `flex: 1` + 8 side margin so large text wraps instead of pushing the info icon off-screen | matches | ✓ |
 | Subhead | Body S 16/24, "See what's repeating, and ready to change." | 7128:2745 | `fontSize.s` · `lineHeight.m` | matches (copy updated to Figma) | ✓ |
 | Content column | 345 wide, 40 below header, 24 between sections | 7128:2736/2738 | `scale(345)` · `spacing.xxxl` · `spacing.xl` | matches | ✓ |
 | YOU | 80 disc, 1pt Brand-Subtle edge, radial glow, Heading S 24/28 | 7128:2755 | `palette.gold.subtle` · `gold.subtlest/warm/active` stops | matches | ✓ |
@@ -56,11 +62,36 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 | Detail type | family Heading M 28/32 · trend + intensity Heading XS Italic 20/24 · hint Body XS Italic 14/20 | 7744:2750 | `headingItalic` + italic style | matches | ✓ |
 | Detail line box | translucent-white gradient, 0.25 border, r8, 144 tall | 7744:2728 | `glassGradient.echoPrimary` (bg layer) · `radius.xs` · min 144 | matches | ✓ |
 | Loading | title over icon-only field | 7128:3134 | `EchoMapSkeleton` | matches; ring spacing differs as above | ✓ |
-| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:2795 | `StateBlock` · `Button` | matches | ✓ |
+| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN, ~180 below header | 7128:2795 | `StateBlock` · `Button`, 40 below the title row (no extra drop) | the title row now sits above every state, so the block starts 40pt under it; the 180pt drop pushed the CTA off an SE screen | ✓ by design |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–9% compare mismatch on the full-screen states.
 
 **Accepted design difference (handoff wins):** Figma 7128:2411 places nodes in fixed slots 140–200pt from YOU, with trend-coloured rings at fixed radii, so its layout encodes neither intensity nor trend per family. The app keeps the field inside the 345pt column (radius must be the same in every direction), shrinks nodes to 80pt and moves each node to its intensity orbit.
+
+## Live production data (signed-in owner account, 2026-12-08)
+
+| State | Figma link | Reference | App capture | Compare |
+| --- | --- | --- | --- | --- |
+| populated, six families, all Building history / medium | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2411 | ![](reflection-room-echo-map/live-populated-figma.png) | ![](reflection-room-echo-map/live-populated-rn.png) | [compare](reflection-room-echo-map/live-populated-compare.png) |
+| node detail overlay (Pressure) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7744-2789 | ![](reflection-room-echo-map/live-detail-figma.png) | ![](reflection-room-echo-map/live-detail-rn.png) | [compare](reflection-room-echo-map/live-detail-compare.png) |
+
+Real snapshot: six families, all medium intensity and `Building history`, so all six sit on one dashed grey orbit (distance = intensity, colour = trend, per handoff §9). Figma's frame shows trended sample data on distinct rings. Tapping a node opens the detail card (family, Building history, first-observed line, MEDIUM INTENSITY, "click anywhere to continue"); tapping dismisses. No code change.
+
+## Info overlay — Echo Map (`map-info1`, `map-info2`, `map-info3`)
+
+Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD data (2026-12-08, Maestro). Accepted differences: card fill is the app's GlassCard navy, not Figma's grey blur; iOS status bar offset.
+
+| Element | Figma | Node | Code | RN result | Status |
+| --- | --- | --- | --- | --- | --- |
+| Card | 329 wide pages 1-2, 345 wide page 3 | 7128:2361 / 2369 / 7961:2328 | default · `InfoPage.wide` | matches | ✓ |
+| Header | line breaks "WHAT IS THE / ECHO MAP?", "HOW TO READ / YOUR ECHO MAP" | 7128:2365 / 2373 | `headerDisplay` | matches | ✓ |
+| Star | page 3 only | 7961:2333 | `star` | matches | ✓ |
+| Page 1 | body 16/24 + italic footer 24 below | 7128:2366 / 2367 | `body` · `footer` | layout matches; copy is the handoff-approved text (differs from Figma on purpose) | ✓ copy |
+| Page 2 | Cormorant Italic 24 sub-line; bulleted list (24 marker column, hanging indent), SemiBold leads, blank line between items; italic footer; back + forward 24 apart | 7128:2374 / 2375 / 2376 / 7961:2343 | `subhead` · `list` + `listMarkers` · nav gap `spacing.xl` | matches; copy is the approved text ("Closer to YOU:" etc.) | ✓ copy |
+| Page 3 | italic sub-line; tight bulleted list with SemiBold High/Medium/Low; footer 16 below the list | 7961:2334 / 2335 / 2336 | `listMarkers` · `compactList` · `footerTight` | matches | ✓ |
+| Clipping | — | — | — | no clipped text on any page | ✓ |
+| Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`map-info1/2/3` re-captured 2026-12-08, architect follow-up) | ✓ |
+| Screen readers | only the card is reachable while open | — | header + content wrapper sets `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` (TalkBack ignores `accessibilityViewIsModal`) | pinned by the screen's unit test | ✓ |
 
 ## Component reuse
 
