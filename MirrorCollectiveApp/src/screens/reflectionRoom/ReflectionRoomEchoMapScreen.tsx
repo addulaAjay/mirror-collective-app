@@ -9,8 +9,11 @@
  * Reads the shared rr-1.1 snapshot store, so it shows the same families,
  * trends and order as Echo Signature (handoff V1.1 §9). State selection is
  * `mapView` (the Signature rules, up to six loops). The field encodes
- * intensity as distance from YOU and trend as colour (grey for Building
- * history), with an always-visible text legend; the shared 10s pulse is off
+ * intensity as distance from YOU (which of Figma's six circles a pattern
+ * attaches to) and trend as the node colour (grey for Building history).
+ * No on-screen legend (owner decision, matches Figma): Figma's footer sits
+ * under the field, and trend is explained in the info popup and each node's
+ * screen-reader label (FIGMA_VS_HANDOFF #4). The shared 10s pulse is off
  * when the user's reduced-motion preference or the OS Reduce Motion setting
  * is on. With Private Mode on, the field (and its detail overlay) is masked
  * until Reveal (§14). Offline keeps the last map with an offline notice.
@@ -36,7 +39,6 @@ import LogoHeader from '@components/LogoHeader';
 import EchoMapField, {
   EchoMapSkeleton,
 } from '@features/reflection-room/components/EchoMapField';
-import EchoMapLegend from '@features/reflection-room/components/EchoMapLegend';
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
@@ -204,18 +206,25 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
             {view.kind === 'cards' && (
               <>
                 <Notice notice={notice} onRetry={retry} />
-                {privacy.masked ? (
-                  <PrivateModeMask onReveal={privacy.reveal} />
-                ) : (
-                  <EchoMapField
-                    loops={view.loops}
-                    size={FIELD_SIZE}
-                    reduceMotion={reduceMotion}
-                    onSelect={l => setSelectedFamily(l.loop_family)}
-                  />
-                )}
-                <EchoMapLegend />
-                <Text style={styles.footer}>{ECHO_MAP.footer}</Text>
+                {/* Figma 7128:2793 sits 16 under the field (column gap 24). */}
+                <View style={styles.fieldBlock}>
+                  {privacy.masked ? (
+                    <PrivateModeMask onReveal={privacy.reveal} />
+                  ) : (
+                    <EchoMapField
+                      loops={view.loops}
+                      size={FIELD_SIZE}
+                      reduceMotion={reduceMotion}
+                      onSelect={l => setSelectedFamily(l.loop_family)}
+                    />
+                  )}
+                  <Text
+                    style={styles.footer}
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  >
+                    {ECHO_MAP.footer}
+                  </Text>
+                </View>
                 <Button
                   variant="primary"
                   size="L"
@@ -444,11 +453,12 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  // Body S Italic 16/24 (7128:2793).
+  fieldBlock: { alignItems: 'center', gap: spacing.m },
+  // Heading XS Italic (Cormorant) 20/24, Paragraph-2 (7128:2793).
   footer: {
-    fontFamily: fontFamily.bodyItalic,
+    fontFamily: fontFamily.headingItalic,
     fontStyle: 'italic',
-    fontSize: fontSize.s,
+    fontSize: fontSize.l,
     lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',

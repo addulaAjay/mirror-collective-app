@@ -1,9 +1,11 @@
 /**
  * Echo Map layout (handoff V1.1 §9 "Map encoding" on the Dev-Master 7128:2747
- * structure): YOU inside concentric rings, each family's ring at
- *   radius = outer − intensity × (outer − inner)
- * and each family's node at its fixed Figma slot outside the ring band,
- * joined to its own ring by a short radial connector.
+ * structure): YOU inside Figma's six circles (r 56–136). Each pattern attaches
+ * to one circle chosen by intensity:
+ *   r = outer − intensity × (outer − inner)   (inner 56, outer 136)
+ * snapped to the nearest circle, so the strongest pattern is innermost. Each
+ * node stays at its fixed Figma slot and is joined to its circle by a short
+ * radial connector.
  */
 import fourMixed from '../v11/__fixtures__/four_mixed.json';
 import section6 from '../v11/__fixtures__/section6_rising_high.json';
@@ -14,6 +16,7 @@ import {
   layoutOrbits,
   mapGeometry,
   orbitRadius,
+  snapToCircle,
   type MapGeometry,
   type OrbitPlacement,
 } from '../v11/mapLayout';
@@ -54,8 +57,8 @@ describe('mapGeometry', () => {
       nodeSize: 100,
       youRadius: 40,
       ringInner: 56,
-      ringOuter: 88,
-      guideRadii: [56, 72, 88, 104, 120, 136],
+      ringOuter: 136,
+      circleRadii: [56, 72, 88, 104, 120, 136],
     });
   });
 
@@ -63,13 +66,16 @@ describe('mapGeometry', () => {
     const g = mapGeometry(345 / 2);
     expect(g.height).toBeCloseTo(226);
     expect(g.nodeSize).toBeCloseTo(50);
-    expect(g.ringOuter).toBeCloseTo(44);
-    expect(g.guideRadii).toHaveLength(6);
+    expect(g.ringOuter).toBeCloseTo(68);
+    expect(g.circleRadii).toHaveLength(6);
+    expect(g.circleRadii[0]).toBeCloseTo(28);
   });
 
-  it('always draws six guide rings between YOU and the node band', () => {
-    expect(FIGMA.guideRadii).toHaveLength(6);
-    FIGMA.guideRadii.forEach(r => {
+  it('has six circles around YOU, spanning the intensity band', () => {
+    expect(FIGMA.circleRadii).toHaveLength(6);
+    expect(FIGMA.circleRadii[0]).toBe(FIGMA.ringInner);
+    expect(FIGMA.circleRadii[5]).toBe(FIGMA.ringOuter);
+    FIGMA.circleRadii.forEach(r => {
       expect(r).toBeGreaterThan(FIGMA.youRadius);
       expect(r).toBeLessThan(FIGMA.width / 2);
     });
@@ -78,12 +84,12 @@ describe('mapGeometry', () => {
 
 describe('orbitRadius', () => {
   const inner = 56;
-  const outer = 88;
+  const outer = 136;
 
   it('puts the strongest pattern closest to YOU', () => {
     expect(orbitRadius(1, inner, outer)).toBe(inner);
     expect(orbitRadius(0, inner, outer)).toBe(outer);
-    expect(orbitRadius(0.5, inner, outer)).toBe(72);
+    expect(orbitRadius(0.5, inner, outer)).toBe(96);
   });
 
   it('is strictly closer for higher intensity', () => {
@@ -96,6 +102,31 @@ describe('orbitRadius', () => {
     expect(orbitRadius(1.4, inner, outer)).toBe(inner);
     expect(orbitRadius(-0.2, inner, outer)).toBe(outer);
     expect(orbitRadius(Number.NaN, inner, outer)).toBe(outer);
+  });
+});
+
+describe('snapToCircle', () => {
+  const circles = FIGMA.circleRadii;
+
+  it('returns the nearest of the six circles', () => {
+    expect(snapToCircle(56, circles)).toBe(56);
+    expect(snapToCircle(76, circles)).toBe(72);
+    expect(snapToCircle(84, circles)).toBe(88);
+    expect(snapToCircle(98.4, circles)).toBe(104);
+    expect(snapToCircle(101.6, circles)).toBe(104);
+    expect(snapToCircle(130, circles)).toBe(136);
+  });
+
+  it('breaks an exact tie inward (towards the stronger end)', () => {
+    expect(snapToCircle(80, circles)).toBe(72);
+    expect(snapToCircle(128, circles)).toBe(120);
+    // Floating-point noise around a midpoint still snaps inward.
+    expect(snapToCircle(136 - 0.7 * 80, circles)).toBe(72);
+  });
+
+  it('clamps radii outside the band to the inner or outer circle', () => {
+    expect(snapToCircle(10, circles)).toBe(56);
+    expect(snapToCircle(500, circles)).toBe(136);
   });
 });
 
@@ -124,10 +155,11 @@ describe('FAMILY_SLOT', () => {
 });
 
 describe('layoutOrbits', () => {
-  it('puts a family ring at its intensity radius and its node in its slot', () => {
+  it('attaches a pattern to the circle nearest its intensity radius, node in its slot', () => {
     const [p] = layoutOrbits(loopsOf(section6), FIGMA);
     expect(p.loop.loop_family).toBe('overwhelm');
-    expect(p.ringRadius).toBeCloseTo(orbitRadius(0.75, 56, 88));
+    // 0.75 → 136 − 60 = 76 → circle 72.
+    expect(p.circleRadius).toBe(72);
     expect(p.x).toBeCloseTo(173);
     expect(p.y).toBeCloseTo(50);
     expect(p.angleDeg).toBeCloseTo(-90);
@@ -141,12 +173,38 @@ describe('layoutOrbits', () => {
     );
   });
 
-  it('places stronger families on rings closer to YOU', () => {
+  it('places stronger families on circles closer to YOU; equal intensity shares a circle', () => {
     const ps = layoutOrbits(loopsOf(sixFamilies), FIGMA);
-    const ring = (f: string) =>
-      ps.find(p => p.loop.loop_family === f)?.ringRadius ?? NaN;
-    expect(ring('grief')).toBeLessThan(ring('agency'));
-    expect(ring('grief')).toBeCloseTo(ring('overwhelm'));
+    const circle = (f: string) =>
+      ps.find(p => p.loop.loop_family === f)?.circleRadius ?? NaN;
+    expect(circle('grief')).toBeLessThan(circle('agency'));
+    expect(circle('grief')).toBe(circle('overwhelm'));
+    expect(
+      Object.fromEntries(ps.map(p => [p.loop.loop_family, p.circleRadius])),
+    ).toEqual({
+      grief: 72,
+      overwhelm: 72,
+      pressure: 72,
+      self_silencing: 104,
+      transition: 104,
+      agency: 104,
+    });
+  });
+
+  it('only ever attaches to one of the six circles', () => {
+    const base = loopsOf(section6)[0];
+    for (let i = 0; i <= 100; i += 1) {
+      const [p] = layoutOrbits([withIntensity(base, i / 100)], FIGMA);
+      expect(FIGMA.circleRadii).toContain(p.circleRadius);
+    }
+  });
+
+  it('spreads patterns across all six circles, strongest innermost', () => {
+    const loops = loopsOf(sixFamilies).map((l, i) =>
+      withIntensity(l, 1 - i * 0.2),
+    );
+    const ps = layoutOrbits(loops, FIGMA);
+    expect(ps.map(p => p.circleRadius)).toEqual([56, 72, 88, 104, 120, 136]);
   });
 
   it('never moves a node with intensity: the slot is fixed per family', () => {
@@ -159,7 +217,8 @@ describe('layoutOrbits', () => {
       FIGMA,
     );
     expect([weak.x, weak.y]).toEqual([strong.x, strong.y]);
-    expect(weak.ringRadius).toBeGreaterThan(strong.ringRadius);
+    expect(weak.circleRadius).toBe(136);
+    expect(strong.circleRadius).toBe(56);
   });
 
   it('gives a family the same slot whichever other families are present', () => {
@@ -170,13 +229,13 @@ describe('layoutOrbits', () => {
     expect([grief4?.x, grief4?.y]).toEqual([grief6?.x, grief6?.y]);
   });
 
-  it('keeps every node outside the family ring band and inside the field', () => {
+  it('keeps every node outside the three coloured circles and inside the field', () => {
     const all = loopsOf(sixFamilies).map(l => withIntensity(l, 0));
     const ps = layoutOrbits(all, FIGMA);
     const half = FIGMA.nodeSize / 2;
     ps.forEach(p => {
       expect(nodeDistance(p, FIGMA) - half).toBeGreaterThanOrEqual(
-        FIGMA.ringOuter,
+        FIGMA.circleRadii[2],
       );
       expect(p.x - half).toBeGreaterThanOrEqual(-0.001);
       expect(p.y - half).toBeGreaterThanOrEqual(-0.001);
@@ -190,19 +249,27 @@ describe('layoutOrbits', () => {
     expect(minPairDistance(ps)).toBeGreaterThanOrEqual(FIGMA.nodeSize);
   });
 
-  it('joins each node to its own ring with a radial connector', () => {
+  it('joins each node to its circle with a radial connector', () => {
     const ps = layoutOrbits(loopsOf(sixFamilies), FIGMA);
     ps.forEach(p => {
       const { x1, y1, x2, y2 } = p.connector;
       const start = Math.hypot(x1 - FIGMA.centreX, y1 - FIGMA.centreY);
       const end = Math.hypot(x2 - FIGMA.centreX, y2 - FIGMA.centreY);
-      expect(start).toBeCloseTo(p.ringRadius);
+      expect(start).toBeCloseTo(p.circleRadius);
       expect(end).toBeCloseTo(nodeDistance(p, FIGMA) - FIGMA.nodeSize / 2);
       // On the line from YOU through the node centre.
       const cross =
         (x2 - x1) * (p.y - FIGMA.centreY) - (y2 - y1) * (p.x - FIGMA.centreX);
       expect(Math.abs(cross)).toBeLessThan(0.01);
     });
+  });
+
+  it('never runs a connector inward when the circle passes under the node', () => {
+    // Overwhelm's node edge is 102pt from YOU; a weak pattern snaps to 136.
+    const [p] = layoutOrbits([withIntensity(loopsOf(section6)[0], 0)], FIGMA);
+    expect(p.circleRadius).toBe(136);
+    const { x1, y1, x2, y2 } = p.connector;
+    expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(0);
   });
 
   it('is deterministic and scales with the field', () => {
@@ -213,6 +280,6 @@ describe('layoutOrbits', () => {
     const [scaled] = layoutOrbits(loops, small);
     const k = 329 / 345;
     expect(scaled.x).toBeCloseTo(big.x * k);
-    expect(scaled.ringRadius).toBeCloseTo(big.ringRadius * k);
+    expect(scaled.circleRadius).toBeCloseTo(big.circleRadius * k);
   });
 });
