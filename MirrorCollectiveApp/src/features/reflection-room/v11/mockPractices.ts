@@ -12,7 +12,7 @@ const BREATH_4_6: PracticeV11 = {
   title: 'Try a 2-min reset',
   type: 'breath',
   duration_sec: 90,
-  steps: ['Inhale for 4', 'Exhale for 6', 'Repeat three times'],
+  steps: ['Inhale for 4.', 'Exhale for 6.', 'Repeat three more times.'],
 };
 
 const BREATH_BOX_4: PracticeV11 = {
@@ -20,7 +20,7 @@ const BREATH_BOX_4: PracticeV11 = {
   title: 'Steady your pace',
   type: 'breath',
   duration_sec: 60,
-  steps: ['Inhale 4 • Hold 4', 'Exhale 4 • Hold 4', 'Repeat twice'],
+  steps: ['Inhale 4 -- Hold 4', 'Exhale 4 -- Hold 4', 'Repeat twice'],
 };
 
 const HEART_HAND_BREATH: PracticeV11 = {
