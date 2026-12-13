@@ -52,6 +52,11 @@ export const API_CONFIG = {
       PREFERENCES: '/api/me/preferences',
       PRIVATE_MODE_REVEAL: '/api/me/private-mode/reveal',
     },
+    // Mirror Pledge, contract pledge-1.0 (src/features/pledge/types.ts).
+    PLEDGE: {
+      STATE: '/api/pledge/state',
+      VOTES: '/api/pledge/cycles/{cycle_id}/votes',
+    },
     SOUL_PING: {
       // Report a ping as seen/opened so the backend sends a re-engagement
       // message next time instead of duplicating the same notification.
@@ -85,6 +90,19 @@ export const REFLECTION_ROOM_ENABLED =
 export const REFLECTION_ROOM_USE_MOCK =
   String(process.env.REFLECTION_ROOM_USE_MOCK ?? 'false').toLowerCase() ===
   'true';
+
+/**
+ * Mirror Pledge mock-API mode, for simulator QA of every /state variant from
+ * the fixtures in src/features/pledge/__fixtures__. Development builds only:
+ * release builds always talk to the real backend. Pick the scenario with
+ * PLEDGE_MOCK_SCENARIO (a fixture name, e.g. state_results_completed).
+ */
+export const PLEDGE_USE_MOCK =
+  __DEV__ &&
+  String(process.env.PLEDGE_USE_MOCK ?? 'false').toLowerCase() === 'true';
+export const PLEDGE_MOCK_SCENARIO = __DEV__
+  ? process.env.PLEDGE_MOCK_SCENARIO
+  : undefined;
 
 /**
  * Public legal pages, opened in the device browser via Linking.openURL.

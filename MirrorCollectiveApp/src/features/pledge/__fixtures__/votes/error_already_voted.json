@@ -1,0 +1,11 @@
+{
+  "status": 409,
+  "body": {
+    "error": "already_voted",
+    "message": "You have already voted in this cycle",
+    "my_vote": {
+      "cause_id": "mental-health",
+      "created_at": "2027-01-10T12:00:00Z"
+    }
+  }
+}

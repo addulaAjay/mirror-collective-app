@@ -92,8 +92,54 @@ describe('MirrorSideMenu — Reflection Room server flag', () => {
 });
 
 describe('MirrorSideMenu — Mirror Pledge', () => {
-  // Pledge is Coming Soon until V2 ships. The V1 flow (MirrorPledgeIntro,
-  // EchoLedger, ...) was removed, so the entry must keep pointing here.
+  // Pledge is gated by features.mirror_pledge_enabled, like Reflection Room:
+  // Pledge Home when on, the existing Coming Soon screen otherwise.
+  const pressPledge = (features: unknown) => {
+    mockSubscription = { features };
+    const onNavigate = jest.fn();
+    const { getByText } = render(
+      <MirrorSideMenu
+        isOpen
+        userName="Sarah Collins"
+        onClose={jest.fn()}
+        onNavigate={onNavigate}
+        onLogout={jest.fn()}
+      />,
+    );
+    fireEvent.press(getByText('Pledge'));
+    return onNavigate;
+  };
+
+  it('sends a flagged user to Pledge Home', () => {
+    expect(pressPledge({ mirror_pledge_enabled: true })).toHaveBeenCalledWith(
+      'MirrorPledgeHome',
+    );
+  });
+
+  it.each([
+    ['off', { mirror_pledge_enabled: false }],
+    ['missing', { reflection_room_enabled: true }],
+    ['no features', undefined],
+  ])('keeps Coming Soon when the flag is %s', (_l, features) => {
+    expect(pressPledge(features)).toHaveBeenCalledWith('TheMirrorPledge');
+  });
+
+  it('does not move Reflection Room when only the Pledge flag is on', () => {
+    mockSubscription = { features: { mirror_pledge_enabled: true } };
+    const onNavigate = jest.fn();
+    const { getByText } = render(
+      <MirrorSideMenu
+        isOpen
+        userName="Sarah Collins"
+        onClose={jest.fn()}
+        onNavigate={onNavigate}
+        onLogout={jest.fn()}
+      />,
+    );
+    fireEvent.press(getByText('Reflection Room'));
+    expect(onNavigate).toHaveBeenCalledWith('ReflectionRoomCommingsoon');
+  });
+
   it('sends Pledge to the Coming Soon screen', () => {
     mockSubscription = { features: { reflection_room_enabled: true } };
     const onNavigate = jest.fn();

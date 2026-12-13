@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "body": {
+    "contract_version": "pledge-1.0",
+    "phase": "voting_open",
+    "contribution_percent": 2,
+    "cycle": {
+      "cycle_id": "2027-Q1",
+      "label": "Q1 2027",
+      "vote_opens_at": "2027-01-01T05:00:00Z",
+      "vote_closes_at": "2027-01-22T05:00:00Z",
+      "results_published_at": null,
+      "candidates": [
+        {
+          "cause_id": "mental-health",
+          "name": "Mental Health",
+          "description": "Promoting awareness, reducing stigma, and expanding access to mental health support.",
+          "icon": "mental",
+          "partner_name": "Mental Health Partner"
+        },
+        {
+          "cause_id": "animal-welfare",
+          "name": "Animal’s Welfare",
+          "description": "Advocating for kindness, protection, and ethical treatment of animals across all environments.",
+          "icon": "animal welfare",
+          "partner_name": "Best Friends Animal Society"
+        },
+        {
+          "cause_id": "women-cancer",
+          "name": "Women’s Cancer",
+          "description": "Supporting research, early detection, and compassionate care to help women navigate cancer.",
+          "icon": "cancer ribbon",
+          "partner_name": "SHARE Cancer Support"
+        }
+      ],
+      "winner_cause_id": null
+    },
+    "my_vote": {
+      "cause_id": "women-cancer",
+      "created_at": "2027-01-10T11:59:59Z"
+    },
+    "eligible_to_vote": true,
+    "ledger": {
+      "total_donated_cents": 0,
+      "latest": null
+    }
+  }
+}

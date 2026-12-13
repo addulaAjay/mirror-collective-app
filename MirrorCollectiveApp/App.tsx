@@ -46,6 +46,7 @@ import MirrorAnimationScreen from '@screens/MirrorAnimationScreen';
 import MirrorChatScreen from '@screens/MirrorChatScreen';
 import MirrorCodeLibraryCommingsoonScreen from '@screens/MirrorCodeLibraryCommingsoonScreen';
 import MirrorEchoCommingsoonScreen from '@screens/MirrorEchoCommingsoonScreen';
+import MirrorPledgeHomeScreen from '@screens/MirrorPledgeHomeScreen';
 import MySubscriptionScreen from '@screens/MySubscriptionScreen';
 import ProfileScreen from '@screens/ProfileScreen';
 import QuizQuestionsScreen from '@screens/QuizQuestionsScreen';
@@ -313,6 +314,13 @@ const AuthenticatedNavigator = ({
     />
     <Stack.Screen
       name="TheMirrorPledge"
+      component={TheMirrorPledgeCommingsoonScreen}
+    />
+    {/* Mirror Pledge V2 (flag mirror_pledge_enabled). The Ledger route is a
+        placeholder until A2 ships the Ledger screen. */}
+    <Stack.Screen name="MirrorPledgeHome" component={MirrorPledgeHomeScreen} />
+    <Stack.Screen
+      name="MirrorPledgeLedger"
       component={TheMirrorPledgeCommingsoonScreen}
     />
     {/* Echo Vault Screens */}

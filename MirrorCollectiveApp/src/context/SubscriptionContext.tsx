@@ -8,10 +8,9 @@ import React, {
   useMemo,
 } from 'react';
 
-import {subscriptionApiService} from '@/services/api/subscriptionApi';
+import { subscriptionApiService } from '@/services/api/subscriptionApi';
 
-import {useUser} from './UserContext';
-
+import { useUser } from './UserContext';
 
 interface SubscriptionFeatures {
   echo_vault_enabled: boolean;
@@ -24,6 +23,9 @@ interface SubscriptionFeatures {
   /** Entry-point visibility for the Echo Inbox. Echoes still arrive by email
    *  regardless; this only controls the in-app view. */
   echo_inbox_enabled: boolean;
+  /** Server-driven rollout flag for Mirror Pledge V2 (Pledge Home instead of
+   *  Coming Soon). See core/feature_flags.py. */
+  mirror_pledge_enabled: boolean;
 }
 
 interface SubscriptionInfo {
@@ -57,6 +59,7 @@ const defaultFeatures: SubscriptionFeatures = {
   // Fails closed: hidden unless the server says otherwise.
   reflection_room_enabled: false,
   echo_inbox_enabled: false,
+  mirror_pledge_enabled: false,
 };
 
 /** A 401 from the status call means the session is invalid (not a transient
@@ -74,7 +77,7 @@ interface SubscriptionProviderProps {
 export const SubscriptionProvider = ({
   children,
 }: SubscriptionProviderProps) => {
-  const {user} = useUser();
+  const { user } = useUser();
   const [tier, setTier] = useState<string>('free');
   const [status, setStatus] = useState<string>('none');
   const [trialDaysRemaining, setTrialDaysRemaining] = useState<number>(0);
@@ -128,13 +131,17 @@ export const SubscriptionProvider = ({
                   response.data.features.reflection_room_enabled === true,
                 echo_inbox_enabled:
                   response.data.features.echo_inbox_enabled === true,
+                mirror_pledge_enabled:
+                  response.data.features.mirror_pledge_enabled === true,
               }
             : defaultFeatures,
         );
         setCoreSubscription(response.data.core_subscription || null);
         setStorageSubscription(response.data.storage_subscription || null);
         setHasUsedTrial(response.data.has_used_trial || false);
-      } else if (isUnauthorized((response as {statusCode?: number}).statusCode)) {
+      } else if (
+        isUnauthorized((response as { statusCode?: number }).statusCode)
+      ) {
         // 401 = the session is invalid (the API layer also emits sessionExpired,
         // which logs the user out). Reset now so we never keep showing the prior
         // user's entitlement. A non-auth failure (5xx/network) is retained so a
@@ -142,7 +149,7 @@ export const SubscriptionProvider = ({
         resetToDefaults();
       }
     } catch (error) {
-      if (isUnauthorized((error as {status?: number})?.status)) {
+      if (isUnauthorized((error as { status?: number })?.status)) {
         resetToDefaults();
       } else {
         // Transient (5xx / network): keep last-known status — server-side

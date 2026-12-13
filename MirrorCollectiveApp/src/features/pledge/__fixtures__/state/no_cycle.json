@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": {
+    "contract_version": "pledge-1.0",
+    "phase": "no_cycle",
+    "contribution_percent": 2,
+    "cycle": null,
+    "my_vote": null,
+    "eligible_to_vote": true,
+    "ledger": {
+      "total_donated_cents": 0,
+      "latest": null
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "status": 403,
+  "body": {
+    "error": "feature_disabled",
+    "message": "Mirror Pledge is not available yet"
+  }
+}
