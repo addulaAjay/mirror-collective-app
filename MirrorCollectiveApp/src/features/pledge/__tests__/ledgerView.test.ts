@@ -131,21 +131,21 @@ describe('buildPledgeLedgerView', () => {
     expect(v.winner).toEqual({
       title: 'Animal’s Welfare has won this Quarter’s vote for cause!',
       partnerName: 'Best Friends Animal Society',
-      status: 'Completed · $1.2K',
+      status: 'Donation Sent · $1.2K',
     });
     expect(v.cta).toEqual({ label: 'GO HOME', action: 'home' });
     expect(v.needsDesign).toBe(false);
   });
 
-  it('results, pending donation → status Pending and no amount', () => {
+  it('results, pending donation → status Donation Pending and no amount', () => {
     const v = viewOf('results_pending_donation');
     expect(v.frame).toBe('8162:722');
     expect(v.amount).toBe('$0');
-    expect(v.winner?.status).toBe('Pending');
+    expect(v.winner?.status).toBe('Donation Pending');
     expect(JSON.stringify(v.winner)).not.toMatch(/\$/);
   });
 
-  it('results, completed without an amount → "Completed" only', () => {
+  it('results, completed without an amount → "Donation Sent" only', () => {
     const s = stateOf('results_completed_donation');
     const v = buildPledgeLedgerView({
       ...s,
@@ -154,10 +154,10 @@ describe('buildPledgeLedgerView', () => {
         latest: { ...s.ledger.latest!, amount_cents: null },
       },
     });
-    expect(v.winner?.status).toBe('Completed');
+    expect(v.winner?.status).toBe('Donation Sent');
   });
 
-  it('results, ledger.latest is another cycle → Pending, partner from candidate', () => {
+  it('results, ledger.latest is another cycle → Donation Pending, partner from candidate', () => {
     const s = stateOf('results_completed_donation');
     const v = buildPledgeLedgerView({
       ...s,
@@ -166,7 +166,7 @@ describe('buildPledgeLedgerView', () => {
         latest: { ...s.ledger.latest!, cycle_id: '2026-Q4' },
       },
     });
-    expect(v.winner?.status).toBe('Pending');
+    expect(v.winner?.status).toBe('Donation Pending');
     expect(v.winner?.partnerName).toBe('Best Friends Animal Society');
   });
 

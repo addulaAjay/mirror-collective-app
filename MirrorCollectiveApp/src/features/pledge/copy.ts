@@ -1,6 +1,7 @@
 /**
  * Pledge Home copy. Verbatim from Figma (Dev-Master V2 8162:688) except:
- *  - money is only ever stated as "2% of your subscription" (user decision);
+ *  - money is only ever stated as "2% of net subscription revenue" (product
+ *    decision 2026-12-13);
  *  - Figma's placeholder cause names and sample amounts are replaced by
  *    server data — placeholderGuard.test.ts fails if any ships;
  *  - the "Click here to be notified…" notify opt-in is deferred to v1.1, so
@@ -11,7 +12,7 @@
 export const HOME_COPY = {
   title: 'THE MIRROR PLEDGE',
   /** 8162:3473 / 8162:1069 */
-  body: '2% of your subscription supports causes that matter. Each quarter, the community votes. You see exactly where the impact goes.',
+  body: '2% of net subscription revenue supports causes that matter. Each quarter, the community votes. You see exactly where the impact goes.',
   /** 8162:3474 */
   tagline: 'Small acts. Shared intentions. Real-world impact.',
   /** 8162:3476, without the deferred notify sentence. */
@@ -81,10 +82,10 @@ export const LEDGER_COPY = {
   /** 8162:739 / 8162:750 / 8162:751 */
   partnerLabel: 'NON-PROFIT PARTNER',
   statusLabel: 'DONATION STATUS',
-  statusCompleted: 'Completed',
-  /** NEEDS DESIGN: Figma shows only "Completed". */
-  statusCompletedWithAmount: (amount: string) => `Completed · ${amount}`,
-  statusPending: 'Pending',
+  statusCompleted: 'Donation Sent',
+  /** NEEDS DESIGN: Figma shows only the status word, no amount. */
+  statusCompletedWithAmount: (amount: string) => `Donation Sent · ${amount}`,
+  statusPending: 'Donation Pending',
   ctaViewCauses: 'VIEW CAUSES',
   ctaBack: 'BACK',
   ctaGoHome: 'GO HOME',

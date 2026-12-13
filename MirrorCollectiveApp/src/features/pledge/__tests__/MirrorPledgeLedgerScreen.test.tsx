@@ -114,14 +114,14 @@ describe('MirrorPledgeLedgerScreen variants', () => {
     expect(screen.getByText('NON-PROFIT PARTNER')).toBeTruthy();
     expect(screen.getByText('Best Friends Animal Society')).toBeTruthy();
     expect(screen.getByText('DONATION STATUS')).toBeTruthy();
-    expect(screen.getByText('Completed · $1.2K')).toBeTruthy();
+    expect(screen.getByText('Donation Sent · $1.2K')).toBeTruthy();
     expect(screen.getByText('GO HOME')).toBeTruthy();
   });
 
-  it('after winning, pending: status Pending, no amount', async () => {
+  it('after winning, pending: status Donation Pending, no amount', async () => {
     await renderScenario('results_pending_donation');
-    expect(screen.getByText('Pending')).toBeTruthy();
-    expect(screen.queryByText(/Completed/)).toBeNull();
+    expect(screen.getByText('Donation Pending')).toBeTruthy();
+    expect(screen.queryByText(/Donation Sent/)).toBeNull();
   });
 
   it('voting closed (undesigned) renders the closed line', async () => {

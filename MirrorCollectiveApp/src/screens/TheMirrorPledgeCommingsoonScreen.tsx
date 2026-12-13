@@ -51,9 +51,9 @@ const TheMirrorPledgeCommingsoonScreen: React.FC = () => {
           {/* Description */}
           <View style={styles.descriptionContainer}>
             <Text style={styles.description}>
-              2% of your subscription is added to the Mirror Giving Pool. Each
-              quarter, the collective votes on causes to support— and we show
-              you exactly where it goes.
+              2% of net subscription revenue is added to the Mirror Giving Pool.
+              Each quarter, the collective votes on causes to support— and we
+              show you exactly where it goes.
             </Text>
           </View>
 

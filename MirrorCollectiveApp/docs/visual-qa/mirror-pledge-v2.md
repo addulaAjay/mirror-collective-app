@@ -156,8 +156,10 @@ an unknown winner, and the CONFIRM in-flight state (buttons disabled, spinner in
 - "Updated live." from 8162:705 is dropped: the total is entered by an operator from finance reports, so it is not
   live. "Accountable always." stays. `placeholderGuard.test.ts` fails if the phrase returns.
 - 711's "begins in Q4" uses the server's cycle label ("begins in Q1 2027"); "first" only when no earlier donation exists.
-- 722: winner name and partner from the cycle's candidates (fallback `ledger.latest`); DONATION STATUS is "Completed",
-  "Completed · $1.2K" when the completed amount is known, or "Pending" (never an amount while pending).
+- 722: winner name and partner from the cycle's candidates (fallback `ledger.latest`); DONATION STATUS is "Donation
+  Sent", "Donation Sent · $1.2K" when the completed amount is known, or "Donation Pending" (never an amount while
+  pending). Labels changed from "Completed" / "Pending" on 2026-12-13 (product); the backend values stay
+  `completed` / `pending`.
 - All Causes: VOTE FOR THIS CAUSE only when `phase == voting_open`, `eligible_to_vote` and no `my_vote`. A null
   description is simply not shown. Icons by `cause_id` (never `candidates[].icon`).
 - Vote: CONFIRM sends `POST /votes` with an `Idempotency-Key` that belongs to the attempt. CONFIRM/BACK and the
@@ -190,7 +192,9 @@ an unknown winner, and the CONFIRM in-flight state (buttons disabled, spinner in
 | Partner name | decoration | underlined | — | not underlined | accepted: partner links deferred to v1.1, no fake link |
 | Vote button | component | Buttons S, Cormorant 20/26 | `Button primary S` | matches | ✓ |
 | All Causes heading / footer | type | Cormorant 28/32; Inter 16/24; footer Inter 14/20 | tokens | matches | ✓ |
-| Confirm overlay | card | 318, blur 60, 0.25 `#9baac2`, r16, 12/16, gap 24 | `VoteConfirmOverlay` + `BlurSurface`, `Modal` | matches; frost reads darker than the component-sheet render (which sits on white) | ✓ (platform/backdrop difference) |
+| Confirm overlay backdrop | blur / scrim | prototype OVERLAY, no backdrop drawn | full-screen `BlurSurface` (amount 10, as `MotifSelectionModal`) + `modalColors.navyDeep60` tint; Reduce Transparency falls back to the RR `modalColors.backdrop` | the screen behind is frosted and dimmed (was a 40% black scrim with the list sharp behind it) | ✓ changed 2026-12-13 (user feedback: "doesn't blur the background") |
+| Confirm overlay | card | 318, blur 60, 0.25 `#9baac2`, r16, 12/16, gap 24 | `GlassCard` like RR `InfoOverlay`: 329 wide, `palette.navy.card`, hairline `palette.navy.light`, r16, padding 24, gap 24, gold glow 15/3 @30% | same surface as the Reflection Room popups | ✓ accepted difference: app popup surface wins over the component-sheet card (user feedback 2026-12-13: "match the other screen designs") |
+| Confirm overlay | type | name Cormorant Medium 20/24; question Inter Italic 16/24; footnote Inter 14/20 | name Heading S 24/28 Paragraph-1 + glow; question Body S Italic Paragraph-2; footnote Body XS Italic Paragraph-1 (RR popup footer) | name one line beside the icon on both devices | ✓ (RR popup typography) |
 | Result card | border / radius / padding / gap / glow | 0.25 `#a3b3cc`, r12, 24/16, gap 21, glow 15 @30% | `PledgeResultCard` | matches | ✓ |
 | Result lead | type | Cormorant Italic 24/30 white | `fontFamily.headingItalic` + `fontStyle` (P6) | matches | ✓ |
 | Error buttons | width | 159 each, gap 16 | `minWidth: scale(159)` | equal width, no wrapping | ✓ fixed (TRY AGAIN wrapped with a fixed width) |
@@ -203,7 +207,7 @@ an unknown winner, and the CONFIRM in-flight state (buttons disabled, spinner in
 | Component 5 / 6, Buttons | `Button` (`primary`, `L` / `S`) | `Button.figma.tsx` | |
 | Component 7 (cause icons) | `CauseIcon` via `pledgeCauseIcon(cause_id)` | `CauseIcon.figma.tsx` | |
 | Component 8 / Open state | `PledgeCauseCard` (new) | `PledgeCauseCard.figma.tsx` (new, node 8162:2403) | `figma.config.json` now includes `src/features/*/components` |
-| Component 8 / Closed state | `VoteConfirmOverlay` (new) | none (overlay of the card) | |
+| Component 8 / Closed state | `VoteConfirmOverlay` (new) on `GlassCard` + `BlurSurface` | none (overlay of the card) | same parts as RR `InfoOverlay` |
 | Ellipse 768 ring | `PledgeRing` (new) | n/a (drawn) | vector, no raster |
 | Frame 263 result card | `PledgeResultCard` (new) | none | |
 | ✦ | `StarIcon` | none | |
@@ -220,7 +224,7 @@ result-card gap 21 and lead line height 30, the 89pt top offset of the result sc
   LogoHeader reused. P5: full frames compared, header offset ignored. P6: every italic style sets `fontStyle`.
   P7: 20s wait after each launch (SE captured later, after the dev "Refreshing…" banner); every capture viewed. P8:
   content padding inside the ScrollView. P9: the amount has a fixed width. P10: no ScrollView inside a Pressable (the
-  overlay's backdrop Pressable is a sibling of the card).
+  overlay's backdrop Pressable is a sibling behind the card; `VoteConfirmOverlay.test.tsx` pins it).
 
 ## How the captures were made
 
@@ -237,3 +241,26 @@ and LogBox was silenced. All were reverted before committing.
 - [x] Existing components reused; Code Connect added for the new cause card
 - [x] `npx eslint` clean on touched files
 - [x] Undesigned states listed for design
+
+---
+
+# Follow-up (2026-12-13): popup, money copy, donation status labels
+
+- **Vote confirm popup** now matches the app's other popups (user feedback: "the pop up doesn't seem to blur the
+  background and match the other screen designs"): full-screen `BlurSurface` backdrop + navy tint, `GlassCard` card,
+  RR popup typography and spacing (Spec rows above). Behaviour unchanged: scrim tap / BACK close it unless a vote is
+  in flight; CONFIRM/BACK disabled while submitting; scrim is a sibling behind the card (P10). Dev-Master section
+  8162:688 has no full device frame with the overlay drawn (the prototype OVERLAY action has no destination), so the
+  card component 8162:2417 stays the reference. Recaptured: `causes-confirm` (16 Pro + SE).
+- **Money copy** (product decision): every screen says "2% of net subscription revenue" — Pledge Home intro, Coming
+  Soon, and the FAQ ("Each quarter, 2% of net subscription revenue supports community-selected causes…").
+  `placeholderGuard.test.ts` requires exactly that phrase for every "N% of …" and still forbids "net proceeds" and the
+  old "of your subscription". Recaptured: `coming-soon`, `home-upcoming`, `home-voting-open`, `home-no-cycle`,
+  `home-not-eligible` (16 Pro + SE); the body still fits the SE without scrolling.
+- **Donation status labels**: "Donation Pending" / "Donation Sent" / "Donation Sent · $1.2K". Recaptured:
+  `ledger-results`, `ledger-results-pending` (16 Pro + SE).
+- Captures made with the same QA-TEMP approach (signed-out simulators, `setPledgeMockScenario`, navigator start
+  route, an overlay driver, header menu icon, LogBox silenced), all reverted before committing.
+
+- [x] Every recaptured state viewed on both devices
+- [x] `npx jest`, `tsc`/`eslint` within `ci-baselines.json`
