@@ -257,3 +257,21 @@ Captured with the mock client (temporary QA entry edits, reverted before commit)
 | SE loading | ![](reflection-room-echo-map/se-loading-rn.png) | heading in the title position; field fits except the bottom node at the fold |
 | SE error | ![](reflection-room-echo-map/se-error-rn.png) | TRY AGAIN above the fold |
 | SE empty | ![](reflection-room-echo-map/se-empty-rn.png) | OPEN MIRROR CHAT above the fold |
+
+## Info overlay scroll fix (fix/rr-info-overlay-scroll, 2026-12-13)
+
+**Bug (1.1.3 simulator pass, iPhone SE):** info page 3 "WHAT IS INTENSITY?" cut its italic footer mid-sentence ("…deserve your attention right now. Echo map isn't you — it reflects what you're working through." unreachable), and swiping inside the card did nothing.
+
+**Root cause (confirmed on the SE, not guessed):** the card's `ScrollView` was already bounded correctly. The view hierarchy showed a 470pt frame holding 504pt of content, with the scroll indicator still at 0% after a swipe. The problem was that it sat inside the tap-to-dismiss scrim `Pressable`, plus a no-op `Pressable` around the card that swallowed card taps. That ancestor took the touch responder, so the pan never became a scroll. A/B on the SE: with only the inner Pressable removed, the same swipe was read as a scrim tap and dismissed the overlay. With the scrim moved to a sibling behind the card, the swipe scrolled to the full footer. This is pitfall P10.
+
+**Fix (`InfoOverlay`, shared by Today's Motif, Echo Signature, Echo Map and Mirror Moment):** the root is a plain `View` (still `accessibilityViewIsModal` with `onAccessibilityEscape`). The scrim is an `absoluteFill` `Pressable` sibling rendered before the card. The card slot is a plain `View` (85% height cap unchanged). Taps on the card reach no Pressable, so they no longer dismiss; taps outside still do. Layout is unchanged: no style values were touched. `LandingInfoOverlay` already used the sibling-scrim structure and needed no change.
+
+| Device | State | Capture | Result |
+| --- | --- | --- | --- |
+| iPhone SE | info 3, top | ![](reflection-room-echo-map/se-map-info3-rn.png) | footer cut at the scroll edge, as expected before scrolling |
+| iPhone SE | info 3, after one swipe | ![](reflection-room-echo-map/se-map-info3-scrolled-rn.png) | full footer visible, back arrow pinned below; swiping back brings the × back and it closes; a tap inside the card does not dismiss; a scrim tap does |
+| iPhone 16 Pro | info 3 | ![](reflection-room-echo-map/map-info3-rn.png) | card pixel-identical to the previous capture (only the status bar differs); `map-info3-compare.png` reviewed: same accepted differences as before (card crop vs full screen, GlassCard navy) |
+
+SE spot-check of every other info page (mock client): Today's Motif, Echo Signature 1–2, Mirror Moment 1–3 and Landing 1–2 all fit without scrolling. Intensity is the only overflowing page at the default text size. The fix is in the shared component, so any page that overflows (larger text) scrolls the same way.
+
+Pinned by `features/reflection-room/__tests__/InfoOverlay.test.tsx` ("long content scrolls inside the card"): no Pressable or responder ancestor around the ScrollView; the ScrollView is scroll-enabled with `flexShrink: 1` / `flexGrow: 0` in a height-capped slot; the footer is inside the ScrollView and the arrows are outside it; a card tap does not dismiss but a scrim tap does.

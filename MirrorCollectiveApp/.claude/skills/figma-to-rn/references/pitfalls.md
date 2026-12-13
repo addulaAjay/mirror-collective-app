@@ -134,3 +134,35 @@ shrinks the text to almost nothing.
 **Fix:** round layout constants (`Math.round`) and always give auto-fit text a
 `minimumFontScale` (0.7) so it can only shrink a little.
 **Detection:** device capture; pinned by `layout.test.ts` and the Practice Complete test.
+
+## P10 — ScrollView inside a Pressable doesn't scroll (fixed card, short screen)
+
+**Symptom:** on the iPhone SE the Echo Map info card "WHAT IS INTENSITY?" cut its footer
+mid-sentence and swiping inside the card did nothing (1.1.3 simulator pass, 2026-12-13). On
+the 16 Pro everything fit, so it never showed.
+**Cause:** not the size. The card's `ScrollView` was correctly bounded (`flexShrink: 1` in a
+`maxHeight` slot; the hierarchy showed a 470pt frame with 504pt of content). It sat inside the
+tap-to-dismiss scrim `Pressable`, plus a no-op `Pressable onPress={() => {}}` around the card to
+swallow card taps. That ancestor takes the touch responder, so the pan never becomes a scroll
+(RN 0.80, new arch, iOS). With only the inner one removed, the swipe fired the scrim's onPress.
+**Fix:** never wrap a scrollable card in a Pressable. Render the scrim as an `absoluteFill`
+`Pressable` sibling *before* the card, and make the card a plain `View`. Touches on the card
+then reach no Pressable, and touches outside hit the scrim:
+
+```tsx
+<View style={styles.scrim} accessibilityViewIsModal onAccessibilityEscape={onDismiss}>
+  <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessible={false} />
+  <View style={styles.cardSlot /* maxHeight */}>
+    <Card style={{ flexShrink: 1 }}>
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>…</ScrollView>
+      {/* pinned controls */}
+    </Card>
+  </View>
+</View>
+```
+
+`LandingInfoOverlay` and `InfoOverlay` follow this. `MirrorGptInfoModal` and `UpgradePrompt`
+still nest a swallow-tap Pressable. They have no ScrollView today, so switch them to this
+pattern before adding one.
+**Detection:** SE pass, swipe inside every overlay card. Unit test: walk the ScrollView's host
+ancestors and assert none has `onPress` or responder handlers (`InfoOverlay.test.tsx`).
