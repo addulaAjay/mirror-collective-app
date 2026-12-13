@@ -1,6 +1,6 @@
-import type {ApiResponse} from '@types';
+import type { ApiResponse } from '@types';
 
-import {BaseApiService} from './base';
+import { BaseApiService } from './base';
 
 interface StartTrialResponse extends ApiResponse {
   data?: {
@@ -52,6 +52,7 @@ interface SubscriptionStatusResponse extends ApiResponse {
       echo_map_enabled: boolean;
       reflection_room_enabled?: boolean;
       echo_inbox_enabled?: boolean;
+      mirror_pledge_enabled?: boolean;
     };
     core_subscription?: any;
     storage_subscription?: any;
@@ -61,7 +62,7 @@ interface SubscriptionStatusResponse extends ApiResponse {
 
 interface RestorePurchasesRequest {
   platform: 'ios' | 'android';
-  receipts: Array<string | {purchaseToken: string; productId: string}>;
+  receipts: Array<string | { purchaseToken: string; productId: string }>;
 }
 
 interface RestorePurchasesResponse extends ApiResponse {
@@ -121,9 +122,7 @@ class SubscriptionApiService extends BaseApiService {
   /**
    * Cancel subscription auto-renewal
    */
-  async cancelSubscription(
-    subscriptionId: string,
-  ): Promise<ApiResponse> {
+  async cancelSubscription(subscriptionId: string): Promise<ApiResponse> {
     return this.post('/api/subscriptions/cancel', {
       subscription_id: subscriptionId,
     });

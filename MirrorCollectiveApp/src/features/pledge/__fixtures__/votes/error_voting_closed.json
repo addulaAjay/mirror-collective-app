@@ -1,0 +1,7 @@
+{
+  "status": 409,
+  "body": {
+    "error": "voting_closed",
+    "message": "Voting has closed for this cycle"
+  }
+}

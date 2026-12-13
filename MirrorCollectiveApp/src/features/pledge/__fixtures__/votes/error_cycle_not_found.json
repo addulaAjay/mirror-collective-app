@@ -1,0 +1,7 @@
+{
+  "status": 404,
+  "body": {
+    "error": "cycle_not_found",
+    "message": "Cycle not found"
+  }
+}

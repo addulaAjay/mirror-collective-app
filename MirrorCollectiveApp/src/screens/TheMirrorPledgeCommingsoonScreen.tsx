@@ -1,15 +1,4 @@
-import {
-  palette,
-  fontFamily,
-  fontSize,
-  fontWeight,
-  lineHeight,
-  scale,
-  verticalScale,
-  moderateScale,
-  textShadow,
-  spacing,
-} from '@theme';
+// @visual-qa mirror-pledge-v2
 import React from 'react';
 import {
   StyleSheet,
@@ -24,8 +13,20 @@ import GoldenHandHeartSvg from '@assets/pledge/golden-hand-heart.svg';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
 import StarIcon from '@components/StarIcon';
+import {
+  palette,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  scale,
+  verticalScale,
+  moderateScale,
+  textShadow,
+  spacing,
+} from '@theme';
 
-const ILLUSTRATION_WIDTH  = scale(240);
+const ILLUSTRATION_WIDTH = scale(240);
 const ILLUSTRATION_HEIGHT = verticalScale(280);
 
 const TheMirrorPledgeCommingsoonScreen: React.FC = () => {
@@ -50,7 +51,9 @@ const TheMirrorPledgeCommingsoonScreen: React.FC = () => {
           {/* Description */}
           <View style={styles.descriptionContainer}>
             <Text style={styles.description}>
-              2% of your subscription is added to the Mirror Giving Pool. Each quarter, the collective votes on causes to support— and we show you exactly where it goes.
+              2% of your subscription is added to the Mirror Giving Pool. Each
+              quarter, the collective votes on causes to support— and we show
+              you exactly where it goes.
             </Text>
           </View>
 
@@ -58,9 +61,17 @@ const TheMirrorPledgeCommingsoonScreen: React.FC = () => {
 
           {/* Coming soon footer */}
           <View style={styles.footerContainer}>
-            <StarIcon width={scale(20)} height={scale(20)} color={palette.gold.DEFAULT} />
+            <StarIcon
+              width={scale(20)}
+              height={scale(20)}
+              color={palette.gold.DEFAULT}
+            />
             <Text style={styles.footerText}>COMING SOON</Text>
-            <StarIcon width={scale(20)} height={scale(20)} color={palette.gold.DEFAULT} />
+            <StarIcon
+              width={scale(20)}
+              height={scale(20)}
+              color={palette.gold.DEFAULT}
+            />
           </View>
         </View>
       </SafeAreaView>
@@ -110,7 +121,7 @@ const styles = StyleSheet.create<{
     lineHeight: lineHeight.xl,
     color: palette.gold.DEFAULT,
     textAlign: 'center',
-    letterSpacing: 2,
+    // Figma 8162:2020: letter spacing 0. The old 2 wrapped the title.
     textShadowColor: textShadow.glow.color,
     textShadowOffset: textShadow.glow.offset,
     textShadowRadius: textShadow.glow.radius,

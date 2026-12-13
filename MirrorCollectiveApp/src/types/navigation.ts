@@ -38,6 +38,10 @@ export type RootStackParamList = {
   ReflectionRoomPracticeComplete: { completionId: string } | undefined;
   MirrorCodeLibrary: undefined;
   TheMirrorPledge: undefined;
+  /** Mirror Pledge V2 home (flag mirror_pledge_enabled). */
+  MirrorPledgeHome: undefined;
+  /** Mirror Pledge Ledger; A2 replaces the placeholder screen behind it. */
+  MirrorPledgeLedger: undefined;
   About: undefined;
   FAQ: undefined;
   Profile: undefined;

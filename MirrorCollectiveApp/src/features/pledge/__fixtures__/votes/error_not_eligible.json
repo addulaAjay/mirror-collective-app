@@ -1,0 +1,7 @@
+{
+  "status": 403,
+  "body": {
+    "error": "not_eligible",
+    "message": "An active trial or subscription is required"
+  }
+}

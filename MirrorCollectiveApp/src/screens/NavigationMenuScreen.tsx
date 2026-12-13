@@ -20,6 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import CircularLogoMark from '@components/CircularLogoMark';
 import { useSubscription } from '@context/SubscriptionContext';
+import { pledgeEntryRoute } from '@features/pledge/entry';
 import {
   palette,
   fontFamily,
@@ -192,12 +193,21 @@ const MirrorSideMenu: React.FC<MirrorSideMenuProps> = ({
   // Coming Soon screen instead puts them back where they were before the real
   // one was built. Still fails closed: a failed status call leaves `features`
   // undefined and the placeholder wins. See src/app/core/feature_flags.py.
-  const primaryItems = PRIMARY_ITEMS.map(item =>
-    item.route === 'ReflectionRoom' &&
-    features?.reflection_room_enabled !== true
-      ? { ...item, route: 'ReflectionRoomCommingsoon' as const }
-      : item,
-  );
+  //
+  // Pledge follows the same rule with features.mirror_pledge_enabled: Pledge
+  // Home when on, the existing Coming Soon screen otherwise.
+  const primaryItems = PRIMARY_ITEMS.map(item => {
+    if (
+      item.route === 'ReflectionRoom' &&
+      features?.reflection_room_enabled !== true
+    ) {
+      return { ...item, route: 'ReflectionRoomCommingsoon' as const };
+    }
+    if (item.route === 'TheMirrorPledge') {
+      return { ...item, route: pledgeEntryRoute(features) };
+    }
+    return item;
+  });
 
   return (
     <Modal
