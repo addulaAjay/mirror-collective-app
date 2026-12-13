@@ -4,7 +4,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   Dimensions,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,17 +14,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import LogoHeader from '@components/LogoHeader';
-import {
-  LANDING_ART_HEIGHT,
-  LANDING_ART_WIDTH,
-  fitLandingArtHeight,
-} from '@features/reflection-room/components/landingFit';
+import LandingArt from '@features/reflection-room/components/LandingArt';
+import LandingFailState from '@features/reflection-room/components/LandingFailState';
 import LandingInfoOverlay from '@features/reflection-room/components/LandingInfoOverlay';
 import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
 import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
+import { useLandingArtFit } from '@features/reflection-room/components/useLandingArtFit';
 import { QUIZ_ENTRY } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import {
+  type RoomEntry,
   resolveRoomEntry,
   toJourneyMotif,
 } from '@features/reflection-room/v11/roomEntry';
@@ -49,63 +47,89 @@ const { width: screenWidth } = Dimensions.get('screen');
 const ENTRY_GAP = Math.min(36, Math.round(verticalScale(36)));
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+type LandingView = 'pending' | 'entry' | 'fail';
 
 const ReflectionRoomLandingScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { setSession } = useJourney();
   // Handoff §9: a valid 24h motif session opens the room; otherwise entry.
   // Nothing renders until that check finishes, so returning users never
-  // see the entry screen flash.
-  const [entryReady, setEntryReady] = useState(false);
+  // see the entry screen flash. An unreadable store shows Figma's fail state
+  // (7128:10048) once; if TRY AGAIN fails too, the entry screen.
+  const [view, setView] = useState<LandingView>('pending');
+  const [retrying, setRetrying] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
-  // Short screens: the archway gives up the column's overflow so START stays
-  // on screen (landingFit.ts). Below its floor the ScrollView takes over.
-  const [artHeight, setArtHeight] = useState(LANDING_ART_HEIGHT);
-  const renderedArt = useRef(LANDING_ART_HEIGHT);
-  renderedArt.current = artHeight;
-  // Each content measurement is paired with the art height it was laid out
-  // with, so a late viewport event can never apply the same overflow twice.
-  const measure = useRef({ viewport: 0, content: 0, art: LANDING_ART_HEIGHT });
-  const refit = useCallback(() => {
-    const m = measure.current;
-    setArtHeight(
-      fitLandingArtHeight({
-        artHeight: m.art,
-        contentHeight: m.content,
-        viewportHeight: m.viewport,
-      }),
-    );
-  }, []);
+  const { artHeight, onLayout, onContentSizeChange } = useLandingArtFit();
+  // Bumped on every focus and blur: a check only applies while its focus
+  // pass is current, so nothing lands after blur or unmount.
+  const focusPass = useRef(0);
+  // Synchronous guard: a second tap before the disabled state renders.
+  const retryRunning = useRef(false);
+
+  const applyEntry = useCallback(
+    (entry: RoomEntry) => {
+      if (entry.kind === 'room') {
+        setSession({
+          sessionId: entry.session.id,
+          motif: toJourneyMotif(entry.session),
+        });
+        navigation.replace('ReflectionRoomCore');
+      } else {
+        setView('entry');
+      }
+    },
+    [navigation, setSession],
+  );
 
   useFocusEffect(
     useCallback(() => {
       // User story: the user lands on this page; the info pages open only
       // from the info icon (never as a first-run screen).
-      let active = true;
+      const pass = ++focusPass.current;
+      const current = () => pass === focusPass.current;
+      // A retry cut off by blur never settles here; start enabled again.
+      retryRunning.current = false;
+      setRetrying(false);
       resolveRoomEntry(Date.now())
         .then(entry => {
-          if (!active) return;
-          if (entry.kind === 'room') {
-            setSession({
-              sessionId: entry.session.id,
-              motif: toJourneyMotif(entry.session),
-            });
-            navigation.replace('ReflectionRoomCore');
-          } else {
-            setEntryReady(true);
-          }
+          if (current()) applyEntry(entry);
         })
         .catch(() => {
-          // Unreadable storage behaves like "no session": show entry.
-          if (active) setEntryReady(true);
+          if (current()) setView('fail');
         });
       return () => {
-        active = false;
+        focusPass.current += 1;
       };
-    }, [navigation, setSession]),
+    }, [applyEntry]),
   );
 
-  if (!entryReady) {
+  const retry = useCallback(() => {
+    if (retryRunning.current) return;
+    retryRunning.current = true;
+    const pass = focusPass.current;
+    const current = () => pass === focusPass.current;
+    setRetrying(true);
+    resolveRoomEntry(Date.now())
+      .then(entry => {
+        if (!current()) return;
+        retryRunning.current = false;
+        setRetrying(false);
+        applyEntry(entry);
+      })
+      .catch(() => {
+        // Second failure: behave like "no session" — no retry loop.
+        if (!current()) return;
+        retryRunning.current = false;
+        setRetrying(false);
+        setView('entry');
+      });
+  }, [applyEntry]);
+
+  if (view === 'fail') {
+    return <LandingFailState onRetry={retry} retrying={retrying} />;
+  }
+
+  if (view === 'pending') {
     return (
       <BackgroundWrapper style={styles.bg} scrollable>
         <View />
@@ -120,21 +144,8 @@ const ReflectionRoomLandingScreen: React.FC = () => {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
-          onLayout={e => {
-            measure.current = {
-              ...measure.current,
-              viewport: e.nativeEvent.layout.height,
-            };
-            refit();
-          }}
-          onContentSizeChange={(_w, h) => {
-            measure.current = {
-              ...measure.current,
-              content: h,
-              art: renderedArt.current,
-            };
-            refit();
-          }}
+          onLayout={onLayout}
+          onContentSizeChange={onContentSizeChange}
         >
           {/* Frame 600: 345x64, HORIZONTAL, pa=CENTER, ca=CENTER
               No back button. Title centered with info icon absolutely pinned right. */}
@@ -157,23 +168,9 @@ const ReflectionRoomLandingScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Frame 486: 317x300 archway illustration, scaled down as a
-              unit when a short screen needs the room (landingFit.ts). Layer
-              sizes are scaled directly — a transform-scaled wrapper stopped
-              drags that started on the art from scrolling the page. */}
-          <View
-            testID="rr-landing-art"
-            style={[styles.imageContainer, { height: artHeight }]}
-          >
-            {ART_LAYERS.map(layer => (
-              <Image
-                key={layer.key}
-                source={layer.source}
-                style={artLayerStyle(layer, artHeight / LANDING_ART_HEIGHT)}
-                resizeMode="contain"
-              />
-            ))}
-          </View>
+          {/* Frame 486: 317x300 archway, scaled down on short screens
+              (landingFit.ts). */}
+          <LandingArt height={artHeight} testID="rr-landing-art" />
 
           {/* Description: Inter 16 palette.gold.subtlest, 317w, centered */}
           <Text
@@ -212,52 +209,6 @@ const ReflectionRoomLandingScreen: React.FC = () => {
 export default ReflectionRoomLandingScreen;
 
 const CONTENT_WIDTH = Math.min(screenWidth - 40, 345);
-
-/**
- * Frame 486 layers, back to front, in Figma points: size and the left edge's
- * offset from the frame's centre line. All sit on the frame's bottom edge.
- */
-const ART_LAYERS = [
-  {
-    key: 'arch-1',
-    source: require('@assets/reflection-room-arch-1.png'),
-    width: 263,
-    height: 300,
-    dx: -131.5,
-  },
-  {
-    key: 'arch-2',
-    source: require('@assets/reflection-room-arch-2.png'),
-    width: 238,
-    height: 282,
-    dx: -119,
-  },
-  {
-    key: 'stairs',
-    source: require('@assets/reflection-room-stairs.png'),
-    width: 183,
-    height: 172,
-    dx: -76.5,
-  },
-  {
-    key: 'arch-3',
-    source: require('@assets/reflection-room-arch-3.png'),
-    width: 213,
-    height: 265,
-    dx: -106.5,
-  },
-] as const;
-
-type ArtLayer = (typeof ART_LAYERS)[number];
-
-/** A layer's absolute box at art scale `k` (1 = Figma size). */
-const artLayerStyle = (layer: ArtLayer, k: number) => ({
-  position: 'absolute' as const,
-  bottom: 0,
-  width: layer.width * k,
-  height: layer.height * k,
-  left: LANDING_ART_WIDTH / 2 + layer.dx * k,
-});
 
 const styles = StyleSheet.create({
   bg: {
@@ -310,12 +261,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Frame 486: 317x300
-  imageContainer: {
-    width: LANDING_ART_WIDTH,
-    height: LANDING_ART_HEIGHT,
-    position: 'relative',
-  },
   // Description: Inter 16 palette.gold.subtlest, 317w, centered
   description: {
     fontFamily: theme.typography.fontFamily.body,
