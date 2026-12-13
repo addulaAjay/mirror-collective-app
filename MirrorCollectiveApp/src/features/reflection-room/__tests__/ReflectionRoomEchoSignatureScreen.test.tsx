@@ -151,6 +151,17 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
     expect(style.gap).toBe(60);
   });
 
+  it('loading shows Figma 7128:7468 body and second paragraph', () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expect(screen.getByText('Your reflection is taking shape.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'You’ll enter your Reflection Room in a moment. This is where the Mirror begins to understand your patterns more clearly.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('renders one card for the §6 snapshot with its line, and no practice CTA', async () => {
     useScenario('section6_rising_high');
     await renderScreen();
@@ -402,6 +413,10 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
         screen.getByText('We’re still reading your latest reflection.'),
       ).toBeTruthy();
       expect(screen.getByTestId('rr-signature-pending-retry')).toBeTruthy();
+      // The pending variant keeps one line (no Figma second paragraph).
+      expect(
+        screen.queryByText(/You’ll enter your Reflection Room/),
+      ).toBeNull();
       EMPTY_RESULT_COPY.forEach(re =>
         expect(screen.queryByText(re)).toBeNull(),
       );

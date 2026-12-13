@@ -340,6 +340,9 @@ export interface MockOptions {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Figma 7961:2322 Spiral tagline, as the backend serves it after B1. */
+const MOCK_SPIRAL_WHY_TEXT =
+  'Growth isn’t linear. Each return brings deeper understanding.';
 
 export class MockRRClientV11 implements RRClientV11 {
   private readonly scenario: MockScenario;
@@ -389,7 +392,10 @@ export class MockRRClientV11 implements RRClientV11 {
         id: `motif_mock_${now.getTime()}`,
         motif_id: answers.q3,
         motif_name: answers.q3.charAt(0).toUpperCase() + answers.q3.slice(1),
-        why_text: 'A mock motif for local development.',
+        why_text:
+          answers.q3 === 'spiral'
+            ? MOCK_SPIRAL_WHY_TEXT
+            : 'A mock motif for local development.',
         assigned_at: now.toISOString(),
         expires_at: new Date(now.getTime() + DAY_MS).toISOString(),
       },

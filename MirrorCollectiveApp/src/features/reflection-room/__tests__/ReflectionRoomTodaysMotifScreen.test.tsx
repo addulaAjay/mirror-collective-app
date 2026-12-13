@@ -112,6 +112,41 @@ describe('ReflectionRoomTodaysMotifScreen', () => {
     });
   });
 
+  it('shows the Spiral description paragraph under the tagline (Figma 7128:6081)', async () => {
+    const { getByTestId } = render(
+      <JourneyProvider>
+        <Seed motif={mockMotif}>
+          <ReflectionRoomTodaysMotifScreen />
+        </Seed>
+      </JourneyProvider>,
+    );
+    await waitFor(() => {
+      expect(getByTestId('rr-motif-description').props.children).toBe(
+        'Spiral suggests you may be working through change, growth, or something you’re still integrating.',
+      );
+    });
+  });
+
+  it('shows the tagline only for a motif without a description', async () => {
+    const compass: MotifPayload = {
+      ...mockMotif,
+      motif_id: 'compass',
+      motif_name: 'Compass',
+      why_text: 'Focus in.',
+    };
+    const { getByText, queryByTestId } = render(
+      <JourneyProvider>
+        <Seed motif={compass}>
+          <ReflectionRoomTodaysMotifScreen />
+        </Seed>
+      </JourneyProvider>,
+    );
+    await waitFor(() => {
+      expect(getByText('Focus in.')).toBeTruthy();
+    });
+    expect(queryByTestId('rr-motif-description')).toBeNull();
+  });
+
   it('VIEW SIGNATURE button replaces nav with EchoSignature', async () => {
     const { getByLabelText } = render(
       <JourneyProvider>

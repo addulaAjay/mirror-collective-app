@@ -66,6 +66,7 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 | State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` (`stateScroll` gap) | 40 below the title row: the title row now sits above every state, so the 180pt drop is gone (it pushed the CTA off an SE screen) | ✓ by design |
 | Error state | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:6806 | `StateBlock` | matches | ✓ |
 | Loading | header, four tuning icons 60 below it, "Your reflection is taking shape." 274 below the header top | 7128:7775 (gap 60) · 7128:7777 · 7128:7803 | `TuningIcons` (same component and reduced-motion handling as quiz Loading and Mirror Moment) · `loadingBlock` gap 60 · body `marginTop` 20 (60 + 70pt icons + 80) | icons and body where Figma puts them; Figma's icon row is a broken 10pt export, the app uses the 70pt icons the other loading screens use | ✓ |
+| Loading second paragraph | Inter Regular 16/24, paragraph-2, 24 under the body | 7128:7806 · 7128:7804 (gap 24) | `ECHO_SIGNATURE.loadingDetail` (= `QUIZ_TUNING.body`) · `loadingMessage` gap `spacing.xl` · `loadingDetail` style | shown on loading only; the pending-analysis variant keeps one line (A1, 2026-12-13) | ✓ |
 | Heading glow (title, state headers, CTA label) | DROP_SHADOW #f0d4a8 30% r10, fades out | 7128:6770 · 7128:6805 | `textShadow.glow` / Button `warmGlow` | **open:** iOS clips the text shadow to the text's own box, so a faint hard-edged box shows behind the glow. Padding the Text by the blur radius did not help (tried and reverted 2026-12-09: the box moved with the glyph run, not the Text frame). Needs a different glow technique app-wide (e.g. a blurred duplicate layer) | ✗ known, app-wide |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–10% compare mismatch. The three-cards frame shows example families. The capture uses the `four_mixed` fixture, which has the same three trends in the backend's order (grief, overwhelm, pressure).
@@ -117,7 +118,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - No-evidence, stale and no-active states. They use the 7128:7137 layout with the handoff copy, and the headers ("NO PATTERNS YET", "NO RECENT REFLECTIONS", "NO LOOPS FOUND") are placeholders.
 - The pending, analysis-error and refresh-failed notice, with its as-of line and Retry.
 - Pending and failed analysis with no loops yet. They reuse the loading (7128:7468, plus a Retry link) and error (7128:6806) layouts with the handoff's processing copy.
-- **Loading:** Figma's icon row renders at 10pt (broken export) and its body copy is from the quiz tuning screen. The app uses the 70pt tuning icons of the other loading screens and only "Your reflection is taking shape."
+- **Loading:** Figma's icon row renders at 10pt (broken export). The app uses the 70pt tuning icons of the other loading screens. Since A1 (Figma takes precedence) it shows both of Figma's paragraphs. The second reuses `QUIZ_TUNING.body`, which has no forced break after "moment.", so it wraps a little differently from Figma.
 - The Figma three-cards frame still implies a practice flow in its user-story note. The handoff removes it (§9).
 
 ## Pitfalls checked (references/pitfalls.md)
@@ -140,6 +141,8 @@ All four rows were re-captured on 2026-12-09 after the Figma alignment (icon box
 | cards, scrolled | ![](reflection-room-echo-signature/se-cards-bottom-rn.png) | OPEN ECHO MAP reached with Maestro `scrollUntilVisible` (100% visible) |
 | empty | ![](reflection-room-echo-signature/se-empty-rn.png) | NO PATTERNS YET + OPEN MIRROR CHAT above the fold |
 | error | ![](reflection-room-echo-signature/se-error-rn.png) | RESULTS NOT AVAILABLE + TRY AGAIN above the fold |
+| loading (A1) | ![](reflection-room-echo-signature/se-loading-rn.png) | second paragraph starts at the fold. Nothing actionable is below it |
+| loading, scrolled (A1) | ![](reflection-room-echo-signature/se-loading-bottom-rn.png) | both paragraphs fully visible, no clipping |
 
 
 ## Transition glyph (2026-12-09)
@@ -165,3 +168,10 @@ Verified on the iPhone 16 Pro against 7128:6439 / 7128:7468 (mock client, QA ent
 - **Header → title:** 40pt from the logo row (`RR_HEADER_GAP`), same as Mirror Moment and now the Map. `empty`, `error` and `analysis-pending` re-captured with the new offset.
 - **Not fixed:** the glow box behind glowing headings and the Button label (see the Spec row).
 - **Re-captured after the alignment (architect follow-up):** `stale`, `analysis-error-empty` and `analysis-pending-empty` on the iPhone 16 Pro; `se-cards`, `se-cards-bottom`, `se-bottom`, `se-empty`, `se-error` and `se-xxxl` (AX5) on the iPhone SE, text size Large unless noted, mock client, QA helpers reverted afterwards. On the SE every card heading now fits on one line ("OVERWHELM - Rising" no longer splits at the hyphen), the icons sit 16pt from their headings, and OPEN ECHO MAP is reached with `scrollUntilVisible` at Large and at AX5.
+
+## Figma copy pass (A1, feat/rr-figma-copy, 2026-12-13)
+
+Product ruled that Figma takes precedence (#19). The loading state now adds Figma's second paragraph, "You’ll enter your Reflection Room in a moment. This is where the Mirror begins to understand your patterns more clearly.", in Inter 16/24, 24 under "Your reflection is taking shape.". The pending-analysis variant still shows one line plus Retry.
+
+`loading` was re-captured on the iPhone 16 Pro and `se-loading` / `se-loading-bottom` on the SE, using the mock client held in loading with a temporary delay that was reverted. In `loading-compare` the copy, fonts and 24pt gap match Figma. Two differences remain, both planned for A3a (#17): the title row and subhead above the state, and the 70pt icons where Figma has its 10pt export.
+

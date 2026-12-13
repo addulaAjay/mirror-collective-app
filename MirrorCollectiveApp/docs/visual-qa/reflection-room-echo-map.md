@@ -103,8 +103,8 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | Card | 329 wide pages 1-2, 345 wide page 3 | 7128:2361 / 2369 / 7961:2328 | default · `InfoPage.wide` | matches | ✓ |
 | Header | line breaks "WHAT IS THE / ECHO MAP?", "HOW TO READ / YOUR ECHO MAP" | 7128:2365 / 2373 | `headerDisplay` | matches | ✓ |
 | Star | page 3 only | 7961:2333 | `star` | matches | ✓ |
-| Page 1 | body 16/24 + italic footer 24 below | 7128:2366 / 2367 | `body` · `footer` | layout matches; copy is the handoff-approved text (differs from Figma on purpose) | ✓ copy |
-| Page 2 | Cormorant Italic 24 sub-line; bulleted list (24 marker column, hanging indent), SemiBold leads, blank line between items; italic footer; back + forward 24 apart | 7128:2374 / 2375 / 2376 / 7961:2343 | `subhead` · `list` + `listMarkers` · nav gap `spacing.xl` | matches; copy is the approved text ("Closer to YOU:" etc.) | ✓ copy |
+| Page 1 | body 16/24 + italic footer 24 below | 7128:2366 / 2367 | `body` · `footer` | Figma copy verbatim since A1 (2026-12-13), double spaces normalised; blank line rendered as a 16pt paragraph gap (Figma 24) | ✓ |
+| Page 2 | Cormorant Italic 24 sub-line; bulleted list (24 marker column, hanging indent), SemiBold leads, blank line between items; italic footer; back + forward 24 apart | 7128:2374 / 2375 / 2376 / 7961:2343 | `subhead` · `list` + `listMarkers` · nav gap `spacing.xl` | Figma copy verbatim since A1: "Distance = influence", Near YOU / Middle orbit / Outer orbit, three-line footer | ✓ |
 | Page 3 | italic sub-line; tight bulleted list with SemiBold High/Medium/Low; footer 16 below the list | 7961:2334 / 2335 / 2336 | `listMarkers` · `compactList` · `footerTight` | matches | ✓ |
 | Clipping | — | — | — | no clipped text on any page | ✓ |
 | Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`map-info1/2/3` re-captured 2026-12-08, architect follow-up) | ✓ |
@@ -135,7 +135,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - **Grey connector for Building history:** no frame; the app uses a dashed grey connector and grey node edge.
 - **Intensity snapping:** frames for 1, 3 and 6 families showing which circle each pattern attaches to, and what an attachment looks like when the circle passes under the node.
 - **Two families with equal intensity** attach to the same circle; each keeps its own connector, node edge and halo colour.
-- **Info overlay copy:** rewritten for V1.1 (distance = strength right now, colour = trend, grey = Building history, six families only, no improvement claims). Needs Product sign-off; the old Figma copy ("As it softens, it moves outward"; "Outer orbit: Easing… Integration happening") contradicted §9/§14.
+- **Info overlay copy:** Figma copy since A1 (Product, 2026-12-13: Figma takes precedence). Risks for Product sign-off: "As it softens, it moves outward" can be visibly false, because the map places patterns by intensity. Nothing explains the trend colours or grey Building history any more.
 - No-evidence, stale, no-active, pending and refresh-failed states use the Signature layouts and handoff copy.
 - **Loading icon order:** Figma 7128:3134 puts the icons in different slots from 7128:2411 (feather upper-left, spiral top, flame upper-right, trend arrow lower-left, droplet bottom, candle lower-right). The app uses the 2411 slots so a family never moves between loading and loaded. Design: update 7128:3134 to match 2411, and confirm whether loading icons should be dimmed.
 
@@ -146,7 +146,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - **Trend colours:** steady and softening have no Figma variable (code-defined `palette.trend.*`); see PLAN §9 "Trend colour variables".
 - **Figma gaps:** the grey dashed Building-history connector and trend-coloured connectors have no Figma frames.
 - **Circle colour vs trend (owner decision):** circles use Figma's fixed colours, so a circle's colour can differ from the attached pattern's trend (FIGMA_VS_HANDOFF #21). Product sign-off needed.
-- **Info overlay copy** is new and needs Product sign-off (PLAN §9).
+- **Info overlay copy** follows Figma 7128:2361 / 7128:2369 since A1 (see the risks above).
 
 ## Pitfalls checked (references/pitfalls.md)
 
@@ -169,6 +169,8 @@ All five rows were re-captured on 2026-12-09 on the current code (after the ring
 | detail | ![](reflection-room-echo-map/se-detail-rn.png) | Pressure card opened by a Maestro tap; card fits with margin |
 | empty | ![](reflection-room-echo-map/se-empty-rn.png) | NO PATTERNS YET + OPEN MIRROR CHAT above the fold |
 | error | ![](reflection-room-echo-map/se-error-rn.png) | RESULTS NOT AVAILABLE + TRY AGAIN above the fold |
+| info 1 (A1) | ![](reflection-room-echo-map/se-map-info1-rn.png) | Figma copy fits the card with no scroll or clipping |
+| info 2 (A1) | ![](reflection-room-echo-map/se-map-info2-rn.png) | list and three-line footer fit, both arrows visible |
 
 
 ## Six fixed circles, legend removed, Transition glyph (2026-12-09, owner decisions)
@@ -230,3 +232,8 @@ Captures that predated the ring, node and label polish were retaken on the curre
 - **iPhone 16 Pro:** `equal-intensity` (every `six_families` loop forced to 0.5 / medium: six guide rings, YOU, one shared family ring at the 0.5 radius, 1pt family rings, softened node borders, cropped icons, title 40pt under the logo row), `detail-building-history` (Agency card opened by a Maestro tap: Building history, first-observed line, MEDIUM INTENSITY), `private-masked` (PRIVATE MODE + REVEAL; legend, footer and CTA stay).
 - **iPhone SE:** `se-six-families`, `se-six-families-cta` (VIEW MIRROR MOMENT reached with `scrollUntilVisible`), `se-detail`, `se-empty`, `se-error`. `se-xxxl` was already current (21:04, after the label fix).
 - Checked by eye: no clipping, every label on one line per word, the CTA reachable on the SE.
+
+## Figma copy pass (A1, feat/rr-figma-copy, 2026-12-13)
+
+Product ruled that Figma takes precedence (a-1, a-2). `ECHO_MAP.infoOverlay1` / `infoOverlay2` now carry the 7128:2361 / 7128:2369 copy verbatim, with Figma's double spaces normalised. `map-info1` / `map-info2` were re-captured on the iPhone 16 Pro and `se-map-info1` / `se-map-info2` on the SE, using the mock client. The text, line breaks, SemiBold leads and the three-line footer match the Figma renders. The compare % is high only because the Figma reference is a card crop and the capture is the full screen. The other differences were already accepted: the GlassCard navy fill, and a 16pt paragraph gap where Figma's blank line is 24.
+

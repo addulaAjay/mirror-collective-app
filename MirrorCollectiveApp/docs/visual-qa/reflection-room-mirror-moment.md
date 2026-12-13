@@ -88,9 +88,9 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | --- | --- | --- | --- | --- | --- |
 | Card | 329 wide, 24 pad, 16 radius, hairline, gold glow | 7128:8835 / 8843 / 8853 | `InfoOverlay` default | matches | ✓ |
 | Star | on all three pages | 7128:8840 / 8848 / 8858 | `star` | matches | ✓ |
-| Page 1 | header, star, body 16/24 | 7128:8839 / 8841 | `body` | layout matches; copy is the approved rewrite (no "2-minute" claim) | ✓ copy |
+| Page 1 | header, star, body 16/24 | 7128:8839 / 8841 | `body` | Figma copy verbatim since A1 (2026-12-13), line separators kept as line breaks | ✓ |
 | Page 2 ("WHEN SHOULD I / USE IT?", found in Dev-Master page 7128:1706) | tight bulleted list, hanging indent, no leads; back + forward 24 apart | 7128:8843 / 8849 / 8850 | `headerDisplay` · `list` + `listMarkers` + `compactList` | matches | ✓ |
-| Page 3 | header, star, body | 7128:8857 / 8859 | `body` | layout matches; copy is the approved §8 text | ✓ copy |
+| Page 3 | header, star, body | 7128:8857 / 8859 | `body` | Figma copy verbatim since A1 (2026-12-13) | ✓ |
 | Clipping | — | — | — | no clipped text | ✓ |
 | Scrim | dims the whole screen, like the landing overlay | — | `InfoOverlay` rendered after the `SafeAreaView`, as the last child of `BackgroundWrapper` | status bar and home-indicator strips now dimmed (`moment-info1/2/3` re-captured 2026-12-08, architect follow-up) | ✓ |
 | Screen readers | only the card is reachable while open | — | header + content wrapper sets `accessibilityElementsHidden` / `importantForAccessibility="no-hide-descendants"` (TalkBack ignores `accessibilityViewIsModal`) | pinned by the screen's unit test | ✓ |
@@ -126,7 +126,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 ## Known gaps / reviewer notes (for the PR body)
 
 - **Older app builds lose the V1 Mirror Moment / practice route** (`ReflectionRoomPracticeOverlay` screen removed; the overlay is now in-screen). Acceptable: Reflection Room has no real users yet.
-- **Copy needing Product sign-off:** overlay header "YOUR PRACTICE", the four outcome messages, Helpful wording, and info page 1 and 3 rewrites (no "2-minute" claim; page 3 now says a practice never changes patterns by itself, per §8).
+- **Copy needing Product sign-off:** overlay header "YOUR PRACTICE", the four outcome messages, Helpful wording. Info pages 1 and 3 follow Figma since A1 (Product, 2026-12-13). Risk for sign-off: page 3 says a Mirror Moment "updates your Reflection Room", but patterns still change only from chat.
 - **§14 Private Mode** is not applicable / deferred (no Private Mode in the app; PLAN §9). The V1 overlay's never-enabled Reveal gate was removed with it.
 - **Backend dependency:** recommend/complete are exercised against the mock client; the real B7 endpoints must return `cooldown_active` with `next_eligible_at`, `no_eligible_practice`, `stale_snapshot` in the error envelope the client already parses.
 
@@ -166,6 +166,8 @@ Background rows: **Figma outdated — owner decision: flat dark like Login.**
 | selected | ![](reflection-room-mirror-moment/se-selected-rn.png) | CONTINUE enabled, reachable |
 | practice overlay | ![](reflection-room-mirror-moment/se-overlay-rn.png) | card, helpful row and DONE all on screen; no clipping |
 | Practice Complete | ![](reflection-room-mirror-moment/se-completion-rn.png) | title one line, both buttons on screen |
+| info 1 (A1) | ![](reflection-room-mirror-moment/se-moment-info1-rn.png) | Figma copy and line breaks fit the card, no clipping |
+| info 3 (A1) | ![](reflection-room-mirror-moment/se-moment-info3-rn.png) | fits, back arrow visible |
 
 ## Checklist
 
@@ -175,3 +177,8 @@ Background rows: **Figma outdated — owner decision: flat dark like Login.**
 - [x] Existing components reused; Code Connect present for each (`Button`)
 - [x] `npx eslint` clean on touched files
 - [x] Behavior section confirmed with design/product (handoff V1.1 + PLAN.md §2 decisions; copy sign-off listed above)
+
+## Figma copy pass (A1, feat/rr-figma-copy, 2026-12-13)
+
+Product ruled that Figma takes precedence (a-3, a-4). `MIRROR_MOMENT.infoOverlay1` / `infoOverlay3` now carry the 7128:8835 / 7128:8853 copy verbatim. `moment-info1` / `moment-info3` were re-captured on the iPhone 16 Pro and `se-moment-info1` / `se-moment-info3` on the SE, using the mock client. The text and line breaks match the Figma renders line for line. The compare % is high only because the Figma reference is a card crop and the capture is the full screen. The other differences were already accepted: the GlassCard fill, and a 16pt paragraph gap. The practice overlay and Practice Complete copy is unchanged here and moves to Figma in A2.
+

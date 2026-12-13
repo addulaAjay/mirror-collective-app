@@ -4,7 +4,8 @@
  * (7128:5771) and "Today's motif - error" (7128:6104).
  *
  * Shown after a successful quiz (handoff V1.1 §9): the assigned motif, its
- * one-liner (`why_text`) and VIEW ECHO SIGNATURE. A failed or abandoned quiz
+ * tagline (`why_text`), the app-local description paragraph when the motif
+ * has one (Figma 7128:6081, Spiral only so far) and VIEW ECHO SIGNATURE. A failed or abandoned quiz
  * lands on the error state, whose RETAKE QUIZ goes straight back to the quiz;
  * the previous motif session, if any, is untouched (§8).
  */
@@ -67,6 +68,8 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
 
   const retake = () => navigation.replace('ReflectionRoomQuiz');
   const [showInfo, setShowInfo] = useState(false);
+  const description =
+    motif == null ? undefined : TODAYS_MOTIF.description[motif.motif_id];
 
   if (route.params?.error === true || motif == null) {
     return <ErrorState onRetry={retake} />;
@@ -121,7 +124,12 @@ const ReflectionRoomTodaysMotifScreen: React.FC = () => {
                 />
               </View>
 
-              <Text style={styles.oneLiner}>{motif.why_text}</Text>
+              <Text style={styles.tagline}>{motif.why_text}</Text>
+              {description ? (
+                <Text style={styles.description} testID="rr-motif-description">
+                  {description}
+                </Text>
+              ) : null}
             </View>
 
             <Button
@@ -224,11 +232,22 @@ const styles = StyleSheet.create({
     textShadowOffset: textShadow.glowStrong.offset,
     textShadowRadius: textShadow.glowStrong.radius,
   },
-  // Body S Bold Italic 16/24, paragraph-2. SemiBold Italic isn't bundled;
-  // Medium Italic is the closest weight (font gap in the QA report).
-  oneLiner: {
+  // Figma 7961:2322: Inter SemiBold Italic 16/24, paragraph-2. SemiBold
+  // Italic isn't bundled; Medium Italic is the closest weight (font gap in
+  // the QA report).
+  tagline: {
     fontFamily: fontFamily.bodyMediumItalic,
     fontStyle: 'italic',
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
+    color: theme.colors.text.paragraph2,
+    textAlign: 'center',
+    alignSelf: 'stretch',
+  },
+  // Figma 7128:6081: Body S 16/24, paragraph-2, 24 under the tagline
+  // (the content column gap).
+  description: {
+    fontFamily: fontFamily.body,
     fontSize: fontSize.s,
     lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph2,

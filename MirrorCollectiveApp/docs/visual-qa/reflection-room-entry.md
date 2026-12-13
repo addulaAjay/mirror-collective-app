@@ -27,7 +27,7 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 - **Quiz result:** the session is saved only after the quiz returns successfully. A failed submit shows the motif error state, and RETAKE QUIZ goes back to the quiz entry. A previous session is kept.
 - **Recalibrate** (hub): a voluntary retake. It opens the quiz without clearing the current session, which is replaced only when the retake succeeds. There is no manual motif override.
 - **Hub:** tapping the motif opens Echo Signature, OPEN ECHO MAP opens the Map, and MIRROR MOMENT opens Mirror Moment.
-- **Motif room:** shows the motif, its one-liner and VIEW ECHO SIGNATURE.
+- **Motif room:** shows the motif, its tagline (server `why_text`), the app-local description when the motif has one (`TODAYS_MOTIF.description`, Spiral only until Product supplies the rest) and VIEW ECHO SIGNATURE.
 
 ## Spec (acceptance test)
 
@@ -45,8 +45,8 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 | Motif title row | spacer · Heading L 32/40 · info 24 | 7959:2278 | `fontSize['3xl']` · `lineHeight.xxl` | matches | ✓ |
 | Motif name | Heading XL 40/52, glow 16 #F0D4A8 | 7128:6079 | 40/52 const · `textShadow.glowStrong` | matches | ✓ |
 | Motif glyph | 240×240 | 7128:6080 | `GLYPH_SIZE` | 240 | ✓ |
-| Motif one-liner | Body S Bold Italic 16/24, paragraph-2 | 7961:2322 | `bodyMediumItalic` + italic | italic, medium weight | ✓ font gap |
-| Motif description | Body S 16/24 | 7128:6081 | — | not shown: the contract has one `why_text` | designer list |
+| Motif tagline | Inter SemiBold Italic 16/24, paragraph-2, centred | 7961:2322 | `bodyMediumItalic` + italic (`styles.tagline`) | Figma Spiral tagline (mock), italic, medium weight | ✓ font gap |
+| Motif description | Inter Regular 16/24, paragraph-2, centred, 24 under the tagline | 7128:6081 | `fontFamily.body` · `fontSize.s` · `lineHeight.m`, content gap `spacing.xl` (`TODAYS_MOTIF.description`) | Spiral copy verbatim, 24 under the tagline (A1, 2026-12-13) | ✓ |
 | Motif CTA | Component 5, Heading S 24/28, 12/16 padding | 7128:6082 | `Button primary L` | full label, not clipped | ✓ |
 | Motif spacing | 40 below header, ~24 between items, 40 to CTA | 7128:6075/6077 | `spacing.xxxl` · `spacing.xl` | matches | ✓ |
 | Error header | Heading M 28/32, glow | 7128:6412 | `fontSize['2xl']` · `textShadow.glow` | matches | ✓ |
@@ -98,7 +98,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 ## For the designer
 
 1. Recalibrate on the hub has no frame. It's implemented as a link-style button under the reset note.
-2. Today's Motif shows a tagline and a description; the API returns one `why_text` per motif. Confirm one line, or supply both lines for all 11 motifs.
+2. Today's Motif: the tagline is the server `why_text` (Figma taglines after backend B1); the second paragraph is app-local and exists for Spiral only. Product to supply it for the other 10 motifs.
 3. Mirror Moment card labels in Figma (e.g. "EASE PRESSURE" on Pressure / steady) differ from the handoff table ("Reclaim Balance"). The app follows the handoff.
 
 ## Figma parity pass (fix/rr-figma-parity, 2026-12-09)
@@ -130,7 +130,8 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | --- | --- | --- |
 | hub | ![](reflection-room-entry/se-home-cta-rn.png) | fits to MIRROR MOMENT; reset note + RECALIBRATE below the fold |
 | hub, scrolled | ![](reflection-room-entry/se-home-recalibrate-rn.png) | RECALIBRATE reachable by scroll |
-| Today's Motif | ![](reflection-room-entry/se-motif-rn.png) | fits, VIEW ECHO SIGNATURE on screen |
+| Today's Motif | ![](reflection-room-entry/se-motif-rn.png) | tagline + Spiral description fit with no clipping; since A1 VIEW ECHO SIGNATURE sits below the fold |
+| Today's Motif, scrolled | ![](reflection-room-entry/se-motif-cta-rn.png) | VIEW ECHO SIGNATURE reachable by scroll |
 | Today's Motif info | ![](reflection-room-entry/se-motif-info-rn.png) | no clipping |
 | Today's Motif error | ![](reflection-room-entry/se-motif-error-rn.png) | fits |
 | tuning (loading) | ![](reflection-room-entry/se-tuning-rn.png) | fits (captured mid-stagger: the 4th icon is still scaling in) |
@@ -143,3 +144,10 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - [x] Existing components reused; Code Connect present for `Button`
 - [x] `npx eslint` clean on touched files (one existing `no-void` warning in Loading)
 - [x] Behavior section confirmed with product (handoff V1.1 + PLAN.md decisions)
+
+## Figma copy pass (A1, feat/rr-figma-copy, 2026-12-13)
+
+Product ruled that Figma takes precedence over the handoff for the Reflection Room. Today's Motif now follows 7128:5771: the tagline (server `why_text`) styled Inter Medium Italic 16/24 as the SemiBold Italic stand-in, then the app-local Spiral description in Inter Regular 16/24, 24 under it. Motifs without a description show the tagline only.
+
+Captured on iPhone 16 Pro (`motif`) and iPhone SE 3rd gen (`se-motif`, `se-motif-cta`) with the RR mock client (Spiral returns the Figma tagline). In `motif-compare` the copy, wrapping, font sizes and the 24pt gaps match Figma. The whole column sits about 12pt lower because the header is taller than Figma's, which was already the case before this pass.
+

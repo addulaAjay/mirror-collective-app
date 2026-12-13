@@ -363,13 +363,18 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
     expect(new Set(colours).size).toBe(3);
   });
 
-  it('explains the map without claiming improvement from distance or trend', async () => {
+  it('info pages show the Figma 7128:2361 / 7128:2369 copy', async () => {
     useScenario('six_families');
     await renderScreen();
     fireEvent.press(screen.getByLabelText('About the Echo Map'));
-    const page1 = screen.getByText(/Each pattern sits closer to YOU/).props
-      .children as string;
+    expect(
+      screen.getByText(/^The Echo Map shows how your inner patterns move/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('This isn’t a score. It’s awareness — made visible.'),
+    ).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Next'));
+    expect(screen.getByText('Distance = influence')).toBeTruthy();
     // Page 2 is a list: each line is a Text with a SemiBold lead nested in
     // it, so read every line's full text (lead + rest).
     const lineText = (node: unknown): string => {
@@ -379,18 +384,19 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
         ?.props?.children;
       return children === undefined ? '' : lineText(children);
     };
-    const page2 = ['Closer to YOU:', 'Further out:', 'Colour shows the trend:']
-      .map(lead => lineText(screen.getByText(lead).parent?.props.children))
-      .join('\n');
-    expect(page2).toMatch(/Closer to YOU: stronger right now\./);
-    [page1, page2].forEach(text => {
-      expect(text).not.toMatch(/softens, it moves outward/);
-      expect(text).not.toMatch(/Integration/);
-      expect(text).not.toMatch(/no longer in control/);
-      expect(text).not.toMatch(/Easing/);
-      expect(text).not.toMatch(/clarity|confidence|stress/i);
-    });
-    expect(page2).toMatch(/Building history/);
+    const page2 = ['Near YOU:', 'Middle orbit:', 'Outer orbit:'].map(lead =>
+      lineText(screen.getByText(lead).parent?.props.children),
+    );
+    expect(page2).toEqual([
+      'Near YOU: Actively shaping how you feel, think, or react right now.',
+      'Middle orbit: Still present, but no longer in control.',
+      'Outer orbit: Easing. Less pull. Integration happening.',
+    ]);
+    expect(
+      screen.getByText(
+        'Patterns move as you do.\nSmall shifts add up.\nThis map isn’t you — it reflects what you’re working through.',
+      ),
+    ).toBeTruthy();
   });
 
   it("shows Figma's footer instead of a legend (owner decision, 7128:2793)", async () => {
