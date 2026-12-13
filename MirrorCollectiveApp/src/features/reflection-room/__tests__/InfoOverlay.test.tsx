@@ -167,6 +167,85 @@ describe('InfoOverlay — bulleted lists', () => {
   });
 });
 
+// iPhone SE, 1.1.3 simulator pass: Echo Map info page 3 ("WHAT IS
+// INTENSITY?") cut its footer mid-sentence and swiping inside the card did
+// nothing. The ScrollView was sized correctly; it sat inside the scrim
+// Pressable (plus a no-op Pressable that swallowed card taps), which took the
+// touch responder so the pan never became a scroll (pitfall P10).
+describe('InfoOverlay — long content scrolls inside the card', () => {
+  const flat = (s: unknown): Record<string, unknown> =>
+    Array.isArray(s)
+      ? Object.assign({}, ...s.filter(Boolean).map(flat))
+      : ((s ?? {}) as Record<string, unknown>);
+
+  const longPage: InfoPage = {
+    header: 'WHAT IS INTENSITY?',
+    star: true,
+    subhead: 'Intensity reflects how strongly a pattern is showing up.',
+    list: [{ lead: 'High:', text: 'stronger pull.' }],
+    footer: 'Echo map isn’t you — it reflects what you’re working through.',
+  };
+
+  const renderLong = (onDismiss = jest.fn()) =>
+    render(<InfoOverlay pages={[longPage, pages[0]]} onDismiss={onDismiss} />);
+
+  // Host-tree ancestors of the card's ScrollView.
+  const ancestorsOf = (node: { parent: unknown }) => {
+    const out: { type: unknown; props: Record<string, unknown> }[] = [];
+    let p = node.parent as {
+      type: unknown;
+      props: Record<string, unknown>;
+      parent: unknown;
+    } | null;
+    while (p) {
+      out.push(p);
+      p = p.parent as typeof p;
+    }
+    return out;
+  };
+
+  it('has no pressable ancestor that could take the scroll gesture', () => {
+    const { getByTestId } = renderLong();
+    const scroll = getByTestId('info-scroll');
+    const grabbers = ancestorsOf(scroll).filter(
+      a =>
+        a.type === 'Pressable' ||
+        typeof a.props.onPress === 'function' ||
+        typeof a.props.onStartShouldSetResponder === 'function' ||
+        typeof a.props.onResponderGrant === 'function',
+    );
+    expect(grabbers).toHaveLength(0);
+  });
+
+  it('is a scroll-enabled ScrollView that shrinks inside a height-capped card', () => {
+    const { getByTestId } = renderLong();
+    const scroll = getByTestId('info-scroll');
+    expect(scroll.props.scrollEnabled).not.toBe(false);
+    expect(flat(scroll.props.style).flexShrink).toBe(1);
+    expect(flat(scroll.props.style).flexGrow).toBe(0);
+    const slot = flat(getByTestId('info-card-slot').props.style);
+    expect(slot.maxHeight).toBeDefined();
+  });
+
+  it('keeps the footer inside the ScrollView and the arrows outside it', () => {
+    const { getByTestId, getByText, getByLabelText } = renderLong();
+    const scroll = getByTestId('info-scroll');
+    const inScroll = (n: { parent: unknown }) =>
+      ancestorsOf(n).some(a => a === (scroll as unknown));
+    expect(inScroll(getByText(longPage.footer as string))).toBe(true);
+    expect(inScroll(getByLabelText('Next'))).toBe(false);
+  });
+
+  it('dismisses on a scrim tap but not on a tap inside the card', () => {
+    const onDismiss = jest.fn();
+    const { getByTestId, getByText } = renderLong(onDismiss);
+    fireEvent.press(getByText(longPage.footer as string));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId('info-scrim'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
 // Dev-Master 7959:2267 sets the two Motif paragraphs as separate text nodes.
 it('renders blank-line separated body text as separate paragraphs', () => {
   const { getByText } = render(

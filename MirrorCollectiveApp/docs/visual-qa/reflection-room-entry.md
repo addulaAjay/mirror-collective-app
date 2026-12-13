@@ -132,7 +132,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | hub, scrolled | ![](reflection-room-entry/se-home-recalibrate-rn.png) | RECALIBRATE reachable by scroll |
 | Today's Motif | ![](reflection-room-entry/se-motif-rn.png) | tagline + Spiral description fit with no clipping; since A1 VIEW ECHO SIGNATURE sits below the fold |
 | Today's Motif, scrolled | ![](reflection-room-entry/se-motif-cta-rn.png) | VIEW ECHO SIGNATURE reachable by scroll |
-| Today's Motif info | ![](reflection-room-entry/se-motif-info-rn.png) | no clipping |
+| Today's Motif info | ![](reflection-room-entry/se-motif-info-rn.png) | no clipping (re-captured 2026-12-13 after the scroll fix: fits, no scroll needed) |
 | Today's Motif error | ![](reflection-room-entry/se-motif-error-rn.png) | fits |
 | tuning (loading) | ![](reflection-room-entry/se-tuning-rn.png) | fits (captured mid-stagger: the 4th icon is still scaling in) |
 
@@ -154,3 +154,9 @@ Captured on iPhone 16 Pro (`motif`) and iPhone SE 3rd gen (`se-motif`, `se-motif
 ## Shared state offset (A3a, feat/rr-figma-state-layouts, 2026-12-13)
 
 The Today's Motif error's 180pt drop (7128:6408) moved to the shared `RR_STATE_TOP_GAP` in `components/layout.ts` (now also used by Echo Signature, Echo Map and Mirror Moment). It is rounded like `RR_HEADER_GAP` (P9), so it can differ by under 1pt. `motif-error` re-captured on the iPhone 16 Pro: identical to the previous capture by eye (compare 4.8%, status-bar and background differences as before).
+
+## Info overlay scroll fix (fix/rr-info-overlay-scroll, 2026-12-13)
+
+The shared `InfoOverlay` wrapped its card `ScrollView` in the tap-to-dismiss scrim `Pressable`, which took the touch responder, so long pages could not be scrolled. On the SE the Echo Map "WHAT IS INTENSITY?" footer was unreachable (pitfall P10). The scrim is now a sibling `Pressable` behind the card, and the card slot is a plain `View`. No style values changed. Full write-up and SE captures: [Echo Map report](reflection-room-echo-map.md#info-overlay-scroll-fix-fixrr-info-overlay-scroll-2026-12-13).
+
+Re-captured after the fix with the mock client: `motif-info-rn.png` (iPhone 16 Pro) has the card unchanged versus the previous capture, and `se-motif-info-rn.png` (SE) fits without scrolling.

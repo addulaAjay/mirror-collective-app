@@ -156,23 +156,29 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
   );
 
   return (
-    // accessible={false}: a pressable is one accessibility element by
-    // default, which hid the card's text, × and arrows from VoiceOver.
-    // Screen readers close with the × (or the escape gesture).
-    <Pressable
+    <View
       style={styles.scrim}
-      onPress={onDismiss}
-      accessible={false}
       accessibilityViewIsModal
       onAccessibilityEscape={onDismiss}
     >
+      {/* Tap-to-dismiss scrim is a SIBLING behind the card, never an
+          ancestor of it: a Pressable around the card took the touch
+          responder, so swipes never scrolled long copy (pitfall P10, iPhone
+          SE Echo Map "WHAT IS INTENSITY?"). Taps on the card don't reach it.
+          accessible={false}: screen readers close with the × (or the escape
+          gesture). */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onDismiss}
+        accessible={false}
+        testID="info-scrim"
+      />
       {/* The height cap lives on this slot, a direct child of the
           full-screen scrim; on the card it resolved against a content-sized
           wrapper and clipped long copy. */}
-      <Pressable
-        onPress={() => {}}
+      <View
         style={[styles.cardSlot, { width: cardWidth }]}
-        accessible={false}
+        testID="info-card-slot"
       >
         <GlassCard
           padding={spacing.xl}
@@ -180,6 +186,7 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
           style={styles.card}
         >
           <ScrollView
+            testID="info-scroll"
             style={styles.scroll}
             bounces={false}
             showsVerticalScrollIndicator={false}
@@ -276,8 +283,8 @@ const InfoOverlay: React.FC<InfoOverlayProps> = ({
             </View>
           )}
         </GlassCard>
-      </Pressable>
-    </Pressable>
+      </View>
+    </View>
   );
 };
 
