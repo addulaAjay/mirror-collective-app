@@ -26,8 +26,8 @@ import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
 import InfoOverlay from '@features/reflection-room/components/InfoOverlay';
 import {
-  LOGO_HEADER_PAD,
   RR_HEADER_GAP,
+  RR_STATE_TOP_GAP,
 } from '@features/reflection-room/components/layout';
 import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import {
@@ -58,7 +58,6 @@ const GLYPH_SIZE = 240; // Figma 7128:6080
 const MOTIF_NAME_SIZE = 40; // Figma "Heading XL" — no fontSize token at 40
 const MOTIF_NAME_LINE = 52; // 40 × 1.3
 const CONTENT_WIDTH = scale(345);
-const ERROR_TOP_GAP = 180; // Figma 7128:6408: header → message block
 const ERROR_CTA_GAP = 112; // Figma 7128:6410: message bottom (120) → CTA top (232)
 
 const ReflectionRoomTodaysMotifScreen: React.FC = () => {
@@ -254,10 +253,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     alignSelf: 'stretch',
   },
-  // Figma 7128:6408 / 7128:6410.
+  // Figma 7128:6408 (180 from the header to the message) / 7128:6410.
   errorScroll: {
     alignItems: 'center',
-    paddingTop: ERROR_TOP_GAP - LOGO_HEADER_PAD,
+    paddingTop: RR_STATE_TOP_GAP,
     paddingBottom: spacing.xxxl,
     gap: ERROR_CTA_GAP,
   },

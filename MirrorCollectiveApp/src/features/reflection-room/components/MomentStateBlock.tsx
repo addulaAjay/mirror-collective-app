@@ -4,6 +4,8 @@
  * header, the four-arch tuning icons 7128:9561, "Please wait.") and 7128:8894 (error: header, body, CTA,
  * 40 gap). The no-evidence / stale / no-active messages reuse the error
  * layout with the Echo Signature copy (handoff V1.1 §14), as on Echo Map.
+ * Neither has a title row, so each keeps its own screen-reader heading (and
+ * loading a polite live region).
  */
 
 import React from 'react';
@@ -34,7 +36,11 @@ export const MomentLoadingBlock: React.FC<MomentLoadingBlockProps> = ({
   onRetry,
   retryLabel,
 }) => (
-  <View style={styles.block} accessibilityLiveRegion="polite">
+  <View
+    style={styles.block}
+    accessibilityLiveRegion="polite"
+    testID="rr-moment-loading"
+  >
     <Text style={styles.header} accessibilityRole="header">
       {MIRROR_MOMENT.loadingHeader}
     </Text>

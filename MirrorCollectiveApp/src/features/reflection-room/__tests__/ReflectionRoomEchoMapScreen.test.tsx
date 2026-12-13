@@ -49,7 +49,10 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import {
+  RR_HEADER_GAP,
+  RR_STATE_TOP_GAP,
+} from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoMapScreen from '@screens/reflectionRoom/ReflectionRoomEchoMapScreen';
 import { borderWidth, fontFamily, fontSize, lineHeight, palette } from '@theme';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
@@ -62,6 +65,7 @@ import {
   getSnapshotStore,
 } from '../v11';
 import fourMixed from '../v11/__fixtures__/four_mixed.json';
+import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
 import sixFamilies from '../v11/__fixtures__/six_families.json';
 import {
   MockRRClientV11,
@@ -71,6 +75,7 @@ import {
 import type { RRClientV11 } from '../v11/client';
 import { nodeLabelFont } from '../v11/mapNodeLabel';
 import { MockPrefsClient } from '../v11/preferences';
+import { LOOP_FAMILIES } from '../v11/types';
 
 function useScenario(scenario: MockScenario): void {
   __setRRClientV11ForTests(new MockRRClientV11({ scenario, latencyMs: 0 }));
@@ -694,12 +699,81 @@ describe('ReflectionRoomEchoMapScreen (rr-1.1)', () => {
   });
 });
 
-describe('ReflectionRoomEchoMapScreen — empty state keeps navigation', () => {
-  it('no evidence: Back and the info icon are still offered', async () => {
-    useScenario('insufficient_evidence');
+// Figma 7128:3134 / 7128:2795 have no Back · title · info row; the unframed
+// states share the layout (deliberate exception, FIGMA_VS_HANDOFF #17).
+describe('ReflectionRoomEchoMapScreen — state layouts drop the title row', () => {
+  function scrollPad(): unknown {
+    const [sv] = screen.UNSAFE_root.findAll(
+      n => (n.type as unknown) === 'ScrollView',
+    );
+    return flatten(sv.props.contentContainerStyle).paddingTop;
+  }
+  function expectRowless(): void {
+    expect(screen.queryByLabelText('Back')).toBeNull();
+    expect(screen.queryByLabelText('About the Echo Map')).toBeNull();
+    expect(screen.queryByText('ECHO MAP')).toBeNull();
+    expect(
+      screen.queryByText('See what’s repeating, and ready to change.'),
+    ).toBeNull();
+  }
+
+  it('loading: the heading takes the title position (7128:3134), no row or subhead', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    expect(screen.getByText('YOUR ECHO MAP IS LOADING...')).toBeTruthy();
+    expectRowless();
+    expect(scrollPad()).toBe(RR_HEADER_GAP);
+  });
+
+  it('loading keeps a screen-reader heading in a live region', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    expect(
+      screen.getByText('YOUR ECHO MAP IS LOADING...').props.accessibilityRole,
+    ).toBe('header');
+    expect(
+      screen.getByTestId('rr-map-loading').props.accessibilityLiveRegion,
+    ).toBe('polite');
+  });
+
+  it('analysis pending with nothing to show: loading layout, no row', async () => {
+    useSnapshots({ ...insufficientEvidence, analysis_status: 'pending' });
     await renderScreen();
-    fireEvent.press(screen.getByLabelText('Back'));
-    expect(mockGoBack).toHaveBeenCalled();
+    expect(screen.getByText('YOUR ECHO MAP IS LOADING...')).toBeTruthy();
+    expectRowless();
+    expect(scrollPad()).toBe(RR_HEADER_GAP);
+  });
+
+  it('error: message 180 below the header (7128:2795), no title row', async () => {
+    useSnapshots(new Error('offline'));
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expectRowless();
+    expect(scrollPad()).toBe(RR_STATE_TOP_GAP);
+  });
+
+  it.each(['no_active', 'insufficient_evidence', 'stale'] as const)(
+    '%s: message 180 below the header, no title row',
+    async scenario => {
+      useScenario(scenario);
+      await renderScreen();
+      expectRowless();
+      expect(scrollPad()).toBe(RR_STATE_TOP_GAP);
+    },
+  );
+
+  it('no active keeps the handoff copy and OPEN MIRROR CHAT (no Figma frame)', async () => {
+    useScenario('no_active');
+    await renderScreen();
+    expect(screen.getByText('NO LOOPS FOUND')).toBeTruthy();
+    expect(screen.queryByText('GO HOME')).toBeNull();
+    expect(screen.getByText('OPEN MIRROR CHAT')).toBeTruthy();
+  });
+
+  it('the map keeps the title row', async () => {
+    useScenario('six_families');
+    await renderScreen();
+    expect(screen.getByLabelText('Back')).toBeTruthy();
     expect(screen.getByLabelText('About the Echo Map')).toBeTruthy();
   });
 });
@@ -715,7 +789,51 @@ describe('Echo Map — layout', () => {
     icons.forEach(i => expect(flatten(i.props.style).opacity).toBe(0.5));
   });
 
-  it('puts the title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
+  it('loading skeleton draws six full-strength 1pt amber rings (7128:3467–3472)', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    const rings = screen.UNSAFE_root.findAll(
+      n => (n.props as { testID?: string }).testID === 'rr-map-skeleton-ring',
+    ).map(n => n.props as SvgProps);
+    expect(rings).toHaveLength(6);
+    rings.forEach(r => {
+      expect(r.stroke).toBe(palette.gold.dark);
+      expect(r.strokeWidth).toBe(borderWidth.regular);
+      expect(r.strokeOpacity ?? 1).toBe(1);
+    });
+  });
+
+  it('loading skeleton puts each icon in its 7128:3134 slot, connector from its own ring', () => {
+    useScenario('six_families');
+    render(<ReflectionRoomEchoMapScreen />);
+    const centre = (family: string) => {
+      const n = svgPart(`rr-map-skeleton-node-${family}`) as unknown as {
+        style: unknown;
+      };
+      const st = flatten(n.style) as {
+        left: number;
+        top: number;
+        width: number;
+      };
+      return { x: st.left + st.width / 2, y: st.top + st.width / 2 };
+    };
+    const transition = centre('transition');
+    const overwhelm = centre('overwhelm');
+    const selfSilencing = centre('self_silencing');
+    const grief = centre('grief');
+    // Spiral on top, drop at the bottom, feather upper-left, candle lower-right.
+    expect(transition.y).toBeLessThan(selfSilencing.y);
+    expect(overwhelm.y).toBeGreaterThan(grief.y);
+    expect(selfSilencing.x).toBeLessThan(transition.x);
+    expect(grief.x).toBeGreaterThan(overwhelm.x);
+    LOOP_FAMILIES.forEach(f => {
+      const c = svgPart(`rr-map-skeleton-connector-${f}`);
+      expect(c.stroke).toBe(palette.gold.dark);
+      expect(c.strokeWidth).toBe(borderWidth.thin);
+    });
+  });
+
+  it('puts the map title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
     useScenario('six_families');
     await renderScreen();
     const pads = screen.UNSAFE_root.findAll(

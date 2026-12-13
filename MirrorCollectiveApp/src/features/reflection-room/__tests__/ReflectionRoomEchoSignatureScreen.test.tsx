@@ -49,7 +49,11 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
-import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import {
+  RR_HEADER_GAP,
+  RR_LOADING_TOP_GAP,
+  RR_STATE_TOP_GAP,
+} from '@features/reflection-room/components/layout';
 import ReflectionRoomEchoSignatureScreen from '@screens/reflectionRoom/ReflectionRoomEchoSignatureScreen';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
@@ -315,15 +319,21 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
     });
   });
 
-  it('no active families: describes the evidence, not the person', async () => {
+  // Figma 7128:7137 wins over the handoff (Product, 2026-12-13).
+  it('no active families: Figma none-found copy and GO HOME (7128:7137)', async () => {
     useScenario('no_active');
     await renderScreen();
+    expect(screen.getByText('NO LOOPS FOUND')).toBeTruthy();
+    expect(screen.getByText('All quiet for now.')).toBeTruthy();
     expect(
-      screen.getByText(
+      screen.queryByText(
         'No strong patterns to show from your recent reflections.',
       ),
-    ).toBeTruthy();
-    expect(screen.queryByText(/quiet|calm/i)).toBeNull();
+    ).toBeNull();
+    expect(screen.queryByLabelText('Open Mirror Chat')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Go home'));
+    expect(mockNavigate).toHaveBeenCalledWith('TalkToMirror');
+    expect(screen.getByText('GO HOME')).toBeTruthy();
   });
 
   it('analysis pending: keeps the cards and says analysis is still running', async () => {
@@ -533,13 +543,67 @@ describe('ReflectionRoomEchoSignatureScreen (rr-1.1)', () => {
   });
 });
 
-describe('ReflectionRoomEchoSignatureScreen — empty state keeps navigation', () => {
-  it('no evidence: Back and the info icon are still offered', async () => {
-    useScenario('insufficient_evidence');
+// Figma 7128:7468 / 7128:6806 / 7128:7137 have no Back · title · info row;
+// the unframed states share the layout (deliberate exception,
+// FIGMA_VS_HANDOFF #17). Home stays in the header.
+describe('ReflectionRoomEchoSignatureScreen — state layouts drop the title row', () => {
+  function stateScrollPad(): unknown {
+    const [sv] = screen.UNSAFE_getAllByType(ScrollView);
+    return Object.assign({}, ...[sv.props.contentContainerStyle].flat(Infinity))
+      .paddingTop;
+  }
+  function expectRowless(): void {
+    expect(screen.queryByLabelText('Back')).toBeNull();
+    expect(screen.queryByLabelText('About Echo Signature')).toBeNull();
+    expect(screen.queryByText('ECHO SIGNATURE')).toBeNull();
+    expect(
+      screen.queryByText('Recognize and implement any changes in your life.'),
+    ).toBeNull();
+  }
+
+  it('loading: heading 85 below the header (7128:7468), no title row', () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expectRowless();
+    expect(stateScrollPad()).toBe(RR_LOADING_TOP_GAP);
+  });
+
+  it('loading keeps a screen-reader heading in a live region', () => {
+    useScenario('section6_rising_high');
+    render(<ReflectionRoomEchoSignatureScreen />);
+    expect(
+      screen.getByText('YOUR ECHO SIGNATURE IS LOADING...').props
+        .accessibilityRole,
+    ).toBe('header');
+    expect(
+      screen.getByTestId('rr-signature-loading').props.accessibilityLiveRegion,
+    ).toBe('polite');
+  });
+
+  it('error: message 180 below the header (7128:6806), no title row', async () => {
+    useSnapshots(OFFLINE());
     await renderScreen();
-    fireEvent.press(screen.getByLabelText('Back'));
-    expect(mockGoBack).toHaveBeenCalled();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expectRowless();
+    expect(stateScrollPad()).toBe(RR_STATE_TOP_GAP);
+  });
+
+  it.each(['no_active', 'insufficient_evidence', 'stale'] as const)(
+    '%s: message 180 below the header, no title row',
+    async scenario => {
+      useScenario(scenario);
+      await renderScreen();
+      expectRowless();
+      expect(stateScrollPad()).toBe(RR_STATE_TOP_GAP);
+    },
+  );
+
+  it('cards keep the title row', async () => {
+    useScenario('section6_rising_high');
+    await renderScreen();
+    expect(screen.getByLabelText('Back')).toBeTruthy();
     expect(screen.getByLabelText('About Echo Signature')).toBeTruthy();
+    expect(screen.getByText('ECHO SIGNATURE')).toBeTruthy();
   });
 });
 
@@ -548,10 +612,7 @@ describe('Echo Signature — accessibility', () => {
   const hidden = { includeHiddenElements: true };
   const bg = () => screen.getByTestId('rr-signature-background', hidden);
 
-  it.each([
-    ['cards', 'section6_rising_high'],
-    ['message', 'insufficient_evidence'],
-  ] as const)(
+  it.each([['cards', 'section6_rising_high']] as const)(
     'hides the header and %s content from screen readers while the info is open',
     async (_state, scenario) => {
       useScenario(scenario);
@@ -572,7 +633,7 @@ describe('Echo Signature — accessibility', () => {
 });
 
 describe('Echo Signature — layout', () => {
-  it('puts the title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
+  it('puts the cards title row 40 below the Figma header frame (LogoHeader pad included)', async () => {
     useScenario('section6_rising_high');
     const { UNSAFE_getAllByType } = render(
       <ReflectionRoomEchoSignatureScreen />,
@@ -583,7 +644,7 @@ describe('Echo Signature — layout', () => {
           Object.assign({}, ...[sv.props.contentContainerStyle].flat(Infinity))
             .paddingTop,
       );
-    expect(pad()).toEqual([RR_HEADER_GAP]);
+    expect(pad()).toEqual([RR_LOADING_TOP_GAP]);
     await renderScreen();
     expect(pad()).toContain(RR_HEADER_GAP);
   });

@@ -151,3 +151,6 @@ Product ruled that Figma takes precedence over the handoff for the Reflection Ro
 
 Captured on iPhone 16 Pro (`motif`) and iPhone SE 3rd gen (`se-motif`, `se-motif-cta`) with the RR mock client (Spiral returns the Figma tagline). In `motif-compare` the copy, wrapping, font sizes and the 24pt gaps match Figma. The whole column sits about 12pt lower because the header is taller than Figma's, which was already the case before this pass.
 
+## Shared state offset (A3a, feat/rr-figma-state-layouts, 2026-12-13)
+
+The Today's Motif error's 180pt drop (7128:6408) moved to the shared `RR_STATE_TOP_GAP` in `components/layout.ts` (now also used by Echo Signature, Echo Map and Mirror Moment). It is rounded like `RR_HEADER_GAP` (P9), so it can differ by under 1pt. `motif-error` re-captured on the iPhone 16 Pro: identical to the previous capture by eye (compare 4.8%, status-bar and background differences as before).

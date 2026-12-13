@@ -17,6 +17,10 @@
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9225 | ![](reflection-room-mirror-moment/loading-figma.png) | ![](reflection-room-mirror-moment/loading-rn.png) | [compare](reflection-room-mirror-moment/loading-compare.png) |
 | error (first fetch failed) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8894 | ![](reflection-room-mirror-moment/error-figma.png) | ![](reflection-room-mirror-moment/error-rn.png) | [compare](reflection-room-mirror-moment/error-compare.png) |
 | SE largest accessibility text (AX5, iPhone SE 3rd gen) | no Figma frame | — | ![](reflection-room-mirror-moment/se-xxxl-rn.png) | — |
+| stale (`stale`, A3a, unframed) | no Figma frame (error layout of 7128:8894) | — | ![](reflection-room-mirror-moment/stale-rn.png) | — |
+| SE loading (A3a) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9225 | ![](reflection-room-mirror-moment/loading-figma.png) | ![](reflection-room-mirror-moment/se-loading-rn.png) | — (different device width) |
+| SE error (A3a) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8894 | ![](reflection-room-mirror-moment/error-figma.png) | ![](reflection-room-mirror-moment/se-error-rn.png) | — (different device width) |
+| SE stale (A3a, unframed) | no Figma frame | — | ![](reflection-room-mirror-moment/se-stale-rn.png) | — |
 
 SE check: at the largest accessibility text size the MIRROR MOMENT title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`) and wraps by word; body text still scales fully.
 
@@ -60,8 +64,8 @@ From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. 
 | Completion body | Body S 16/24, two lines of copy | 7128:8489 | `MIRROR_MOMENT.completeBody` | Figma copy verbatim (A2) | ✓ |
 | Completion CTA | Component 9 332 wide (hugs), Heading S 24 | 7128:8490 | `Button primary L`, centred, label 24 | matches (A2); one line on SE too | ✓ |
 | Back Home | none | 7128:8153 | — | removed (A2); Home in the header | ✓ |
-| Loading | header, tuning icons, "Please wait." | 7128:9225 | `MomentLoadingBlock` · `TuningIcons` | matches (title row kept) | ✓ |
-| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:8894 | `MomentStateBlock` · `Button` | matches | ✓ |
+| Loading | header 180 below the header frame, tuning icons, "Please wait.", no title row | 7128:9225 · 7128:9529 (gap 180) | `MomentLoadingBlock` · `TuningIcons` · `RR_STATE_TOP_GAP` | A3a: rowless, heading where Figma puts it; header role + polite live region kept. The 70pt tuning icons stand in for Figma's 10pt export (as on Signature) | ✓ |
+| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN, 180 below the header, no title row | 7128:8894 · 7128:9198 (gap 180) | `MomentStateBlock` · `Button` · `RR_STATE_TOP_GAP` | A3a: rowless, matches; TRY AGAIN above the fold on the SE | ✓ |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits ~25–40pt lower. That explains most of the 3.5–9% compare mismatch.
 
@@ -151,7 +155,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | Loading spinner | 7128:9225 + 7128:9561 | `MomentLoadingBlock` uses the shared `TuningIcons` (reduced-motion aware) | loading |
 | PRACTICE COMPLETE title collapsed to ~5pt after the top-pad change | 7128:8483 | `RR_HEADER_GAP` rounded; `minimumFontScale` 0.7 on the auto-fit title (pitfall P9) | completion (16 Pro and SE) |
 
-Kept (accepted difference, recorded before): loading/error keep the Back · MIRROR MOMENT · info row so every state has Back; Figma has no title row there. (Practice Complete followed the handoff copy until A2; it now follows Figma, see the A2 section.)
+Superseded in A3a (2026-12-13): loading/error used to keep the Back · MIRROR MOMENT · info row; they now drop it as Figma does (see the A3a section). (Practice Complete followed the handoff copy until A2; it now follows Figma, see the A2 section.)
 SE (3rd gen) default text: options, completion title (one line) and hub fit.
 
 
@@ -196,3 +200,12 @@ Product ruled that Figma takes precedence (FIGMA_VS_HANDOFF #9, #11, #12, #13, #
 
 The overlay compare % (~93%) is not meaningful: the reference is the 341×274 card crop and the capture is the full screen; the card was compared by eye. The invisible cancels (scrim tap, VoiceOver escape, Android back, all blocked while saving) are not visible in a capture; they are pinned by `PracticeOverlay.test.tsx` and `ReflectionRoomMirrorMomentScreen.test.tsx`. CONTINUE scroll-into-view is pinned by the screen test (scrolls on an SE-sized viewport, not on a 16 Pro-sized one).
 
+## State layouts (A3a, feat/rr-figma-state-layouts, 2026-12-13)
+
+Product ruled that Figma takes precedence (FIGMA_VS_HANDOFF #17). The Back · MIRROR MOMENT row and the info icon now appear with the options only.
+
+- **Loading (7128:9225) and error (7128:8894):** no title row; the heading starts 180 below the header frame (`RR_STATE_TOP_GAP`, shared with Signature, Map and the Today's Motif error in `components/layout.ts`). `MomentLoadingBlock` keeps its header role and polite live region; `MomentStateBlock` keeps its header role.
+- **Unframed states (deliberate exception):** no evidence, stale, no active, pending analysis and offline share these blocks, so they are rowless at 180 too. No active keeps the handoff line and OPEN MIRROR CHAT (no Figma frame).
+- **Risk for sign-off:** Back and the info icon are not reachable on these states; Home (header) and swipe-back remain.
+
+Captured with the mock client (temporary QA entry edits, reverted before commit). iPhone 16 Pro: `loading`, `error`, `stale`, `empty`. iPhone SE (3rd gen, text size Large): `se-loading`, `se-error`, `se-stale`. `npm run qa:compare -- reflection-room-mirror-moment`: loading 4.4%, error 4.1%. Checked by eye: headings, copy, 40pt gaps and the 180 drop match, offset about 25pt down by the iOS status bar (P5). On the SE, TRY AGAIN and OPEN MIRROR CHAT (with the "Last updated" line) are above the fold.
