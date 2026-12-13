@@ -123,10 +123,19 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(ECHO_SIGNATURE.openMirrorChat).toBe('OPEN MIRROR CHAT');
     });
 
-    it('never claims calm and has no practice CTA (handoff §9, §14)', () => {
-      const all = JSON.stringify(ECHO_SIGNATURE);
-      expect(all).not.toMatch(/quiet|calm/i);
-      expect(all).not.toMatch(/practice/i);
+    // Figma 7128:7137 wins (Product, 2026-12-13): Signature's none-found
+    // state uses Figma's copy and GO HOME. Map and Moment keep noActiveBody.
+    it('uses the Figma 7128:7137 none-found copy and GO HOME', () => {
+      expect(ECHO_SIGNATURE.noneFoundBody).toBe('All quiet for now.');
+      expect(ECHO_SIGNATURE.goHome).toBe('GO HOME');
+    });
+
+    it('claims calm only in the Figma none-found line, and has no practice CTA (handoff §9, §14)', () => {
+      const rest = Object.entries(ECHO_SIGNATURE).filter(
+        ([key]) => key !== 'noneFoundBody',
+      );
+      expect(JSON.stringify(rest)).not.toMatch(/quiet|calm/i);
+      expect(JSON.stringify(ECHO_SIGNATURE)).not.toMatch(/practice/i);
     });
   });
 

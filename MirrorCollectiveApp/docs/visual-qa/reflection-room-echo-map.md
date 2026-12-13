@@ -25,6 +25,7 @@
 | SE error (iPhone SE 3rd gen, 375×667, text size Large) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2795 | ![](reflection-room-echo-map/error-figma.png) | ![](reflection-room-echo-map/se-error-rn.png) | — (different device width) |
 | SE detail overlay (Pressure, iPhone SE) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7744-2750 (card only) | ![](reflection-room-echo-map/detail-figma.png) | ![](reflection-room-echo-map/se-detail-rn.png) | — |
 | SE largest accessibility text (AX5, iPhone SE, `six_families`, scrolled to the field) | no Figma frame | — | ![](reflection-room-echo-map/se-xxxl-rn.png) | — |
+| SE loading (A3a) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-3134 | ![](reflection-room-echo-map/loading-figma.png) | ![](reflection-room-echo-map/se-loading-rn.png) | — (different device width) |
 
 The three-families capture uses the `four_mixed` fixture; since the 2026-12-09 re-capture it shows all four loops (grief softening, overwhelm rising, pressure steady, transition Building history), so all three trend colours and the grey dashed ring appear. The error capture points the mock at an unknown scenario so `parseSnapshot` rejects it. The loading capture uses 120s of mock latency. The detail Figma reference is the overlay card alone (217×300) while the app capture is the full screen, so its compare mismatch percentage is not meaningful; the card was compared by eye.
 
@@ -76,8 +77,11 @@ From handoff V1.1 §7, §9 ("Map encoding"), §10, §14 and `docs/reflection-roo
 | Detail card | 217w, Bg/Inverse-2, 0.25 Border/Inverse-2, r16, 16/12, gap 8 | 7744:2750 | `palette.navy.DEFAULT` · `borderWidth.hairline` · `radius.m` | matches | ✓ |
 | Detail type | family Heading M 28/32 · trend + intensity Heading XS Italic 20/24 · hint Body XS Italic 14/20 | 7744:2750 | `headingItalic` + italic style | matches | ✓ |
 | Detail line box | translucent-white gradient, 0.25 border, r8, 144 tall | 7744:2728 | `glassGradient.echoPrimary` (bg layer) · `radius.xs` · min 144 | matches | ✓ |
-| Loading | title over icon-only field, six gold rings, connectors, icons at 50% | 7128:3134 | `EchoMapSkeleton` · `SKELETON_ICON_OPACITY` 0.5 · Figma icon boxes | layout matches; icon slots follow 7128:2411 so each family keeps a stable position (Figma 7128:3134 orders the icons differently) | ✓ by design, designer list |
-| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN, ~180 below header | 7128:2795 | `StateBlock` · `Button`, 40 below the title row (no extra drop) | the title row now sits above every state, so the block starts 40pt under it; the 180pt drop pushed the CTA off an SE screen | ✓ by design |
+| Loading heading | "YOUR ECHO MAP IS LOADING..." in the title position (40 below the header), no Back/info row, no subhead; field 40 under it | 7128:3463 · 7128:3461 (gap 40) | `RR_HEADER_GAP` · `loadingBlock` gap `spacing.xxxl` | A3a: rowless, matches | ✓ |
+| Loading rings | six rings Ø272 → Ø112, 1pt #c59d5f, INSIDE, full strength | 7128:3467–3472 | `EchoMapSkeleton` · `palette.gold.dark` · `borderWidth.regular`, drawn at `r − 0.5` | A3a: full strength (was 35%); matches | ✓ |
+| Loading icons | 50%, slots: feather upper-left, spiral top, flame upper-right, arrow lower-left, drop bottom, candle lower-right | 7128:3482–3501 | `SKELETON_SLOT` (own table, `FAMILY_SLOT` unchanged) · `SKELETON_ICON_OPACITY` 0.5 | A3a: 3134 order (was the 2411 slots); the icons move when the data arrives (risk for sign-off) | ✓ |
+| Loading connectors | 0.5pt #c59d5f, round dot ends; each leaves its own ring (pressure r56, transition r72, agency r88, self-silencing r104, overwhelm r120, grief r136) | 7128:3476–3481 | `SKELETON_SLOT.ring` · `borderWidth.thin` · 1.5pt dots | A3a: per-ring (was all from r88 via `SKELETON_CONNECTOR_CIRCLE`) | ✓ |
+| Error | RESULTS NOT AVAILABLE / body / TRY AGAIN, 180 below header, no title row | 7128:2795 · 7128:3099 | `StateBlock` · `Button` · `RR_STATE_TOP_GAP` | A3a: rowless, 180 below the header; TRY AGAIN above the fold on the SE | ✓ |
 
 **Accepted platform difference:** Figma frames use the Android status bar, so on iOS everything sits about 25–40pt lower. That accounts for most of the 4–9% compare mismatch on the full-screen states.
 
@@ -125,9 +129,9 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 - **Trend colours:** steady `palette.trend.lavender` and softening `palette.trend.aqua` are still code-defined (same gap as F5). Rising uses `gold.dark`.
 - **Building history grey:** Border/Subtle `navy.light` #a3b3cc, dashed. No Figma frame or variable; the designer should confirm the grey and the dash.
-- **Circles:** lavender and aqua use the code-defined `palette.trend.lavender` (#b18df3) / `palette.trend.aqua` (#55d2de), within 1/255 of Figma's #b08df3 / #54d2dd; amber uses `gold.dark` (#c59e5f vs Figma #c59d5f); grey is Border/Subtle `navy.light`. Loading keeps six `gold.dark` rings at 35%.
-- **Opacities:** node icon 25%, skeleton icon 50% (Figma group opacities), loading rings 35%, node border 60% of the trend colour, halo 3–12% pulse / 8% static. Named constants in `EchoMapField.tsx` / `trendColors.ts`; no opacity tokens exist.
-- **Geometry:** Figma lengths (field 345 × 452, node 100, intensity band 56–136, circles 56–136, slots) live in `FIGMA_MAP` / `FAMILY_SLOT` in `v11/mapLayout.ts` and scale with the column; there are no layout tokens for them.
+- **Circles:** lavender and aqua use the code-defined `palette.trend.lavender` (#b18df3) / `palette.trend.aqua` (#55d2de), within 1/255 of Figma's #b08df3 / #54d2dd; amber uses `gold.dark` (#c59e5f vs Figma #c59d5f); grey is Border/Subtle `navy.light`. Loading draws six `gold.dark` rings at full strength (A3a, as 7128:3134).
+- **Opacities:** node icon 25%, skeleton icon 50% (Figma group opacities), node border 60% of the trend colour, halo 3–12% pulse / 8% static. Named constants in `EchoMapField.tsx` / `trendColors.ts`; no opacity tokens exist.
+- **Geometry:** Figma lengths (field 345 × 452, node 100, intensity band 56–136, circles 56–136, slots) live in `FIGMA_MAP` / `FAMILY_SLOT` / `SKELETON_SLOT` in `v11/mapLayout.ts` and scale with the column; there are no layout tokens for them.
 
 ## Designer list (Figma gaps)
 
@@ -136,8 +140,8 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 - **Intensity snapping:** frames for 1, 3 and 6 families showing which circle each pattern attaches to, and what an attachment looks like when the circle passes under the node.
 - **Two families with equal intensity** attach to the same circle; each keeps its own connector, node edge and halo colour.
 - **Info overlay copy:** Figma copy since A1 (Product, 2026-12-13: Figma takes precedence). Risks for Product sign-off: "As it softens, it moves outward" can be visibly false, because the map places patterns by intensity. Nothing explains the trend colours or grey Building history any more.
-- No-evidence, stale, no-active, pending and refresh-failed states use the Signature layouts and handoff copy.
-- **Loading icon order:** Figma 7128:3134 puts the icons in different slots from 7128:2411 (feather upper-left, spiral top, flame upper-right, trend arrow lower-left, droplet bottom, candle lower-right). The app uses the 2411 slots so a family never moves between loading and loaded. Design: update 7128:3134 to match 2411, and confirm whether loading icons should be dimmed.
+- No-evidence, stale, no-active, pending and refresh-failed states use the Signature layouts and handoff copy (rowless since A3a; no active keeps the handoff line and OPEN MIRROR CHAT, as there is no Map frame).
+- **Loading icon order:** since A3a the app follows 7128:3134 (feather upper-left, spiral top, flame upper-right, trend arrow lower-left, droplet bottom, candle lower-right), so a family's icon moves when the data arrives. Product sign-off on that risk.
 
 ## Known gaps / reviewer notes (for the F6 PR body)
 
@@ -237,3 +241,19 @@ Captures that predated the ring, node and label polish were retaken on the curre
 
 Product ruled that Figma takes precedence (a-1, a-2). `ECHO_MAP.infoOverlay1` / `infoOverlay2` now carry the 7128:2361 / 7128:2369 copy verbatim, with Figma's double spaces normalised. `map-info1` / `map-info2` were re-captured on the iPhone 16 Pro and `se-map-info1` / `se-map-info2` on the SE, using the mock client. The text, line breaks, SemiBold leads and the three-line footer match the Figma renders. The compare % is high only because the Figma reference is a card crop and the capture is the full screen. The other differences were already accepted: the GlassCard navy fill, and a 16pt paragraph gap where Figma's blank line is 24.
 
+## State layouts (A3a, feat/rr-figma-state-layouts, 2026-12-13)
+
+Product ruled that Figma takes precedence (FIGMA_VS_HANDOFF #3, #17). The Back · ECHO MAP · info row and the subhead now appear with the map only.
+
+- **Loading (7128:3134):** the heading takes the title position (`RR_HEADER_GAP`), no row, no subhead. The skeleton is redrawn from 3134: six full-strength 1pt amber rings, icons at 50% in the 3134 slots (`SKELETON_SLOT`), each 0.5pt amber connector from its own ring with dot ends. The block keeps its header role and polite live region. Pending analysis with no loops uses the same layout.
+- **Error (7128:2795):** rowless, 180 below the header (`RR_STATE_TOP_GAP`).
+- **Unframed states (deliberate exception):** no evidence, stale, no active and offline share the message block, so they are rowless at 180 too. No active keeps the handoff line and OPEN MIRROR CHAT.
+- **Risks for sign-off:** Back and the info icon are not reachable on these states (Home and swipe-back remain); the loading icons jump to other positions when the data arrives.
+
+Captured with the mock client (temporary QA entry edits, reverted before commit). iPhone 16 Pro: `loading`, `error`, `empty` (no evidence). iPhone SE (3rd gen, text size Large): `se-loading`, `se-error`, `se-empty`. `npm run qa:compare -- reflection-room-echo-map`: loading 7.5%, error 3.9%. Checked by eye: heading, rings, icon slots, connectors and the 180 drop match 7128:3134 / 7128:2795, offset about 25pt down by the iOS status bar (P5). On the SE every CTA is above the fold; the loading skeleton's bottom node meets the fold (nothing to tap; the screen scrolls).
+
+| State | Capture | Result |
+| --- | --- | --- |
+| SE loading | ![](reflection-room-echo-map/se-loading-rn.png) | heading in the title position; field fits except the bottom node at the fold |
+| SE error | ![](reflection-room-echo-map/se-error-rn.png) | TRY AGAIN above the fold |
+| SE empty | ![](reflection-room-echo-map/se-empty-rn.png) | OPEN MIRROR CHAT above the fold |

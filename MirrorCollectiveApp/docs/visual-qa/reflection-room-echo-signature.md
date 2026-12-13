@@ -12,6 +12,7 @@
 | empty (`insufficient_evidence`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7137 (layout; copy from handoff) | ![](reflection-room-echo-signature/empty-figma.png) | ![](reflection-room-echo-signature/empty-rn.png) | [compare](reflection-room-echo-signature/empty-compare.png) |
 | error (first fetch failed) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/error-rn.png) | [compare](reflection-room-echo-signature/error-compare.png) |
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7468 | ![](reflection-room-echo-signature/loading-figma.png) | ![](reflection-room-echo-signature/loading-rn.png) | [compare](reflection-room-echo-signature/loading-compare.png) |
+| none-found (`no_active`, A3a) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7137 | ![](reflection-room-echo-signature/none-found-figma.png) | ![](reflection-room-echo-signature/none-found-rn.png) | [compare](reflection-room-echo-signature/none-found-compare.png) |
 | one-card (`section6_rising_high`) | no Figma frame yet (uses the three-cards spec) | — | ![](reflection-room-echo-signature/one-card-rn.png) | — |
 | transition-card (`four_mixed`, Transition moved first by a QA-TEMP patch, 2026-12-09) | Transition glyph: https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-2792 (no Transition card frame) | — | ![](reflection-room-echo-signature/transition-card-rn.png) | — |
 | building-history (`first_observation`) | no Figma frame yet | — | ![](reflection-room-echo-signature/building-history-rn.png) | — |
@@ -22,6 +23,8 @@
 | analysis-error-empty (no loops, `analysis_status: error`) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6806 (error layout; copy from handoff) | ![](reflection-room-echo-signature/error-figma.png) | ![](reflection-room-echo-signature/analysis-error-empty-rn.png) | — |
 | SE bottom (`four_mixed`, iPhone SE 3rd gen, 375×667, text size Large, scrolled) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6439 | ![](reflection-room-echo-signature/three-cards-figma.png) | ![](reflection-room-echo-signature/se-bottom-rn.png) | — (different device width) |
 | SE largest accessibility text (AX5, iPhone SE) | no Figma frame | — | ![](reflection-room-echo-signature/se-xxxl-rn.png) | — |
+| SE none-found (A3a) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7137 | ![](reflection-room-echo-signature/none-found-figma.png) | ![](reflection-room-echo-signature/se-none-found-rn.png) | — (different device width) |
+| SE stale (A3a, unframed) | no Figma frame (message layout of 7128:7137) | — | ![](reflection-room-echo-signature/se-stale-rn.png) | — |
 
 SE checks (iPhone SE 3rd gen, signed out, mock client): with three cards OPEN ECHO MAP sits below the fold and is reached by scrolling (`se-bottom`, re-captured 2026-12-09 on the current layout); Maestro `scroll` / `scrollUntilVisible` reach it and tapping it opens the Echo Map. Raw coordinate `swipe` steps (50%,80% → 50%,25%, also with 1000/1500ms) did not move the ScrollView on the SE simulator, which is a Maestro gesture quirk, not an app bug: the label matches and the list scrolls by hand and with `scroll`. On the iPhone 16 Pro the button is on screen without scrolling. At the largest accessibility text size the title caps its scaling (`MAX_FONT_SIZE_MULTIPLIER`), so "ECHO SIGNATURE" wraps by word instead of breaking mid-word (`se-xxxl`, re-captured 2026-12-09; OPEN ECHO MAP is still reached by scrolling at AX5).
 
@@ -63,7 +66,7 @@ From handoff V1.1 §7, §9, §14 and `docs/reflection-room-v1_1/PLAN.md` §2 (de
 | Card icon | 40pt-tall box as wide as the glyph (drop 26, flame 28, candle 13), 16 gap to heading | 7938:2852 / 2860 / 2869 | `signatureIconBox` + `signatureIconXml` (shared SVG with its viewBox cropped to the measured glyph bounds; Map/overlay keep the shared viewBoxes) · `SvgXml` at the box size, `xMidYMid meet` | glyph 40 tall, 16 gap, row centred; agency 40×17, self-silencing / transition 40×40 (no Figma card) | ✓ |
 | Reflection line | Body S Italic 16/24, paragraph-2, full width | 7938:2857 | `bodyItalic` + `fontStyle: 'italic'` | matches; not truncated | ✓ |
 | CTA | Component 5, Heading S, "OPEN ECHO MAP" | 7128:6805 | `Button primary L` | matches | ✓ |
-| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header | 7128:7443 | `spacing.xxxl` (`stateScroll` gap) | 40 below the title row: the title row now sits above every state, so the 180pt drop is gone (it pushed the CTA off an SE screen) | ✓ by design |
+| State block | header 28/32 glow · body 16/24 · CTA, 40 gap, 180 below header, no title row | 7128:7443 · 7128:7441 | `spacing.xxxl` (`stateScroll` gap) · `RR_STATE_TOP_GAP` | A3a: rowless, 180 below the header as in Figma; CTA still above the fold on the SE | ✓ |
 | Error state | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:6806 | `StateBlock` | matches | ✓ |
 | Loading | header, four tuning icons 60 below it, "Your reflection is taking shape." 274 below the header top | 7128:7775 (gap 60) · 7128:7777 · 7128:7803 | `TuningIcons` (same component and reduced-motion handling as quiz Loading and Mirror Moment) · `loadingBlock` gap 60 · body `marginTop` 20 (60 + 70pt icons + 80) | icons and body where Figma puts them; Figma's icon row is a broken 10pt export, the app uses the 70pt icons the other loading screens use | ✓ |
 | Loading second paragraph | Inter Regular 16/24, paragraph-2, 24 under the body | 7128:7806 · 7128:7804 (gap 24) | `ECHO_SIGNATURE.loadingDetail` (= `QUIZ_TUNING.body`) · `loadingMessage` gap `spacing.xl` · `loadingDetail` style | shown on loading only; the pending-analysis variant keeps one line (A1, 2026-12-13) | ✓ |
@@ -109,13 +112,13 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 - **Steady #b18df3 and softening #55d2de:** raw fills in Figma with no variable, so they were added as `palette.trend.lavender` and `palette.trend.aqua` (code-defined). Rising uses `gold.dark` (#c59e5f, 1 off Figma's #c59d5f). **Design ask:** add Trend/Steady and Trend/Softening variables to Dev-Master so these move into `design/figma-tokens/tokens.json` before the Map (F6, §9 Map encoding) reuses them.
 - **Building history grey:** there is no frame or variable for it, so it uses Border/Subtle (`navy.light` #a3b3cc). The designer should confirm.
-- **180 / 85 state offsets:** Figma positions these absolutely (7128:7441, 7128:7775). They are kept as named constants.
+- **180 / 85 state offsets:** Figma positions these absolutely (7128:7441, 7128:7775). Since A3a they are shared constants in `components/layout.ts`: `RR_STATE_TOP_GAP` (180 − LogoHeader pad) and `RR_LOADING_TOP_GAP` (85 − pad), rounded (P9).
 - **Inter optical size:** the app bundles Inter's 18pt optical cut, so some lines wrap one word later (app-wide).
 
 ## Designer list (no Dev-Master frame yet)
 
 - **Building history** card. The long first-observed line makes the card about 140pt tall, and "OVERWHELM - Building history" wraps to two lines.
-- No-evidence, stale and no-active states. They use the 7128:7137 layout with the handoff copy, and the headers ("NO PATTERNS YET", "NO RECENT REFLECTIONS", "NO LOOPS FOUND") are placeholders.
+- No-evidence and stale states. They use the 7128:7137 layout (rowless since A3a) with the handoff copy, and the headers ("NO PATTERNS YET", "NO RECENT REFLECTIONS") are placeholders. No active is Figma's 7128:7137 since A3a.
 - The pending, analysis-error and refresh-failed notice, with its as-of line and Retry.
 - Pending and failed analysis with no loops yet. They reuse the loading (7128:7468, plus a Retry link) and error (7128:6806) layouts with the handoff's processing copy.
 - **Loading:** Figma's icon row renders at 10pt (broken export). The app uses the 70pt tuning icons of the other loading screens. Since A1 (Figma takes precedence) it shows both of Figma's paragraphs. The second reuses `QUIZ_TUNING.body`, which has no forced break after "moment.", so it wraps a little differently from Figma.
@@ -175,3 +178,24 @@ Product ruled that Figma takes precedence (#19). The loading state now adds Figm
 
 `loading` was re-captured on the iPhone 16 Pro and `se-loading` / `se-loading-bottom` on the SE, using the mock client held in loading with a temporary delay that was reverted. In `loading-compare` the copy, fonts and 24pt gap match Figma. Two differences remain, both planned for A3a (#17): the title row and subhead above the state, and the 70pt icons where Figma has its 10pt export.
 
+## State layouts (A3a, feat/rr-figma-state-layouts, 2026-12-13)
+
+Product ruled that Figma takes precedence (FIGMA_VS_HANDOFF #15, #17). The Back · ECHO SIGNATURE · info row and the subhead now appear with the cards only.
+
+- **Loading (7128:7468):** no title row; the heading starts 85 below the header frame (`RR_LOADING_TOP_GAP`), as in Figma. The block keeps its header role and polite live region. Pending analysis with no loops uses the same layout.
+- **Error (7128:6806):** no title row; RESULTS NOT AVAILABLE starts 180 below the header (`RR_STATE_TOP_GAP`).
+- **None found (7128:7137, `no_active`):** NO LOOPS FOUND / "All quiet for now." / GO HOME, which opens Home (`TalkToMirror`). The CTA is set per message in `MESSAGE_COPY`.
+- **Unframed states (deliberate exception):** stale, no evidence, analysis error and offline share the message block, so they are rowless at 180 too.
+- **Risk for sign-off:** Back and the info icon are not reachable on these states; Home (header) and swipe-back remain.
+
+Captured with the mock client (temporary QA entry edits, reverted before commit). iPhone 16 Pro: `loading`, `error`, `none-found`, `stale`, `empty`. iPhone SE (3rd gen, text size Large): `se-loading`, `se-error`, `se-none-found`, `se-stale`, `se-empty`. `npm run qa:compare -- reflection-room-echo-signature`: error 3.8%, loading 7.4%, none-found 3.0%. Each compare was checked by eye: copy, fonts, 40pt gaps and the 180 / 85 drops match, offset about 25pt down by the iOS status bar (Figma frames use Android chrome, P5). Remaining known difference: the 70pt tuning icons on loading, where Figma has its 10pt export.
+
+| State | Capture | Result |
+| --- | --- | --- |
+| SE loading | ![](reflection-room-echo-signature/se-loading-rn.png) | heading 85 under the header; both paragraphs on screen |
+| SE error | ![](reflection-room-echo-signature/se-error-rn.png) | TRY AGAIN above the fold |
+| SE none-found | ![](reflection-room-echo-signature/se-none-found-rn.png) | GO HOME above the fold |
+| SE stale | ![](reflection-room-echo-signature/se-stale-rn.png) | OPEN MIRROR CHAT and the "Last updated" line above the fold |
+| SE empty | ![](reflection-room-echo-signature/se-empty-rn.png) | OPEN MIRROR CHAT above the fold |
+
+`analysis-pending-empty-rn.png` and `analysis-error-empty-rn.png` predate A3a and still show the removed title row; their layouts are the loading and error layouts above.

@@ -54,6 +54,26 @@ export const FAMILY_SLOT: Readonly<
   self_silencing: { dx: -111, dy: -138 },
 };
 
+/**
+ * Loading skeleton (Dev-Master 7128:3134): the same six slot positions as
+ * 7128:2411, but Figma puts a different family's icon in each (feather
+ * upper-left, spiral top, flame upper-right, arrow lower-left, drop bottom,
+ * candle lower-right), so the icons move when the data arrives
+ * (FIGMA_VS_HANDOFF #3). `ring` is the index into `circleRadii` of the amber
+ * ring each connector leaves from (7128:3476–3481). Node centres relative to
+ * YOU, in Figma points (7128:3482–3501).
+ */
+export const SKELETON_SLOT: Readonly<
+  Record<LoopFamily, { dx: number; dy: number; ring: number }>
+> = {
+  self_silencing: { dx: -111, dy: -138, ring: 3 }, // 7128:3497, Line 19
+  transition: { dx: 0, dy: -152, ring: 1 }, // 7128:3489, Line 20
+  pressure: { dx: 117, dy: -69, ring: 0 }, // 7128:3491, Line 15
+  agency: { dx: -123, dy: 132, ring: 2 }, // 7128:3495, Line 17
+  overwhelm: { dx: -6, dy: 199, ring: 4 }, // 7128:3501 (98 tall), Line 16
+  grief: { dx: 122, dy: 160, ring: 5 }, // 7128:3482, Line 18
+};
+
 export interface MapGeometry {
   width: number;
   height: number;
@@ -158,6 +178,31 @@ export function radialConnector(
     x2: g.centreX + end * ux,
     y2: g.centreY + end * uy,
   };
+}
+
+export interface SkeletonNode {
+  family: LoopFamily;
+  /** Node centre. */
+  x: number;
+  y: number;
+  /** From the slot's ring to the node's edge. */
+  connector: Connector;
+}
+
+/** The loading skeleton's six nodes and connectors (7128:3134). */
+export function layoutSkeleton(g: MapGeometry): SkeletonNode[] {
+  const k = g.width / FIGMA_MAP.width;
+  return (Object.keys(SKELETON_SLOT) as LoopFamily[]).map(family => {
+    const { dx, dy, ring } = SKELETON_SLOT[family];
+    const x = g.centreX + dx * k;
+    const y = g.centreY + dy * k;
+    return {
+      family,
+      x,
+      y,
+      connector: radialConnector(x, y, g.circleRadii[ring], g),
+    };
+  });
 }
 
 /** One circle + node + connector per loop, in the backend order. */

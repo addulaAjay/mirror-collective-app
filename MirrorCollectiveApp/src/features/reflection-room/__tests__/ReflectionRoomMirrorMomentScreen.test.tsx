@@ -48,11 +48,13 @@ jest.mock('@components/LogoHeader', () => {
   return { __esModule: true, default: () => <View testID="logo-header" /> };
 });
 
+import { RR_STATE_TOP_GAP } from '@features/reflection-room/components/layout';
 import ReflectionRoomMirrorMomentScreen from '@screens/reflectionRoom/ReflectionRoomMirrorMomentScreen';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 
 import { __setPrefsClientForTests, __setRRClientV11ForTests } from '../v11';
 import insufficientEvidence from '../v11/__fixtures__/insufficient_evidence.json';
+import noActive from '../v11/__fixtures__/no_active.json';
 import sixFamilies from '../v11/__fixtures__/six_families.json';
 import stale from '../v11/__fixtures__/stale.json';
 import { RRApiErrorV11, type RRClientV11 } from '../v11/client';
@@ -776,9 +778,75 @@ describe('Mirror Moment — B7 error codes', () => {
   });
 });
 
-describe('ReflectionRoomMirrorMomentScreen — empty state keeps navigation', () => {
-  it('no evidence: Back and the info icon are still offered', async () => {
-    useClient(insufficientEvidence);
+// Figma 7128:9225 / 7128:8894 have no Back · title · info row and start the
+// message 180 below the header; the unframed states share the layout
+// (deliberate exception, FIGMA_VS_HANDOFF #17).
+describe('ReflectionRoomMirrorMomentScreen — state layouts drop the title row', () => {
+  function stateScrollPad(): unknown {
+    const sv = screen.getByTestId('rr-moment-state-scroll');
+    return Object.assign({}, ...[sv.props.contentContainerStyle].flat(Infinity))
+      .paddingTop;
+  }
+  function expectRowless(): void {
+    expect(screen.queryByLabelText('Back')).toBeNull();
+    expect(screen.queryByLabelText('About Mirror Moment')).toBeNull();
+    expect(screen.queryByText('MIRROR MOMENT')).toBeNull();
+  }
+
+  it('loading: heading 180 below the header (7128:9225), no title row', () => {
+    useClient(sixFamilies);
+    render(<ReflectionRoomMirrorMomentScreen />);
+    expect(screen.getByText('YOUR MIRROR MOMENT IS LOADING...')).toBeTruthy();
+    expectRowless();
+    expect(stateScrollPad()).toBe(RR_STATE_TOP_GAP);
+  });
+
+  it('loading keeps a screen-reader heading in a live region', () => {
+    useClient(sixFamilies);
+    render(<ReflectionRoomMirrorMomentScreen />);
+    const heading = screen.getByText('YOUR MIRROR MOMENT IS LOADING...');
+    expect(heading.props.accessibilityRole).toBe('header');
+    expect(
+      screen.getByTestId('rr-moment-loading').props.accessibilityLiveRegion,
+    ).toBe('polite');
+  });
+
+  it('error: message 180 below the header (7128:8894), no title row', async () => {
+    const fake = useClient(sixFamilies);
+    fake.getSnapshot.mockReset();
+    fake.getSnapshot.mockRejectedValue(new Error('boom'));
+    await renderScreen();
+    expect(screen.getByText('RESULTS NOT AVAILABLE')).toBeTruthy();
+    expectRowless();
+    expect(stateScrollPad()).toBe(RR_STATE_TOP_GAP);
+  });
+
+  it.each([
+    ['no evidence', insufficientEvidence],
+    ['stale', stale],
+    ['no active', noActive],
+  ])('%s: message 180 below the header, no title row', async (_n, body) => {
+    useClient(body);
+    await renderScreen();
+    expectRowless();
+    expect(stateScrollPad()).toBe(RR_STATE_TOP_GAP);
+  });
+
+  it('no active keeps the handoff copy and OPEN MIRROR CHAT (no Figma frame)', async () => {
+    useClient(noActive);
+    await renderScreen();
+    expect(screen.getByText('NO LOOPS FOUND')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'No strong patterns to show from your recent reflections.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('GO HOME')).toBeNull();
+    expect(screen.getByLabelText('Open Mirror Chat')).toBeTruthy();
+  });
+
+  it('the options keep the title row', async () => {
+    useClient(sixFamilies);
     await renderScreen();
     fireEvent.press(screen.getByLabelText('Back'));
     expect(mockGoBack).toHaveBeenCalled();
@@ -797,17 +865,10 @@ describe('Mirror Moment — large text', () => {
 });
 
 // Figma 7128:8142: the 24pt gold info icon, the same art as Landing and
-// Today's Motif (one shared RRInfoIcon), on both the options and state rows.
+// Today's Motif (one shared RRInfoIcon). The state layouts have no info icon.
 describe('Mirror Moment — info icon', () => {
   it('options: uses the shared Reflection Room info icon', async () => {
     useClient(sixFamilies);
-    await renderScreen();
-    const info = screen.getByLabelText('About Mirror Moment');
-    expect(within(info).getByTestId('rr-info-icon')).toBeTruthy();
-  });
-
-  it('empty state: uses the shared Reflection Room info icon', async () => {
-    useClient(insufficientEvidence);
     await renderScreen();
     const info = screen.getByLabelText('About Mirror Moment');
     expect(within(info).getByTestId('rr-info-icon')).toBeTruthy();

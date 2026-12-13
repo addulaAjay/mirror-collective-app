@@ -46,14 +46,13 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '@theme/fontScaling';
 import { displayLoopName, trendMapLabel } from '../copy/strings';
 import {
   layoutOrbits,
+  layoutSkeleton,
   mapGeometry,
-  radialConnector,
-  slotCentre,
   type MapGeometry,
   type OrbitPlacement,
 } from '../v11/mapLayout';
 import { nodeLabelFont, nodeLabelText } from '../v11/mapNodeLabel';
-import { LOOP_FAMILIES, type LoopV11 } from '../v11/types';
+import type { LoopV11 } from '../v11/types';
 
 import { mapIconBox, signatureIconXml } from './loopIcons';
 import { trendColor, trendNodeBorder } from './trendColors';
@@ -75,11 +74,10 @@ export const ECHO_MAP_CIRCLES: readonly {
   { stroke: palette.navy.light, width: borderWidth.regular }, // 7128:2750
   { stroke: palette.navy.light, width: borderWidth.regular }, // 7128:2749
 ];
-/** Loading skeleton (7128:3134): six faint gold rings. */
+/** Loading skeleton (7128:3467–3472): six 1pt amber rings (#c59d5f), stroke
+ *  INSIDE; connectors (7128:3476–3481) 0.5pt amber with round dot ends. */
 const SKELETON_RING_COLOR = palette.gold.dark;
-const SKELETON_RING_OPACITY = 0.35;
-/** Skeleton connectors start at the outermost coloured circle (r 88). */
-const SKELETON_CONNECTOR_CIRCLE = 2;
+const SKELETON_RING_WIDTH = borderWidth.regular;
 /** One full pulse every 10 seconds (§9), half in and half out. */
 export const PULSE_PERIOD_MS = 10_000;
 /** Halo: a faint rim of trend colour just outside the node (Figma nodes have
@@ -190,7 +188,7 @@ export default EchoMapField;
 interface BackdropProps {
   geometry: MapGeometry;
   placements: readonly OrbitPlacement[];
-  /** Loading skeleton: faint gold rings instead of the coloured circles. */
+  /** Loading skeleton: amber rings instead of the coloured circles. */
   skeleton?: boolean;
 }
 
@@ -251,10 +249,9 @@ const Backdrop: React.FC<BackdropProps> = ({
               testID="rr-map-skeleton-ring"
               cx={cx}
               cy={cy}
-              r={r}
+              r={r - SKELETON_RING_WIDTH / 2}
               stroke={SKELETON_RING_COLOR}
-              strokeOpacity={SKELETON_RING_OPACITY}
-              strokeWidth={borderWidth.regular}
+              strokeWidth={SKELETON_RING_WIDTH}
               fill="none"
             />
           ) : (
@@ -470,7 +467,7 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  // Figma 7128:3134: Border/Subtle edge, icon at full strength.
+  // Figma 7128:3134: Border/Subtle edge.
   skeletonNode: { borderColor: palette.navy.light },
   // Figma 7128:3483 / 3490 / 3492: skeleton icons at 50%.
   skeletonIcon: { opacity: SKELETON_ICON_OPACITY },
@@ -478,31 +475,15 @@ const styles = StyleSheet.create({
 });
 
 // ---------------------------------------------------------------------------
-// Loading skeleton — Dev-Master 7128:3134: YOU, the six gold rings and all six
-// family icons in their slots (no labels, no trend colour) while the
-// snapshot loads. Decorative.
+// Loading skeleton — Dev-Master 7128:3134: YOU, the six amber rings and all
+// six family icons at 50% in the 3134 slots (v11/mapLayout SKELETON_SLOT, not
+// the populated map's), each joined to its own ring (no labels, no trend
+// colour) while the snapshot loads. Decorative.
 // ---------------------------------------------------------------------------
 
 export const EchoMapSkeleton: React.FC<{ size: number }> = ({ size }) => {
   const geometry = useMemo(() => mapGeometry(size), [size]);
-  const nodes = useMemo(
-    () =>
-      LOOP_FAMILIES.map(f => {
-        const { x, y } = slotCentre(f, geometry);
-        return {
-          family: f,
-          x,
-          y,
-          connector: radialConnector(
-            x,
-            y,
-            geometry.circleRadii[SKELETON_CONNECTOR_CIRCLE],
-            geometry,
-          ),
-        };
-      }),
-    [geometry],
-  );
+  const nodes = useMemo(() => layoutSkeleton(geometry), [geometry]);
   const n = geometry.nodeSize;
   return (
     <View
@@ -519,17 +500,32 @@ export const EchoMapSkeleton: React.FC<{ size: number }> = ({ size }) => {
         pointerEvents="none"
       >
         {nodes.map(p => (
-          <Line
-            key={`connector-${p.family}`}
-            {...p.connector}
-            stroke={palette.gold.dark}
-            strokeWidth={borderWidth.thin}
-          />
+          <React.Fragment key={`connector-${p.family}`}>
+            <Line
+              testID={`rr-map-skeleton-connector-${p.family}`}
+              {...p.connector}
+              stroke={SKELETON_RING_COLOR}
+              strokeWidth={CONNECTOR_WIDTH}
+            />
+            {[
+              [p.connector.x1, p.connector.y1],
+              [p.connector.x2, p.connector.y2],
+            ].map(([x, y], i) => (
+              <Circle
+                key={`dot-${p.family}-${i}`}
+                cx={x}
+                cy={y}
+                r={CONNECTOR_DOT}
+                fill={SKELETON_RING_COLOR}
+              />
+            ))}
+          </React.Fragment>
         ))}
       </Svg>
       {nodes.map(p => (
         <View
           key={p.family}
+          testID={`rr-map-skeleton-node-${p.family}`}
           style={[
             styles.node,
             styles.skeletonNode,

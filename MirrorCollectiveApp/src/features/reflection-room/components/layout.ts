@@ -14,3 +14,16 @@ export const LOGO_HEADER_PAD = verticalScale(12);
  * one-line PRACTICE COMPLETE title to a few points on device.
  */
 export const RR_HEADER_GAP = Math.round(spacing.xxxl - LOGO_HEADER_PAD);
+
+/**
+ * Figma: the rowless state layouts (no Back · title · info row) start their
+ * heading 180 below the header frame — Echo Signature error 7128:6806 and
+ * none-found 7128:7137, Echo Map error 7128:2795, Mirror Moment loading
+ * 7128:9225 and error 7128:8894, Today's Motif error 7128:6408. The states
+ * with no frame that share those components use it too (FIGMA_VS_HANDOFF #17).
+ * Rounded for the same reason as RR_HEADER_GAP.
+ */
+export const RR_STATE_TOP_GAP = Math.round(180 - LOGO_HEADER_PAD);
+
+/** Figma 7128:7468: the Echo Signature loading heading, 85 below the header. */
+export const RR_LOADING_TOP_GAP = Math.round(85 - LOGO_HEADER_PAD);

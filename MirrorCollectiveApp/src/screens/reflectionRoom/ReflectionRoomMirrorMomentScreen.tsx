@@ -7,6 +7,11 @@
  *  - loading  7128:9225
  *  - practice 7128:8861 — the shared practice overlay
  *
+ * Only the options have the Back · MIRROR MOMENT row and the info icon.
+ * Loading, error and the unframed states that share their blocks (pending,
+ * stale, no evidence, no active, offline) drop them and start 180 below the
+ * header, as Figma does (FIGMA_VS_HANDOFF #17); Home stays in the header.
+ *
  * Reads the shared rr-1.1 snapshot store, so the options are the same top
  * three families, in the same order, as Echo Signature (handoff V1.1 §9,
  * §14). Each option's text is the snapshot's action_label (§10).
@@ -44,7 +49,10 @@ import LogoHeader from '@components/LogoHeader';
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
-import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import {
+  RR_HEADER_GAP,
+  RR_STATE_TOP_GAP,
+} from '@features/reflection-room/components/layout';
 import MomentActionButton from '@features/reflection-room/components/MomentActionButton';
 import {
   MomentLoadingBlock,
@@ -203,11 +211,8 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
               <ScrollView
                 contentContainerStyle={styles.stateScroll}
                 showsVerticalScrollIndicator={false}
+                testID="rr-moment-state-scroll"
               >
-                <StateTitleRow
-                  onBack={() => navigation.goBack()}
-                  onInfo={() => setShowInfo(true)}
-                />
                 {view.kind === 'loading' && <MomentLoadingBlock />}
                 {view.kind === 'error' && (
                   <MomentStateBlock
@@ -292,48 +297,6 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
 };
 
 export default ReflectionRoomMirrorMomentScreen;
-
-/**
- * Back · MIRROR MOMENT · info for the empty/loading/error states, which have
- * no wave art to carry the info icon. Without it those states had no way
- * back but Home.
- */
-const StateTitleRow: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
-  onBack,
-  onInfo,
-}) => (
-  <View style={styles.titleRow}>
-    <Pressable
-      onPress={onBack}
-      accessibilityRole="button"
-      accessibilityLabel={MIRROR_MOMENT.backNav}
-      hitSlop={8}
-      style={styles.iconSlot}
-    >
-      <Image
-        source={require('@assets/back-arrow.png')}
-        style={styles.backArrow}
-        resizeMode="contain"
-      />
-    </Pressable>
-    <Text
-      style={styles.eyebrow}
-      maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-      accessibilityRole="header"
-    >
-      {MIRROR_MOMENT.eyebrow}
-    </Text>
-    <Pressable
-      onPress={onInfo}
-      accessibilityRole="button"
-      accessibilityLabel="About Mirror Moment"
-      hitSlop={8}
-      style={styles.iconSlot}
-    >
-      <RRInfoIcon />
-    </Pressable>
-  </View>
-);
 
 function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
   return m !== 'analysis_pending' && m !== 'analysis_error';
@@ -604,12 +567,12 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: palette.gold.subtlest,
   },
+  // Figma 7128:9225 / 7128:8894: no title row; the message starts 180 below
+  // the header frame. Scrolls, so the CTA is reachable on an iPhone SE.
   stateScroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    // Title row now sits at the top of every state, as on the Map; the
-    // old 180pt drop only placed a title-less message.
-    paddingTop: RR_HEADER_GAP,
+    paddingTop: RR_STATE_TOP_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },

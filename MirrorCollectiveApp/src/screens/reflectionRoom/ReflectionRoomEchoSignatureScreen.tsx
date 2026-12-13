@@ -3,9 +3,14 @@
  * Reflection Room — Echo Signature (rr-1.1). Dev-Master:
  *  - cards   7128:6439 — title row, subhead, 1–3 recognition cards, OPEN ECHO MAP
  *  - error   7128:6806 — RESULTS NOT AVAILABLE + TRY AGAIN
- *  - message 7128:7137 — layout for no evidence / stale / no active families
+ *  - message 7128:7137 — none found (NO LOOPS FOUND / "All quiet for now." /
+ *            GO HOME); the layout for no evidence and stale too
  *  - loading 7128:7468
  *
+ * Only the cards have the Back · ECHO SIGNATURE · info row. Loading, error,
+ * none-found and the unframed states that share their blocks (pending,
+ * stale, no evidence, offline) drop it, as Figma does (FIGMA_VS_HANDOFF #17);
+ * Home stays in the header.
  * Reads the shared rr-1.1 snapshot store (one snapshot for Signature, Map and
  * Moment) and refreshes it on mount; a held snapshot stays on screen while
  * that refresh runs. What to show is decided by `signatureView` (handoff V1.1
@@ -39,7 +44,11 @@ import EchoSignatureCard from '@features/reflection-room/components/EchoSignatur
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
-import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import {
+  RR_HEADER_GAP,
+  RR_LOADING_TOP_GAP,
+  RR_STATE_TOP_GAP,
+} from '@features/reflection-room/components/layout';
 import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
 import TuningIcons from '@features/reflection-room/components/TuningIcons';
@@ -67,23 +76,44 @@ import type { RootStackParamList } from '@types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-/** Messages about the evidence itself; each offers Open Mirror Chat. */
+/** Messages about the evidence itself, each with its own CTA. */
 type EvidenceMessage = Exclude<
   SignatureMessage,
   'analysis_pending' | 'analysis_error'
 >;
 
-const MESSAGE_COPY: Readonly<
-  Record<EvidenceMessage, { header: string; body: string }>
-> = {
+interface MessageCopy {
+  header: string;
+  body: string;
+  cta: string;
+  ctaLabel: string;
+  target: 'MirrorChat' | 'TalkToMirror';
+}
+
+const OPEN_CHAT = {
+  cta: ECHO_SIGNATURE.openMirrorChat,
+  ctaLabel: 'Open Mirror Chat',
+  target: 'MirrorChat',
+} as const;
+
+const MESSAGE_COPY: Readonly<Record<EvidenceMessage, MessageCopy>> = {
   insufficient_evidence: {
     header: ECHO_SIGNATURE.noEvidenceHeader,
     body: ECHO_SIGNATURE.noEvidenceBody,
+    ...OPEN_CHAT,
   },
-  stale: { header: ECHO_SIGNATURE.staleHeader, body: ECHO_SIGNATURE.staleBody },
+  stale: {
+    header: ECHO_SIGNATURE.staleHeader,
+    body: ECHO_SIGNATURE.staleBody,
+    ...OPEN_CHAT,
+  },
+  // Figma 7128:7137 "None found": GO HOME to Home (TalkToMirror).
   no_active: {
     header: ECHO_SIGNATURE.noActiveHeader,
-    body: ECHO_SIGNATURE.noActiveBody,
+    body: ECHO_SIGNATURE.noneFoundBody,
+    cta: ECHO_SIGNATURE.goHome,
+    ctaLabel: 'Go home',
+    target: 'TalkToMirror',
   },
 };
 
@@ -108,7 +138,14 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
   const retry = useCallback(() => {
     refresh().catch(() => undefined);
   }, [refresh]);
-  const openChat = () => navigation.navigate('MirrorChat');
+  const loadingLayout =
+    view.kind === 'loading' ||
+    (view.kind === 'message' && view.message === 'analysis_pending');
+  const evidence =
+    view.kind === 'message' && isEvidenceMessage(view.message)
+      ? MESSAGE_COPY[view.message]
+      : null;
+  const notice = view.kind === 'message' ? view.notice : null;
 
   return (
     <BackgroundWrapper style={styles.bg} scrollable>
@@ -135,13 +172,12 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
             />
           ) : (
             <ScrollView
-              contentContainerStyle={[styles.stateScroll]}
+              contentContainerStyle={[
+                styles.stateScroll,
+                loadingLayout && styles.loadingScroll,
+              ]}
               showsVerticalScrollIndicator={false}
             >
-              <SignatureTitle
-                onBack={() => navigation.goBack()}
-                onInfo={() => setShowInfo(true)}
-              />
               {view.kind === 'loading' && (
                 <LoadingBlock detail={ECHO_SIGNATURE.loadingDetail} />
               )}
@@ -182,26 +218,21 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
                   onPress={retry}
                 />
               )}
-              {view.kind === 'message' && isEvidenceMessage(view.message) && (
+              {evidence && (
                 <>
-                  {view.notice && view.notice.kind !== 'stale' && (
-                    <SignatureNoticeBanner
-                      notice={view.notice}
-                      onRetry={retry}
-                    />
+                  {notice && notice.kind !== 'stale' && (
+                    <SignatureNoticeBanner notice={notice} onRetry={retry} />
                   )}
                   <StateBlock
-                    {...MESSAGE_COPY[view.message]}
-                    cta={ECHO_SIGNATURE.openMirrorChat}
-                    ctaLabel="Open Mirror Chat"
-                    onPress={openChat}
+                    header={evidence.header}
+                    body={evidence.body}
+                    cta={evidence.cta}
+                    ctaLabel={evidence.ctaLabel}
+                    onPress={() => navigation.navigate(evidence.target)}
                   />
                   {/* Stale: the last-updated time sits under the message. */}
-                  {view.notice?.kind === 'stale' && (
-                    <SignatureNoticeBanner
-                      notice={view.notice}
-                      onRetry={retry}
-                    />
+                  {notice?.kind === 'stale' && (
+                    <SignatureNoticeBanner notice={notice} onRetry={retry} />
                   )}
                 </>
               )}
@@ -224,8 +255,8 @@ export default ReflectionRoomEchoSignatureScreen;
 // States
 // ---------------------------------------------------------------------------
 
-/** Figma 7128:6767 — back · ECHO SIGNATURE · info, then the subhead.
- * Shown in every state, so empty/loading/error keep Back and the info. */
+/** Figma 7128:6767 — back · ECHO SIGNATURE · info, then the subhead. Cards
+ * only: the state layouts have no title row (Figma 7128:6806 / 7137 / 7468). */
 const SignatureTitle: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
   onBack,
   onInfo,
@@ -494,15 +525,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     gap: spacing.s,
   },
+  // Figma 7128:6806 / 7128:7137: no title row; the message starts 180 below
+  // the header frame. Scrolls, so the CTA is reachable on an iPhone SE.
   stateScroll: {
     alignSelf: 'center',
     width: CONTENT_WIDTH,
-    // Title row now sits at the top of every state, as on the Map; the
-    // old 180pt drop only placed a title-less message.
-    paddingTop: RR_HEADER_GAP,
+    paddingTop: RR_STATE_TOP_GAP,
     paddingBottom: spacing.xxxl,
     gap: spacing.xxxl,
   },
+  // Figma 7128:7468: the loading heading sits 85 below the header frame.
+  loadingScroll: { paddingTop: RR_LOADING_TOP_GAP },
   stateBlock: {
     alignItems: 'center',
     gap: spacing.xxxl,

@@ -14,8 +14,10 @@ import {
   FAMILY_SLOT,
   FIGMA_MAP,
   layoutOrbits,
+  layoutSkeleton,
   mapGeometry,
   orbitRadius,
+  SKELETON_SLOT,
   snapToCircle,
   type MapGeometry,
   type OrbitPlacement,
@@ -281,5 +283,76 @@ describe('layoutOrbits', () => {
     const k = 329 / 345;
     expect(scaled.x).toBeCloseTo(big.x * k);
     expect(scaled.circleRadius).toBeCloseTo(big.circleRadius * k);
+  });
+});
+
+// Dev-Master 7128:3134 (Echo Map loading): the same six slot positions as
+// 7128:2411 but a different family in each, and each connector leaves from
+// its own amber ring (Lines 15–20).
+describe('layoutSkeleton (7128:3134)', () => {
+  const nodes = layoutSkeleton(FIGMA);
+  const at = (f: (typeof LOOP_FAMILIES)[number]) =>
+    nodes.find(n => n.family === f)!;
+  const rel = (f: (typeof LOOP_FAMILIES)[number]) => ({
+    dx: at(f).x - FIGMA.centreX,
+    dy: at(f).y - FIGMA.centreY,
+  });
+
+  it('draws one node per family', () => {
+    expect(nodes.map(n => n.family).sort()).toEqual([...LOOP_FAMILIES].sort());
+  });
+
+  it('uses the 3134 icon order, not the populated map slots', () => {
+    // feather upper-left, spiral top, flame upper-right,
+    // arrow lower-left, drop bottom, candle lower-right.
+    expect(rel('self_silencing')).toEqual({ dx: -111, dy: -138 });
+    expect(rel('transition')).toEqual({ dx: 0, dy: -152 });
+    expect(rel('pressure')).toEqual({ dx: 117, dy: -69 });
+    expect(rel('agency')).toEqual({ dx: -123, dy: 132 });
+    expect(rel('overwhelm')).toEqual({ dx: -6, dy: 199 });
+    expect(rel('grief')).toEqual({ dx: 122, dy: 160 });
+    // The populated map keeps its own table.
+    expect(FAMILY_SLOT.transition).toEqual({ dx: -6, dy: 200 });
+  });
+
+  it('starts each connector on its own ring and ends at the node edge', () => {
+    const ring: Record<string, number> = {
+      pressure: 56,
+      transition: 72,
+      agency: 88,
+      self_silencing: 104,
+      overwhelm: 120,
+      grief: 136,
+    };
+    nodes.forEach(n => {
+      const { x1, y1, x2, y2 } = n.connector;
+      const start = Math.hypot(x1 - FIGMA.centreX, y1 - FIGMA.centreY);
+      const end = Math.hypot(x2 - FIGMA.centreX, y2 - FIGMA.centreY);
+      const dist = Math.hypot(n.x - FIGMA.centreX, n.y - FIGMA.centreY);
+      expect(start).toBeCloseTo(ring[n.family]);
+      expect(end).toBeCloseTo(dist - FIGMA.nodeSize / 2);
+      expect(end).toBeGreaterThan(start);
+    });
+    expect(
+      LOOP_FAMILIES.map(f => FIGMA.circleRadii[SKELETON_SLOT[f].ring]),
+    ).toEqual(LOOP_FAMILIES.map(f => ring[f]));
+  });
+
+  it('keeps every node inside the field', () => {
+    nodes.forEach(n => {
+      expect(n.x - FIGMA.nodeSize / 2).toBeGreaterThanOrEqual(0);
+      expect(n.x + FIGMA.nodeSize / 2).toBeLessThanOrEqual(FIGMA.width);
+      expect(n.y - FIGMA.nodeSize / 2).toBeGreaterThanOrEqual(0);
+      expect(n.y + FIGMA.nodeSize / 2).toBeLessThanOrEqual(FIGMA.height);
+    });
+  });
+
+  it('scales with the field', () => {
+    const small = mapGeometry(329);
+    const k = 329 / 345;
+    const [big] = layoutSkeleton(FIGMA);
+    const [scaled] = layoutSkeleton(small);
+    expect(scaled.x).toBeCloseTo(big.x * k);
+    expect(scaled.y).toBeCloseTo(big.y * k);
   });
 });

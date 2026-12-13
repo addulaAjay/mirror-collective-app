@@ -206,7 +206,12 @@ export const ECHO_SIGNATURE = {
   staleHeader: 'NO RECENT REFLECTIONS',
   staleBody: 'Share a new reflection to refresh your map.',
   noActiveHeader: 'NO LOOPS FOUND',
+  // Echo Map and Mirror Moment (no Figma frame): the handoff line.
   noActiveBody: 'No strong patterns to show from your recent reflections.',
+  // Echo Signature none-found, Figma 7128:7137 (Figma wins, Product
+  // 2026-12-13; FIGMA_VS_HANDOFF #15). The only calm claim allowed.
+  noneFoundBody: 'All quiet for now.',
+  goHome: 'GO HOME',
   openMirrorChat: 'OPEN MIRROR CHAT',
   // Notices over a kept snapshot (§14: pending/failed analysis, failed refresh).
   analysisPending: 'We’re still reading your latest reflection.',

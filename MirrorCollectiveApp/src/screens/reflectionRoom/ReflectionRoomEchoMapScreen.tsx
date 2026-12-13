@@ -3,9 +3,13 @@
  * Reflection Room — Echo Map (rr-1.1). Dev-Master:
  *  - map     7128:2411 — title row, subhead, orbit field, footer, CTA
  *  - detail  7744:2750 — tap overlay (LoopOverlay)
- *  - loading 7128:3134 — title + icon-only field
- *  - error   7128:2795 — RESULTS NOT AVAILABLE + TRY AGAIN
+ *  - loading 7128:3134 — loading heading in the title position + icon-only field
+ *  - error   7128:2795 — RESULTS NOT AVAILABLE + TRY AGAIN, 180 below the header
  *
+ * Only the map has the Back · ECHO MAP · info row. Loading, error and the
+ * unframed states that share their blocks (pending, stale, no evidence, no
+ * active, offline) drop it, as Figma does (FIGMA_VS_HANDOFF #17); Home stays
+ * in the header.
  * Reads the shared rr-1.1 snapshot store, so it shows the same families,
  * trends and order as Echo Signature (handoff V1.1 §9). State selection is
  * `mapView` (the Signature rules, up to six loops). The field encodes
@@ -42,7 +46,10 @@ import EchoMapField, {
 import InfoOverlay, {
   type InfoPage,
 } from '@features/reflection-room/components/InfoOverlay';
-import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import {
+  RR_HEADER_GAP,
+  RR_STATE_TOP_GAP,
+} from '@features/reflection-room/components/layout';
 import LoopOverlay from '@features/reflection-room/components/LoopOverlay';
 import PrivateModeMask from '@features/reflection-room/components/PrivateModeMask';
 import SignatureNoticeBanner from '@features/reflection-room/components/SignatureNoticeBanner';
@@ -133,6 +140,11 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
   const openChat = () => navigation.navigate('MirrorChat');
   const notice =
     view.kind === 'cards' || view.kind === 'message' ? view.notice : null;
+  // 7128:3134 puts the loading heading where the title row sits on the map;
+  // the message states start 180 below the header (7128:2795).
+  const loadingLayout =
+    view.kind === 'loading' ||
+    (view.kind === 'message' && view.message === 'analysis_pending');
 
   return (
     <BackgroundWrapper style={styles.bg} scrollable>
@@ -150,15 +162,18 @@ const ReflectionRoomEchoMapScreen: React.FC = () => {
         >
           <LogoHeader showHomeButton />
           <ScrollView
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={[
+              styles.scroll,
+              view.kind !== 'cards' && !loadingLayout && styles.stateScroll,
+            ]}
             showsVerticalScrollIndicator={false}
           >
-            {/* Back + info in every state: empty/loading/error had no way
-              back but Home, and no way to read what the map is. */}
-            <TitleBlock
-              onBack={() => navigation.goBack()}
-              onInfo={() => setShowInfo(true)}
-            />
+            {view.kind === 'cards' && (
+              <TitleBlock
+                onBack={() => navigation.goBack()}
+                onInfo={() => setShowInfo(true)}
+              />
+            )}
             {view.kind === 'loading' && <LoadingBlock />}
             {view.kind === 'error' && (
               <StateBlock
@@ -317,12 +332,16 @@ const TitleBlock: React.FC<{ onBack: () => void; onInfo: () => void }> = ({
   </View>
 );
 
-/** Figma 7128:3134 — loading title over the icon-only field. */
+/** Figma 7128:3134 — loading title over the icon-only field, 40 gap. */
 const LoadingBlock: React.FC<{ body?: string; onRetry?: () => void }> = ({
   body,
   onRetry,
 }) => (
-  <View style={styles.loadingBlock} accessibilityLiveRegion="polite">
+  <View
+    style={styles.loadingBlock}
+    accessibilityLiveRegion="polite"
+    testID="rr-map-loading"
+  >
     <Text
       style={styles.heading}
       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -352,7 +371,7 @@ interface StateBlockProps {
   onPress: () => void;
 }
 
-/** Figma 7128:3099 — header, body, CTA, 40 gap. */
+/** Figma 7128:3101 — header, body, CTA, 40 gap. */
 const StateBlock: React.FC<StateBlockProps> = ({
   header,
   body,
@@ -407,6 +426,8 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
     alignItems: 'center',
   },
+  // Figma 7128:3099: the message starts 180 below the header frame.
+  stateScroll: { paddingTop: RR_STATE_TOP_GAP },
   headerBlock: { alignSelf: 'stretch', gap: spacing.m },
   titleRow: {
     flexDirection: 'row',
@@ -464,9 +485,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loadingBlock: { alignItems: 'center', gap: spacing.xxxl },
-  // No extra drop: the Back · title · info row now sits above every state,
-  // as on Echo Signature, so the old 180pt gap pushed the CTA below the fold
-  // on an iPhone SE.
   stateBlock: {
     alignItems: 'center',
     gap: spacing.xxxl,
