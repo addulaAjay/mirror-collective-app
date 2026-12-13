@@ -39,9 +39,9 @@ describe('PracticeOverlay (rr-1.1)', () => {
     renderOverlay();
     expect(screen.getByText('YOUR PRACTICE')).toBeTruthy();
     expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
-    expect(screen.getByText('Inhale for 4')).toBeTruthy();
-    expect(screen.getByText('Exhale for 6')).toBeTruthy();
-    expect(screen.getByText('Repeat three times')).toBeTruthy();
+    expect(screen.getByText('Inhale for 4.')).toBeTruthy();
+    expect(screen.getByText('Exhale for 6.')).toBeTruthy();
+    expect(screen.getByText('Repeat three more times.')).toBeTruthy();
     expect(screen.getByText('About 90 seconds')).toBeTruthy();
     expect(screen.queryByText(/^\d+:\d\d$/)).toBeNull();
     expect(screen.queryByText(/TWO MINUTE/)).toBeNull();

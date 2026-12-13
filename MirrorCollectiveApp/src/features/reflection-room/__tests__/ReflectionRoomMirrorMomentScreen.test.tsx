@@ -338,7 +338,7 @@ describe('Mirror Moment — recommendation', () => {
     });
     expect(typeof key).toBe('string');
     expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
-    expect(screen.getByText('Inhale for 4')).toBeTruthy();
+    expect(screen.getByText('Inhale for 4.')).toBeTruthy();
     expect(screen.queryByText(/two minute/i)).toBeNull();
   });
 

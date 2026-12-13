@@ -142,7 +142,9 @@ const ReflectionRoomEchoSignatureScreen: React.FC = () => {
                 onBack={() => navigation.goBack()}
                 onInfo={() => setShowInfo(true)}
               />
-              {view.kind === 'loading' && <LoadingBlock />}
+              {view.kind === 'loading' && (
+                <LoadingBlock detail={ECHO_SIGNATURE.loadingDetail} />
+              )}
               {view.kind === 'message' &&
                 view.message === 'analysis_pending' && (
                   <>
@@ -326,6 +328,11 @@ function isEvidenceMessage(m: SignatureMessage): m is EvidenceMessage {
 
 interface LoadingBlockProps {
   body?: string;
+  /**
+   * Inter paragraph 24 under the body (Figma 7128:7806). The pending-analysis
+   * variant passes none and keeps one line.
+   */
+  detail?: string;
   /** Shown for a pending analysis, so the user can ask again after polling. */
   onRetry?: () => void;
 }
@@ -333,10 +340,12 @@ interface LoadingBlockProps {
 /**
  * Figma 7128:7468 — loading header, the four tuning icons 60 below it
  * (7128:7775 gap 60), then the body where Figma places it (7128:7803, 274
- * below the header top: 60 + 70pt icons + 80).
+ * below the header top: 60 + 70pt icons + 80), with the optional detail
+ * paragraph 24 under it (7128:7804 gap 24).
  */
 const LoadingBlock: React.FC<LoadingBlockProps> = ({
   body = ECHO_SIGNATURE.loadingBody,
+  detail,
   onRetry,
 }) => (
   <View
@@ -352,7 +361,10 @@ const LoadingBlock: React.FC<LoadingBlockProps> = ({
       {ECHO_SIGNATURE.loadingHeader}
     </Text>
     <TuningIcons />
-    <Text style={styles.loadingBody}>{body}</Text>
+    <View style={styles.loadingMessage}>
+      <Text style={styles.loadingBody}>{body}</Text>
+      {detail ? <Text style={styles.loadingDetail}>{detail}</Text> : null}
+    </View>
     {onRetry && (
       <Button
         variant="link"
@@ -515,11 +527,24 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  loadingBody: {
+  loadingMessage: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
     marginTop: LOADING_BODY_EXTRA,
+    gap: spacing.xl,
+  },
+  loadingBody: {
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
+    color: palette.gold.subtlest,
+    textAlign: 'center',
+  },
+  // Figma 7128:7806: Body S 16/24, paragraph-2.
+  loadingDetail: {
+    fontFamily: fontFamily.body,
+    fontSize: fontSize.s,
+    lineHeight: lineHeight.m,
     color: palette.gold.subtlest,
     textAlign: 'center',
   },

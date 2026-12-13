@@ -2,10 +2,12 @@
 
 **For:** Product and Design
 **Date:** 2026-12-09
-**Updated:** 2026-12-09 (Echo Map six fixed circles, legend removed: #1, #2, #4, #21)
+**Updated:** 2026-12-13 (Product: Figma takes precedence; A1 done: a-1..a-4, #7, #19). Earlier: 2026-12-09 (Echo Map six fixed circles, legend removed: #1, #2, #4, #21)
 **Sources:** Figma Dev-Master file `xn6MdQV0gGGeedaFtHWWCo`, Reflection Room page `7128:1706` (visual source of truth); V1.1 handoff `reflection-room-v1_1-handoff.md` (requirements source); app plan `docs/reflection-room-v1_1/PLAN.md`.
 
-**Rule the app follows:** Figma decides the visual design (layout, sizes, fonts, colours, assets). The handoff decides behaviour and copy. Where they disagree, the app follows the handoff and the difference is recorded here. Each row ends with the decision needed, so Figma can be updated or the handoff changed.
+**Rule the app follows:** Figma takes precedence (Product, 2026-12-13). The handoff fills gaps where Figma has no frame. Standing exceptions are the flat dark backgrounds (#18) and the Echo Map six circles with no legend (#1, #4, #21), which already match Figma.
+
+**Status:** done in A1 (`feat/rr-figma-copy`): a-1..a-4, #7 and #19. Planned for A2: #9, #11, #12 (app side), #13 and #14. Planned for A3: #3, #15 and #17 (A3a), and #16 (A3b). #12's practice step wording and the Figma `why_text` taglines (#7) come from the backend B1 PR. No change: #2, #5, #6, #8, #10, #18, #20, #1/#4/#21. The text below records what each row said before the ruling. Rows not yet done still describe the current app.
 
 Handoff rules referred to most often:
 
@@ -15,6 +17,8 @@ Handoff rules referred to most often:
 - **§14:** no improvement claims; never claim the user is calm or that a pattern improved without evidence.
 
 ## a) Info popup copy: handoff vs Figma
+
+**Status: done (A1, 2026-12-13).** All four cards now show the Figma copy verbatim, with double spaces normalised. The "App (handoff-approved)" rows below are the old app text. Risks for Product sign-off: a-1 "As it softens, it moves outward" can be visibly false, because the map places patterns by intensity. With a-2, nothing explains the trend colours or grey Building history. a-4 says a Mirror Moment "updates your Reflection Room", but patterns still change only from chat.
 
 Cards not listed here already match Figma, or only their layout changed: Today's Motif, Echo Signature 1 and 2, Echo Map 3 (Intensity), Mirror Moment 2 and the Landing info card.
 
@@ -54,7 +58,7 @@ Cards not listed here already match Figma, or only their layout changed: Today's
 | What differs | The whole card. |
 | Why | The Figma text directly contradicts §5: "A quiz retake, a screen view, a helpfulness vote and a practice completion cannot directly change them." See also §2 stage 6 and §13. |
 
-**Decision needed (Product):** approve the four rewritten cards, then Design updates 7128:2361, 7128:2369, 7128:8835 and 7128:8853.
+**Decision (Product, 2026-12-13):** Figma wins. Done in A1.
 
 ## b) Other contradictions
 
@@ -66,7 +70,7 @@ Cards not listed here already match Figma, or only their layout changed: Today's
 | 4 | Echo Map legend and footer | No legend; footer "This is a mirror, not a label." (7128:2793, Heading XS Italic 20/24). | §9: "Always show a text legend"; colour = trend must be explained; grey = Building history. | **Owner decision (2026-12-09): legend removed to match Figma**, against §9. The four-swatch row and both key lines ("Closer to YOU = stronger right now", "Colour shows the trend, not how strong it is") are gone; Figma's footer sits 16pt under the field in Figma's style. Trend and Building history are still explained in the info popup (page 2), and each node's screen-reader label still carries family, trend and intensity. | Keep (owner decision). | **Product sign-off needed:** dropping the always-visible legend contradicts §9. |
 | 5 | Hub reset note | 7938:2883: "Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state." | §8: the quiz neither seeds pattern scores nor resets their history; only the motif session expires after 24h; a retake changes the motif only. §2 stage 6, §14: patterns change only from evidence. | Shows the Figma copy verbatim (`LANDING.resetNote`). **Not yet changed.** | Use e.g. "Your motif refreshes every 24 hours. Recalibrate any time to retake the quiz for a new motif. Your patterns come from what you share." | Product (Aneesha): approve the new copy; then the app and 7938:2883 are updated. |
 | 6 | Quiz Q3 options | 7128:4545 shows 6 symbols (burst, blocks, mirror, compass, feather, spiral). | §8: Q3 has 11 options (adds waves, pyramid, tear, brick, sprout); "Accept all 11 specified Q3 options". | Shows the 6 Figma symbols, so 5 motifs can never be a Q3 answer (they are reachable only through other answers). | Ask for an 11-option layout (e.g. a scrollable 3-column grid of 88pt circles). Keep 6 until then. | Design: 11-option Q3 frame. Product: confirm 11 is still required. |
-| 7 | Today's Motif copy | 7128:5771: bold-italic tagline "Growth isn't linear. Each return brings deeper understanding." plus a second paragraph "Spiral suggests you may be working through change, growth, or something you're still integrating." | §9: show the motif and its R15 one-line meaning; §8: use the concise R15 one-liners. | Shows only the one-line `why_text` from the server (in Inter Medium Italic; SemiBold Italic is not bundled). | Keep the one-liner. | Product: is the second paragraph approved R15 copy? If yes it becomes versioned content per motif; its "working through change" wording should be checked against §14. |
+| 7 | Today's Motif copy | 7128:5771: bold-italic tagline "Growth isn't linear. Each return brings deeper understanding." plus a second paragraph "Spiral suggests you may be working through change, growth, or something you're still integrating." | §9: show the motif and its R15 one-line meaning; §8: use the concise R15 one-liners. | **Done (A1, 2026-12-13).** The tagline is the server `why_text` (the Figma taglines arrive with backend B1), shown in Inter Medium Italic 16/24 because SemiBold Italic is not bundled. The second paragraph is app-local (`TODAYS_MOTIF.description`, Spiral only), Inter 16/24, 24 under the tagline. | Figma takes precedence. | Product: supply the second paragraph for the other 10 motifs. |
 | 8 | Landing tagline | 7128:3505: "Where awareness turns into real change. Small moments. Real change. Over time." | §14 forbids announcing improvement without evidence. This is brand copy, not a claim about the user, so the risk is low. | Shows the Figma copy. | Keep, but flag. | Product: keep, or soften to e.g. "Small moments. Over time." |
 | 9 | Mirror Moment CONTINUE | 7869:4467 has no CONTINUE; 7128:7808 shows CONTINUE enabled with nothing selected. | §9: select an option, then Continue fetches its practice; Continue is disabled until a selection. | CONTINUE always shown, dimmed until an option is selected. | Follow the handoff (done). | Design: draw the disabled and selected states. |
 | 10 | Mirror Moment option labels | Static labels "EASE PRESSURE / EASE OVERWHELM / SOFTEN GRIEF". | §10: label = family + trend lookup (e.g. Pressure steady = "Reclaim Balance"); first-observed labels from §7; only available families (§14: no placeholder third option). | Data-driven labels, 1–3 options. | Follow the handoff (done). Treat Figma labels as examples. | None (Design: note that labels are examples). |
@@ -78,7 +82,7 @@ Cards not listed here already match Figma, or only their layout changed: Today's
 | 16 | Hub fail state | 7128:10048: RESULTS NOT AVAILABLE / "We couldn't load your reflection room right now." / TRY AGAIN. | PLAN F3 lists the fail state in scope; the room is resolved from a local motif session. | No such state: a failed local session read falls back to the entry screen, so the frame can never show. `LANDING.failHeader/failBody/failRetry` are unused. | Either add the state when the room is read from the server, or mark 7128:10048 not applicable and delete the strings. | Product: is a hub load failure possible in V1.1 (local session only)? |
 | 17 | Mirror Moment loading/error layout | 7128:9225 / 7128:8894: no Back/title row; message about 180pt below the header. | §9: Home/Back must always be available. | Keeps Back · MIRROR MOMENT · info above every state; loading now uses the same four-arch tuning icons as the quiz Loading screen. | Keep the title row. | Design: accept the title row on these states, or redraw. |
 | 18 | Backgrounds (every RR screen) | Navy gradient #1a2238 → #0a0d15 with a starfield on the hub, Mirror Moment, Practice Complete and other RR frames. | — | Flat #0c0f1a (`BackgroundWrapper` default, `palette.navy.screen`), same as Login and onboarding, on every RR screen. The `starfield` variant and its assets were removed. | Owner decision (2026-12-09): the RR gradient/starfield frames are outdated. Background differences against Figma are not mismatches. | Design: update the RR frames to the flat Login background. |
-| 19 | Echo Signature loading body copy | 7128:7468: "Your reflection is taking shape." plus "You’ll enter your Reflection Room in a moment. This is where the Mirror begins to understand your patterns more clearly." | On Echo Signature the user is already inside the Reflection Room; §14: no claims about the user without evidence. The second paragraph is copied from the quiz Loading frame. | Shows only "Your reflection is taking shape." (`ECHO_SIGNATURE.loadingBody`). | Keep the app as is. | Design: remove the second paragraph from 7128:7468. |
+| 19 | Echo Signature loading body copy | 7128:7468: "Your reflection is taking shape." plus "You’ll enter your Reflection Room in a moment. This is where the Mirror begins to understand your patterns more clearly." | On Echo Signature the user is already inside the Reflection Room; §14: no claims about the user without evidence. The second paragraph is copied from the quiz Loading frame. | **Done (A1, 2026-12-13).** Shows both paragraphs; the second reuses `QUIZ_TUNING.body`. The pending-analysis variant keeps one line. | Figma takes precedence. | None. |
 | 20 | Echo Signature Building-history card | No frame. 7128:6439 shows only Rising (#c59d5f), Steady (#b18df3) and Softening (#55d2de) cards; info page 2 (7128:10402) explains only Amber, Aqua and Lavender. | §7 / §9: a null trend shows "Building history" in neutral grey, never as a fourth trend; the colour encoding must be explained. | Grey accent (#a3b3cc, Border/Subtle) and "- Building history" label. Users can see grey cards that the info never explains. | Keep the grey card; add a fourth bullet to info page 2, e.g. "• Grey – Building history: not enough reflections yet to show a direction". | Design: a Signature Building-history card frame and the fourth bullet on 7128:10402. Product: approve the bullet copy. |
 | 21 | Echo Map circle colours vs trend colours | 7128:2749–2754: fixed ring colours (lavender r56, amber r72, aqua r88, grey r104–136). | §9: colour = trend only. | **Owner decision (2026-12-09): Figma's fixed ring colours.** A circle's colour does not encode trend, so a pattern can sit on a circle whose colour does not match its trend (e.g. a Softening pattern on the amber r72 circle). | Keep (owner decision). | **Product sign-off needed.** Risk: the circle colours are the same lavender / amber / aqua as the trend colours, so users may read a circle's colour as the trend of the pattern attached to it. Mitigations to consider: neutral circles, or trend-only colour on the connector and node. |
 
@@ -123,10 +127,10 @@ Checked on the iPhone SE (3rd gen) at text size Large, and at the largest access
 ## Decisions needed (summary)
 
 **Product**
-1. Approve the four rewritten info cards (section a).
+1. ~~Approve the four rewritten info cards (section a).~~ Decided 2026-12-13: Figma copy (done in A1). Sign off the risks noted in section a.
 2. Approve the new hub reset note (#5).
 3. Confirm Q3 needs all 11 options (#6).
-4. Is the Today's Motif second paragraph approved R15 copy (#7)?
+4. ~~Is the Today's Motif second paragraph approved R15 copy (#7)?~~ Decided 2026-12-13: Figma wins (Spiral done in A1). Supply the paragraph for the other 10 motifs.
 5. Keep or soften the Landing tagline (#8).
 6. Approve "YOUR PRACTICE", the helpful row copy and the empty/stale/offline/Private Mode lines (#11, #13, #15).
 7. Approve the Echo Signature info page 2 Building-history bullet (#20).
@@ -141,4 +145,4 @@ Checked on the iPhone SE (3rd gen) at text size Large, and at the largest access
 4. Update the practice overlay, Practice Complete, Mirror Moment states and empty states to the handoff copy (#9, #11, #13, #14, #15, #17).
 5. Frames for the states in section c.
 6. Update every RR frame to the flat Login background (#18, owner decision).
-7. Echo Signature: remove the second loading paragraph from 7128:7468 (#19); draw the Building-history card and add the grey bullet to info page 2 (#20).
+7. Echo Signature: ~~remove the second loading paragraph from 7128:7468 (#19)~~ (moot: the app now shows it); draw the Building-history card and add the grey bullet to info page 2 (#20).

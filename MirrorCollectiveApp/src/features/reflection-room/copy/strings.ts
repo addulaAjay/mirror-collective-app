@@ -1,13 +1,18 @@
 /**
  * Canonical English copy for Reflection Room V1.
  *
- * Source of truth: 03_UI_DEVELOPER_HANDOFF.md §12 (canonical) and
- * 08_FIGMA_ALIGNMENT_DELTA.md (per-node Figma strings).
+ * Source of truth: Figma Dev-Master (xn6MdQV0gGGeedaFtHWWCo, Reflection Room
+ * page 7128:1706). Where Figma has no frame, the handoff
+ * (03_UI_DEVELOPER_HANDOFF.md §12, V1.1 handoff) fills the gap.
  *
  * RULES:
  *  - Match exactly, including em-dashes, apostrophes, and punctuation.
  *  - Do not paraphrase or adjust tone.
- *  - When §12 and Figma diverge, §12 wins.
+ *  - When the handoff and Figma diverge, Figma wins (Product, 2026-12-13);
+ *    strings not yet moved over are tracked in
+ *    docs/reflection-room-v1_1/FIGMA_VS_HANDOFF.md.
+ *  - Figma double spaces are normalised to one; Figma line separators
+ *    become `\n`.
  *  - Em-dashes are real `—` characters; curly apostrophes are `’`.
  *  - Backend snake_case IDs are converted to display labels via DISPLAY_*
  *    maps below — never hardcode display labels at call sites.
@@ -122,6 +127,15 @@ export const TODAYS_MOTIF = {
     star: true,
     body: 'Your motif reflects how you arrived. Your Echo Signature shows what may be moving underneath it.\n\nThe Echo Signature takes the reflection one step deeper by showing the emotional patterns that are most active right now — what may be rising, steady, or beginning to soften.',
   },
+  /**
+   * Second paragraph under the server's `why_text` tagline (Figma 7128:6081).
+   * App-local until Product supplies the other motifs; a motif without an
+   * entry shows the tagline only.
+   */
+  description: {
+    spiral:
+      'Spiral suggests you may be working through change, growth, or something you’re still integrating.',
+  } as Partial<Record<MotifId, string>>,
   // Motif name shown UPPERCASE — derived from MotifId via displayMotifName()
 } as const;
 
@@ -178,6 +192,8 @@ export const ECHO_SIGNATURE = {
   subhead: 'Recognize and implement any changes in your life.',
   loadingHeader: 'YOUR ECHO SIGNATURE IS LOADING...',
   loadingBody: 'Your reflection is taking shape.',
+  // Figma 7128:7806: the quiz tuning paragraph, reused.
+  loadingDetail: QUIZ_TUNING.body,
   errorHeader: 'RESULTS NOT AVAILABLE',
   errorBody: 'We couldn’t load your Echo Signature right now.',
   tryAgain: 'TRY AGAIN',
@@ -234,32 +250,37 @@ export const ECHO_MAP = {
   updateMyMirror: 'Update My Mirror',
   tuneSignature: 'Tune Signature',
   continueToMirrorMoment: 'Continue to Mirror Moment',
-  // Rewritten for V1.1 §9/§14 (distance = intensity only, colour = trend
-  // only, no improvement claims, the six families). Pending Product sign-off
-  // (PLAN §9 "Echo Map info overlay copy").
+  // Dev-Master 7128:2361 verbatim (Figma takes precedence, 2026-12-13).
   infoOverlay1: {
     header: 'WHAT IS THE ECHO MAP?',
     headerDisplay: 'WHAT IS THE\nECHO MAP?',
-    body: 'The Echo Map shows the patterns that are showing up in your reflections right now — overwhelm, pressure, agency, transition, grief and self-silencing. Each pattern sits closer to YOU the stronger it is right now. This isn’t a score. It’s awareness, made visible.',
+    body: 'The Echo Map shows how your inner patterns move over time — stress, clarity, grief, confidence, pressure. The closer a pattern is to you, the more it’s influencing your mood, energy, and decisions right now. As it softens, it moves outward.\n\nThis isn’t a score. It’s awareness — made visible.',
     footer:
       'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
   },
   infoOverlay2: {
     header: 'HOW TO READ YOUR ECHO MAP',
     headerDisplay: 'HOW TO READ\nYOUR ECHO MAP',
-    subhead: 'Distance = strength right now',
-    // Figma 7128:2369: bulleted list with SemiBold leads, blank line apart.
+    // Dev-Master 7128:2369 verbatim: bulleted list with SemiBold leads,
+    // blank line apart; three-line footer.
+    subhead: 'Distance = influence',
     listMarkers: true,
     list: [
-      { lead: 'Closer to YOU:', text: 'stronger right now.' },
-      { lead: 'Further out:', text: 'present, with less strength right now.' },
       {
-        lead: 'Colour shows the trend:',
-        text: 'rising, steady or softening. Grey means Building history — not enough reflections yet to show a trend.',
+        lead: 'Near YOU:',
+        text: 'Actively shaping how you feel, think, or react right now.',
+      },
+      {
+        lead: 'Middle orbit:',
+        text: 'Still present, but no longer in control.',
+      },
+      {
+        lead: 'Outer orbit:',
+        text: 'Easing. Less pull. Integration happening.',
       },
     ],
     footer:
-      'Patterns change as you do. This map isn’t you — it reflects what you’re working through.',
+      'Patterns move as you do.\nSmall shifts add up.\nThis map isn’t you — it reflects what you’re working through.',
   },
   // Dev-Master 7961:2328 "Info for echo map 3".
   infoOverlay3: {
@@ -330,10 +351,11 @@ export const MIRROR_MOMENT = {
   // Completion (handoff §9, §14 "Practice completion language").
   completeHeader: 'PRACTICE COMPLETE',
   completeBody: 'Practice saved. One small step taken.',
+  // Dev-Master 7128:8835 verbatim (line separators kept as line breaks).
   infoOverlay1: {
     header: 'WHAT IS A MIRROR MOMENT?',
     star: true,
-    body: 'A Mirror Moment is a short reset that turns awareness into action. After you see your patterns, this is where you respond to them. You’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting. Small moments like this add up.',
+    body: 'A Mirror Moment is a 2-minute reset that turns awareness into action.\nAfter you see your patterns, this is where you shift them.\nYou’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting.\n\nSmall moments like this are what create real change.',
   },
   infoOverlay2: {
     header: 'WHEN SHOULD I USE IT?',
@@ -349,10 +371,11 @@ export const MIRROR_MOMENT = {
       { text: 'When you want to reset without overthinking' },
     ],
   },
+  // Dev-Master 7128:8853 verbatim.
   infoOverlay3: {
     header: 'WHAT HAPPENS AFTER?',
     star: true,
-    body: 'Your practice is saved. Your patterns change only from what you share in your own words, so finishing a practice never changes them by itself.',
+    body: 'Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now.',
   },
   postCompleteCtas: {
     backToReflectionRoom: 'Back to Reflection Room',

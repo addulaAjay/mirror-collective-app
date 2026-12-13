@@ -2,7 +2,8 @@
  * Snapshot-style assertions on the canonical copy module.
  * Guards against accidental paraphrasing or punctuation drift.
  *
- * Source: 03_UI_DEVELOPER_HANDOFF.md §12.
+ * Source: Figma Dev-Master takes precedence (Product, 2026-12-13); the
+ * handoff (03_UI_DEVELOPER_HANDOFF.md §12, V1.1) fills gaps with no frame.
  */
 
 import {
@@ -12,6 +13,7 @@ import {
   QUIZ_FOOTER,
   QUIZ_TUNING,
   QUIZ_ERROR,
+  TODAYS_MOTIF,
   ECHO_SIGNATURE,
   ECHO_MAP,
   MIRROR_MOMENT,
@@ -83,7 +85,23 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
     });
   });
 
+  describe('Today’s Motif (Figma 7128:5771)', () => {
+    it('has the app-local description for Spiral only', () => {
+      expect(TODAYS_MOTIF.description).toEqual({
+        spiral:
+          'Spiral suggests you may be working through change, growth, or something you’re still integrating.',
+      });
+    });
+  });
+
   describe('§12.8 Echo Signature', () => {
+    it('loading reuses the quiz tuning paragraph (Figma 7128:7806)', () => {
+      expect(ECHO_SIGNATURE.loadingBody).toBe(
+        'Your reflection is taking shape.',
+      );
+      expect(ECHO_SIGNATURE.loadingDetail).toBe(QUIZ_TUNING.body);
+    });
+
     it('has canonical state strings', () => {
       expect(ECHO_SIGNATURE.eyebrow).toBe('ECHO SIGNATURE');
       expect(ECHO_SIGNATURE.loadingHeader).toBe(
@@ -120,6 +138,41 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(ECHO_MAP.infoOverlay1.header).toBe('WHAT IS THE ECHO MAP?');
       expect(ECHO_MAP.infoOverlay2.header).toBe('HOW TO READ YOUR ECHO MAP');
     });
+
+    it('info 1 matches Figma 7128:2361 verbatim (double spaces normalised)', () => {
+      expect(ECHO_MAP.infoOverlay1.body).toBe(
+        'The Echo Map shows how your inner patterns move over time — stress, clarity, grief, confidence, pressure. The closer a pattern is to you, the more it’s influencing your mood, energy, and decisions right now. As it softens, it moves outward.\n\nThis isn’t a score. It’s awareness — made visible.',
+      );
+      expect(ECHO_MAP.infoOverlay1.footer).toBe(
+        'If you can see the pattern, you can change it. If you can’t, it quietly runs the show.',
+      );
+    });
+
+    it('info 2 matches Figma 7128:2369 verbatim', () => {
+      expect(ECHO_MAP.infoOverlay2.subhead).toBe('Distance = influence');
+      expect(ECHO_MAP.infoOverlay2.list).toEqual([
+        {
+          lead: 'Near YOU:',
+          text: 'Actively shaping how you feel, think, or react right now.',
+        },
+        {
+          lead: 'Middle orbit:',
+          text: 'Still present, but no longer in control.',
+        },
+        {
+          lead: 'Outer orbit:',
+          text: 'Easing. Less pull. Integration happening.',
+        },
+      ]);
+      expect(ECHO_MAP.infoOverlay2.footer).toBe(
+        'Patterns move as you do.\nSmall shifts add up.\nThis map isn’t you — it reflects what you’re working through.',
+      );
+    });
+
+    it('has no double spaces anywhere', () => {
+      expect(JSON.stringify(ECHO_MAP)).not.toMatch(/ {2}/);
+      expect(JSON.stringify(MIRROR_MOMENT)).not.toMatch(/ {2}/);
+    });
   });
 
   describe('§12.10 Mirror Moment', () => {
@@ -139,14 +192,36 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       });
     });
 
-    it('never claims a fixed two-minute length (handoff §12)', () => {
-      const all = JSON.stringify(MIRROR_MOMENT);
-      expect(all).not.toMatch(/two[- ]minute|2-minute/i);
+    it('info 1 matches Figma 7128:8835 verbatim', () => {
+      expect(MIRROR_MOMENT.infoOverlay1.body).toBe(
+        'A Mirror Moment is a 2-minute reset that turns awareness into action.\nAfter you see your patterns, this is where you shift them.\nYou’ll use breath, focus, and simple prompts to interrupt stress, emotion, or autopilot — and respond with intention instead of reacting.\n\nSmall moments like this are what create real change.',
+      );
     });
 
-    it('never says a practice changes patterns or scores (handoff §8, §14)', () => {
-      const all = JSON.stringify(MIRROR_MOMENT);
-      expect(all).not.toMatch(
+    it('info 3 matches Figma 7128:8853 verbatim', () => {
+      expect(MIRROR_MOMENT.infoOverlay3.body).toBe(
+        'Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now.',
+      );
+    });
+
+    // Practice overlay and Practice Complete still use the handoff copy until
+    // A2 moves them to Figma (7128:8861, 7128:8153); the info cards above are
+    // Figma's and are excluded here.
+    const withoutInfoCards = (): string =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(MIRROR_MOMENT).filter(
+            ([key]) => key !== 'infoOverlay1' && key !== 'infoOverlay3',
+          ),
+        ),
+      );
+
+    it('practice copy makes no two-minute claim yet (A2 moves it to Figma)', () => {
+      expect(withoutInfoCards()).not.toMatch(/two[- ]minute|2-minute/i);
+    });
+
+    it('practice copy makes no change claim yet (A2 moves it to Figma)', () => {
+      expect(withoutInfoCards()).not.toMatch(
         /updates your Reflection Room|improv|shifted it/i,
       );
     });
