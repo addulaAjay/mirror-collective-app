@@ -46,11 +46,6 @@ import MirrorAnimationScreen from '@screens/MirrorAnimationScreen';
 import MirrorChatScreen from '@screens/MirrorChatScreen';
 import MirrorCodeLibraryCommingsoonScreen from '@screens/MirrorCodeLibraryCommingsoonScreen';
 import MirrorEchoCommingsoonScreen from '@screens/MirrorEchoCommingsoonScreen';
-import CausesCarouselScreen from '@screens/MirrorPledge/CausesCarouselScreen';
-import EchoLedgerScreen from '@screens/MirrorPledge/EchoLedgerScreen';
-import MirrorPledgeIntroScreen from '@screens/MirrorPledge/MirrorPledgeIntroScreen';
-import PledgeThankYouScreen from '@screens/MirrorPledge/PledgeThankYouScreen';
-import ViewAllCausesScreen from '@screens/MirrorPledge/ViewAllCausesScreen';
 import MySubscriptionScreen from '@screens/MySubscriptionScreen';
 import ProfileScreen from '@screens/ProfileScreen';
 import QuizQuestionsScreen from '@screens/QuizQuestionsScreen';
@@ -175,15 +170,6 @@ const AuthNavigator = () => (
       name="TheMirrorPledge"
       component={TheMirrorPledgeCommingsoonScreen}
     />
-    {/* Mirror Pledge flow — Figma Design-Master-File section 2169:1119 */}
-    <Stack.Screen
-      name="MirrorPledgeIntro"
-      component={MirrorPledgeIntroScreen}
-    />
-    <Stack.Screen name="EchoLedger" component={EchoLedgerScreen} />
-    <Stack.Screen name="ViewAllCauses" component={ViewAllCausesScreen} />
-    <Stack.Screen name="CausesCarousel" component={CausesCarouselScreen} />
-    <Stack.Screen name="PledgeThankYou" component={PledgeThankYouScreen} />
     <Stack.Screen name="About" component={AboutScreen} />
     <Stack.Screen name="FAQ" component={FAQScreen} />
     <Stack.Screen
@@ -329,15 +315,6 @@ const AuthenticatedNavigator = ({
       name="TheMirrorPledge"
       component={TheMirrorPledgeCommingsoonScreen}
     />
-    {/* Mirror Pledge flow — Figma Design-Master-File section 2169:1119 */}
-    <Stack.Screen
-      name="MirrorPledgeIntro"
-      component={MirrorPledgeIntroScreen}
-    />
-    <Stack.Screen name="EchoLedger" component={EchoLedgerScreen} />
-    <Stack.Screen name="ViewAllCauses" component={ViewAllCausesScreen} />
-    <Stack.Screen name="CausesCarousel" component={CausesCarouselScreen} />
-    <Stack.Screen name="PledgeThankYou" component={PledgeThankYouScreen} />
     {/* Echo Vault Screens */}
     <Stack.Screen
       name="MirrorEchoVaultHome"
