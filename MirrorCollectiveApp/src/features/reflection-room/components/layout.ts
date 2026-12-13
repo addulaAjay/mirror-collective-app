@@ -27,3 +27,9 @@ export const RR_STATE_TOP_GAP = Math.round(180 - LOGO_HEADER_PAD);
 
 /** Figma 7128:7468: the Echo Signature loading heading, 85 below the header. */
 export const RR_LOADING_TOP_GAP = Math.round(85 - LOGO_HEADER_PAD);
+
+/**
+ * Figma 7128:10048: the landing fail state (RESULTS NOT AVAILABLE) starts its
+ * heading 110 below the header frame — not the 180 of the other state layouts.
+ */
+export const RR_FAIL_TOP_GAP = Math.round(110 - LOGO_HEADER_PAD);
