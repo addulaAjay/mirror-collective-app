@@ -198,22 +198,55 @@ export class RealPledgeClient extends BaseApiService implements PledgeClient {
 
 // ── Mock client (__DEV__ simulator QA and tests) ─────────────────────────
 
+type VoteErrorFixture = keyof typeof PLEDGE_VOTE_FIXTURES.errors;
+
+/**
+ * How the mock answers POST votes:
+ *  - 'accept' (default) behaves like the server: records the vote; a retry
+ *    of the same cause replays 200, another cause gets 409 already_voted;
+ *    outside voting_open → voting_not_open / voting_closed; an unknown
+ *    cause → invalid_cause.
+ *  - a contract error code: always answers with that fixture error.
+ *  - 'network_error': the request never reaches the server.
+ *  - 'network_once': the first request fails like that, then 'accept'.
+ */
+export type MockVoteBehavior =
+  | 'accept'
+  | VoteErrorFixture
+  | 'network_error'
+  | 'network_once';
+
 export interface MockPledgeOptions {
   scenario?: PledgeFixtureName;
   latencyMs?: number;
-  /** Make every vote fail with this contract error. */
-  failWith?: keyof typeof PLEDGE_VOTE_FIXTURES.errors;
+  voteBehavior?: MockVoteBehavior;
+  /** Alias of `voteBehavior` for a contract error (kept for A1 callers). */
+  failWith?: VoteErrorFixture;
+}
+
+function fixtureError(code: VoteErrorFixture): PledgeApiError {
+  const { status, body } = PLEDGE_VOTE_FIXTURES.errors[code];
+  return decodePledgeError({ ...body, statusCode: status });
 }
 
 export class MockPledgeClient implements PledgeClient {
   private readonly scenario: PledgeFixtureName;
   private readonly latencyMs: number;
-  private readonly failWith: MockPledgeOptions['failWith'];
+  private readonly voteBehavior: MockVoteBehavior;
+  private storedVote: PledgeVote | null;
+  private networkFailuresLeft: number;
 
   constructor(opts: MockPledgeOptions = {}) {
     this.scenario = opts.scenario ?? 'voting_open_not_voted';
     this.latencyMs = opts.latencyMs ?? 300;
-    this.failWith = opts.failWith;
+    this.voteBehavior = opts.voteBehavior ?? opts.failWith ?? 'accept';
+    this.storedVote = this.fixtureState().my_vote;
+    this.networkFailuresLeft = this.voteBehavior === 'network_once' ? 1 : 0;
+  }
+
+  private fixtureState(): PledgeState {
+    // The same parser as the real client, so the mock cannot drift.
+    return parsePledgeState(PLEDGE_STATE_FIXTURES[this.scenario]);
   }
 
   private async wait(): Promise<void> {
@@ -224,8 +257,33 @@ export class MockPledgeClient implements PledgeClient {
 
   async getState(): Promise<PledgeState> {
     await this.wait();
-    // The same parser as the real client, so the mock cannot drift.
-    return parsePledgeState(PLEDGE_STATE_FIXTURES[this.scenario]);
+    const state = this.fixtureState();
+    return state.cycle ? { ...state, my_vote: this.storedVote } : state;
+  }
+
+  private accept(causeId: string): PledgeVoteResponse {
+    const state = this.fixtureState();
+    if (state.phase === 'upcoming' || state.phase === 'no_cycle') {
+      throw fixtureError('voting_not_open');
+    }
+    if (state.phase !== 'voting_open') throw fixtureError('voting_closed');
+    if (!state.cycle?.candidates.some(c => c.cause_id === causeId)) {
+      throw fixtureError('invalid_cause');
+    }
+    if (this.storedVote && this.storedVote.cause_id !== causeId) {
+      throw new PledgeApiError(
+        'already_voted',
+        'You have already voted in this cycle',
+        409,
+        this.storedVote,
+      );
+    }
+    const created = this.storedVote === null;
+    this.storedVote = this.storedVote ?? {
+      cause_id: causeId,
+      created_at: new Date().toISOString(),
+    };
+    return parseVoteResponse({ vote: this.storedVote, created });
   }
 
   async castVote(
@@ -234,13 +292,18 @@ export class MockPledgeClient implements PledgeClient {
     _idempotencyKey: string,
   ): Promise<PledgeVoteResponse> {
     await this.wait();
-    if (this.failWith) {
-      const { status, body } = PLEDGE_VOTE_FIXTURES.errors[this.failWith];
-      throw decodePledgeError({ ...body, statusCode: status });
+    const behavior = this.voteBehavior;
+    if (behavior === 'network_error' || this.networkFailuresLeft > 0) {
+      this.networkFailuresLeft = Math.max(0, this.networkFailuresLeft - 1);
+      throw new PledgeApiError('network_error', 'Network request failed');
     }
-    return parseVoteResponse({
-      vote: { cause_id: causeId, created_at: new Date().toISOString() },
-      created: true,
-    });
+    if (behavior === 'accept' || behavior === 'network_once') {
+      return this.accept(causeId);
+    }
+    const err = fixtureError(behavior);
+    if (err.code === 'already_voted' && err.myVote) {
+      this.storedVote = err.myVote;
+    }
+    throw err;
   }
 }

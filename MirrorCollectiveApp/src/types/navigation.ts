@@ -40,8 +40,19 @@ export type RootStackParamList = {
   TheMirrorPledge: undefined;
   /** Mirror Pledge V2 home (flag mirror_pledge_enabled). */
   MirrorPledgeHome: undefined;
-  /** Mirror Pledge Ledger; A2 replaces the placeholder screen behind it. */
+  /** Mirror Pledge Ledger ("THE MIRROR PLEDGE"), variant from /state. */
   MirrorPledgeLedger: undefined;
+  /** Mirror Pledge All Causes + vote confirm overlay. */
+  MirrorPledgeCauses: undefined;
+  /** Vote stored; `alreadyVotedFor` names an earlier, different vote. */
+  MirrorPledgeVoteConfirmation: { alreadyVotedFor: string | null } | undefined;
+  /** Vote request failed; TRY AGAIN re-sends this attempt (same key). */
+  MirrorPledgeVoteError: {
+    cycleId: string;
+    causeId: string;
+    idempotencyKey: string;
+    causeName: string;
+  };
   About: undefined;
   FAQ: undefined;
   Profile: undefined;

@@ -2,7 +2,8 @@
   "codeConnect": {
     "parser": "react",
     "include": [
-      "src/components/**/*.figma.tsx"
+      "src/components/**/*.figma.tsx",
+      "src/features/*/components/**/*.tsx"
     ],
     "exclude": [
       "node_modules/**",
@@ -11,7 +12,8 @@
     ],
     "importPaths": {
       "src/components/*": "@components/*",
-      "src/theme/*": "@theme/*"
+      "src/theme/*": "@theme/*",
+      "src/features/*": "@features/*"
     },
     "documentUrlSubstitutions": {
       "DESIGN_MASTER": "https://www.figma.com/design/CKupz8fZOJEx3IQyUsm4ia/Design-Master-File",

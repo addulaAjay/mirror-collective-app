@@ -11,6 +11,7 @@ import { PLEDGE_MOCK_SCENARIO, PLEDGE_USE_MOCK } from '@constants/config';
 import {
   MockPledgeClient,
   RealPledgeClient,
+  type MockVoteBehavior,
   type PledgeClient,
 } from './client';
 import { isPledgeFixtureName, type PledgeFixtureName } from './fixtures';
@@ -30,10 +31,16 @@ export function getPledgeClient(): PledgeClient {
   return client;
 }
 
-/** __DEV__ only: serve a fixture scenario from now on (simulator QA). */
-export function setPledgeMockScenario(scenario: PledgeFixtureName): void {
+/**
+ * __DEV__ only: serve a fixture scenario from now on (simulator QA), and
+ * optionally answer votes with `voteBehavior` (an error, 'network_once'…).
+ */
+export function setPledgeMockScenario(
+  scenario: PledgeFixtureName,
+  voteBehavior?: MockVoteBehavior,
+): void {
   if (!__DEV__) return;
-  client = new MockPledgeClient({ scenario });
+  client = new MockPledgeClient({ scenario, voteBehavior });
 }
 
 /** Test-only: inject a client. */

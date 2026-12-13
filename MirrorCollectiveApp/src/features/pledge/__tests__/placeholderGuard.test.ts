@@ -10,16 +10,29 @@ const ROOT = join(__dirname, '..', '..', '..', '..');
 const SCANNED_DIRS = ['src/features/pledge'];
 const SCANNED_FILES = [
   'src/screens/MirrorPledgeHomeScreen.tsx',
+  'src/screens/MirrorPledgeLedgerScreen.tsx',
+  'src/screens/MirrorPledgeCausesScreen.tsx',
+  'src/screens/MirrorPledgeVoteConfirmationScreen.tsx',
+  'src/screens/MirrorPledgeVoteErrorScreen.tsx',
   'src/screens/TheMirrorPledgeCommingsoonScreen.tsx',
   'src/screens/FAQScreen.tsx',
 ];
-const PLACEHOLDERS = [/XYZ/, /\(insert/i, /\$88K/i, /\(selected cause/i];
+const PLACEHOLDERS = [
+  /XYZ/,
+  /\(insert/i,
+  /\$88K/i,
+  /\(selected cause/i,
+  /Mary Kay Ash/i,
+  /Name of Profit/i,
+  /Updated live/i,
+];
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return name === '__tests__' ? [] : walk(p);
-    return [p];
+    // Code Connect files name Figma layers and are never bundled.
+    return name.endsWith('.figma.tsx') ? [] : [p];
   });
 }
 
