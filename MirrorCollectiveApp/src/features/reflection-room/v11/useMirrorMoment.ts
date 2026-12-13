@@ -15,7 +15,9 @@
  *    close the practice, refresh and ask the user to choose again. The app
  *    never opens a different practice on its own after the user finished one.
  *  - A practice opens with its own PracticeCompletion (one
- *    completion_event_id per run). Done reports success only after the
+ *    completion_event_id per run). The phase keeps the action label of the
+ *    option chosen at Continue: the overlay's title (Figma 7128:8861).
+ *    Completions carry `helpful: null` (Figma has no helpful question). Done reports success only after the
  *    server accepted it; then the snapshot is refreshed (scores are never
  *    changed by the app) and onCompleted is called exactly once.
  */
@@ -51,7 +53,8 @@ export type MomentPhase =
   | {
       kind: 'practice';
       recommendation: RecommendPracticeResponseV11;
-      helpful: boolean | null;
+      /** The chosen option's action_label, captured at Continue. */
+      actionLabel: string;
       saving: boolean;
       failed: boolean;
     };
@@ -69,7 +72,6 @@ export interface MirrorMoment {
   phase: MomentPhase;
   select: (family: LoopFamily) => void;
   continueToPractice: () => Promise<void>;
-  setHelpful: (value: boolean | null) => void;
   done: () => Promise<void>;
   close: () => void;
 }
@@ -123,7 +125,7 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
         setPhase({
           kind: 'practice',
           recommendation: rec,
-          helpful: null,
+          actionLabel: loop.action_label,
           saving: false,
           failed: false,
         });
@@ -160,10 +162,7 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
   /** Done failed for a reason the frozen request can never fix. */
   const recoverFromCompletionError = useCallback(
     (err: unknown): boolean => {
-      if (
-        isSnapshotMismatch(err) ||
-        isCode(err, 'recommendation_not_found')
-      ) {
+      if (isSnapshotMismatch(err) || isCode(err, 'recommendation_not_found')) {
         completion.current = null;
         keys.reset();
         store.refresh().catch(() => undefined);
@@ -182,23 +181,13 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
     [keys, store],
   );
 
-  const setHelpful = useCallback((value: boolean | null) => {
-    setPhase(p =>
-      // Locked once a completion was attempted: retries resend the frozen
-      // request, so the control must keep showing what was sent.
-      p.kind === 'practice' && !p.saving && !p.failed
-        ? { ...p, helpful: value }
-        : p,
-    );
-  }, []);
-
   const done = useCallback(async () => {
     const run = completion.current;
     if (phase.kind !== 'practice' || run === null || busy.current) return;
     busy.current = true;
     setPhase({ ...phase, saving: true, failed: false });
     try {
-      const accepted = await run.submit(phase.helpful);
+      const accepted = await run.submit();
       busy.current = false;
       completion.current = null;
       keys.reset();
@@ -231,7 +220,6 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
     phase,
     select,
     continueToPractice,
-    setHelpful,
     done,
     close,
   };

@@ -373,14 +373,14 @@ describe('RealRRClientV11', () => {
       );
     });
 
-    it('maps completion_not_found on feedback', async () => {
+    it('maps completion_not_found', async () => {
       mockFetch(404, {
         error: 'completion_not_found',
         message: 'Completion not found',
       });
-      await expect(client.setFeedback('c1', true)).rejects.toMatchObject({
-        code: 'completion_not_found',
-      });
+      await expect(client.completePractice(COMPLETE_REQ)).rejects.toMatchObject(
+        { code: 'completion_not_found' },
+      );
     });
 
     it('reads next_eligible_at from a nested error object', async () => {
@@ -398,12 +398,10 @@ describe('RealRRClientV11', () => {
     });
   });
 
-  it('setFeedback PATCHes the completion', async () => {
-    const f = mockFetch(200, { completion_id: 'c1', helpful: true });
-    await client.setFeedback('c1', true);
-    expect(sent(f).method).toBe('PATCH');
-    expect(sent(f).url).toContain('/api/practice/completions/c1/feedback');
-    expect(sent(f).body).toEqual({ helpful: true });
+  // Figma has no helpful question, so the app no longer PATCHes feedback
+  // (the backend route stays for older builds).
+  it('has no feedback call', () => {
+    expect('setFeedback' in client).toBe(false);
   });
 });
 

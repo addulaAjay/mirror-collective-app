@@ -337,20 +337,19 @@ export const MIRROR_MOMENT = {
     'There’s no practice for this pattern right now. You can choose another shift.',
   staleSnapshot: 'Your patterns just updated. Choose again, then tap Continue.',
   recommendError: 'We couldn’t load that practice. Tap Continue to try again.',
-  // Practice overlay (Dev-Master 7128:8861). §12: durations are estimates,
-  // so the header makes no "two minute" claim.
-  practiceHeader: 'YOUR PRACTICE',
+  // Practice overlay, Dev-Master 7128:8861 verbatim (Figma wins, Product
+  // 2026-12-13). The title under it is the chosen option's action label.
+  practiceHeader: 'TWO MINUTE PRACTICE',
   practiceLoading: 'Finding your practice…',
-  helpfulQuestion: 'Was this helpful? (optional)',
-  helpfulYes: 'Yes',
-  helpfulNo: 'Not really',
   done: 'DONE',
-  closePractice: 'Close practice',
   saving: 'Saving…',
   completeFailed: 'We couldn’t save your practice. Tap Done to try again.',
-  // Completion (handoff §9, §14 "Practice completion language").
+  // Practice Complete, Dev-Master 7128:8153 verbatim (trailing space after
+  // the first sentence dropped; the line separator kept as a line break).
   completeHeader: 'PRACTICE COMPLETE',
-  completeBody: 'Practice saved. One small step taken.',
+  completeBody:
+    'Nice. You noticed it. You shifted it.\nThe more you notice, the easier it gets to choose differently.',
+  goToReflectionRoom: 'GO TO REFLECTION ROOM',
   // Dev-Master 7128:8835 verbatim (line separators kept as line breaks).
   infoOverlay1: {
     header: 'WHAT IS A MIRROR MOMENT?',
@@ -376,10 +375,6 @@ export const MIRROR_MOMENT = {
     header: 'WHAT HAPPENS AFTER?',
     star: true,
     body: 'Each Mirror Moment gently updates your Reflection Room — helping you see what’s shifting over time, not just how you feel right now.',
-  },
-  postCompleteCtas: {
-    backToReflectionRoom: 'Back to Reflection Room',
-    backHome: 'Back Home',
   },
 } as const;
 

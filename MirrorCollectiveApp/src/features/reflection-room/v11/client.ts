@@ -59,7 +59,6 @@ export interface RRClientV11 {
   completePractice(
     req: CompletePracticeRequestV11,
   ): Promise<CompletePracticeResponseV11>;
-  setFeedback(completionId: string, helpful: boolean | null): Promise<void>;
 }
 
 // ── Errors ────────────────────────────────────────────────────────────────
@@ -273,19 +272,6 @@ export class RealRRClientV11 extends BaseApiService implements RRClientV11 {
     if (res === null) throw contractFault(op);
     return res;
   }
-
-  async setFeedback(
-    completionId: string,
-    helpful: boolean | null,
-  ): Promise<void> {
-    const path = EP.PRACTICE_FEEDBACK.replace(
-      '{completion_id}',
-      encodeURIComponent(completionId),
-    );
-    await this.call('PATCH /practice/completions/{id}/feedback', () =>
-      this.makeRequest(path, 'PATCH', { helpful }, true),
-    );
-  }
 }
 
 // ── Mock client ───────────────────────────────────────────────────────────
@@ -441,13 +427,5 @@ export class MockRRClientV11 implements RRClientV11 {
     });
     if (res === null) throw contractFault('mock practice/complete');
     return res;
-  }
-
-  async setFeedback(
-    _completionId: string,
-    _helpful: boolean | null,
-  ): Promise<void> {
-    await this.wait();
-    this.maybeFail();
   }
 }

@@ -182,14 +182,25 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       expect(MIRROR_MOMENT.completeHeader).toBe('PRACTICE COMPLETE');
     });
 
-    it('uses the V1.1 completion copy (handoff §9, §14)', () => {
+    it('Practice Complete matches Figma 7128:8153 verbatim', () => {
       expect(MIRROR_MOMENT.completeBody).toBe(
-        'Practice saved. One small step taken.',
+        'Nice. You noticed it. You shifted it.\nThe more you notice, the easier it gets to choose differently.',
       );
-      expect(MIRROR_MOMENT.postCompleteCtas).toEqual({
-        backToReflectionRoom: 'Back to Reflection Room',
-        backHome: 'Back Home',
-      });
+      expect(MIRROR_MOMENT.goToReflectionRoom).toBe('GO TO REFLECTION ROOM');
+      expect(MIRROR_MOMENT).not.toHaveProperty('postCompleteCtas');
+    });
+
+    it('the practice overlay matches Figma 7128:8861 (header; DONE only)', () => {
+      expect(MIRROR_MOMENT.practiceHeader).toBe('TWO MINUTE PRACTICE');
+      expect(MIRROR_MOMENT.done).toBe('DONE');
+      for (const gone of [
+        'helpfulQuestion',
+        'helpfulYes',
+        'helpfulNo',
+        'closePractice',
+      ]) {
+        expect(MIRROR_MOMENT).not.toHaveProperty(gone);
+      }
     });
 
     it('info 1 matches Figma 7128:8835 verbatim', () => {
@@ -204,24 +215,31 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
       );
     });
 
-    // Practice overlay and Practice Complete still use the handoff copy until
-    // A2 moves them to Figma (7128:8861, 7128:8153); the info cards above are
-    // Figma's and are excluded here.
-    const withoutInfoCards = (): string =>
+    // Figma wins (Product, 2026-12-13): the two-minute and "shifted it"
+    // claims appear only where Figma puts them (overlay header, Practice
+    // Complete, info cards), never in app-authored lines such as the outcome
+    // messages.
+    const FIGMA_KEYS = new Set([
+      'infoOverlay1',
+      'infoOverlay3',
+      'practiceHeader',
+      'completeBody',
+    ]);
+    const appAuthored = (): string =>
       JSON.stringify(
         Object.fromEntries(
-          Object.entries(MIRROR_MOMENT).filter(
-            ([key]) => key !== 'infoOverlay1' && key !== 'infoOverlay3',
-          ),
+          Object.entries(MIRROR_MOMENT).filter(([key]) => !FIGMA_KEYS.has(key)),
         ),
       );
 
-    it('practice copy makes no two-minute claim yet (A2 moves it to Figma)', () => {
-      expect(withoutInfoCards()).not.toMatch(/two[- ]minute|2-minute/i);
+    it('makes a two-minute claim only where Figma does', () => {
+      expect(MIRROR_MOMENT.practiceHeader).toMatch(/two minute/i);
+      expect(appAuthored()).not.toMatch(/two[- ]minute|2-minute/i);
     });
 
-    it('practice copy makes no change claim yet (A2 moves it to Figma)', () => {
-      expect(withoutInfoCards()).not.toMatch(
+    it('makes a change claim only where Figma does', () => {
+      expect(MIRROR_MOMENT.completeBody).toMatch(/shifted it/);
+      expect(appAuthored()).not.toMatch(
         /updates your Reflection Room|improv|shifted it/i,
       );
     });

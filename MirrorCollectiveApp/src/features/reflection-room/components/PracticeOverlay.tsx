@@ -1,32 +1,30 @@
 // @visual-qa reflection-room-mirror-moment
 /**
- * The one shared practice overlay (handoff V1.1 §9, §12) — Dev-Master
- * "2 min practice" (7128:8861):
+ * The one shared practice overlay — Dev-Master "2 min practice" 7128:8861 /
+ * 8871 / 8880. Figma wins over the V1.1 handoff here (Product, 2026-12-13):
  *
  *   ┌ frame: Bg/Surface-Overlay, 1pt Heading gold, r16, 12 pad, 16 gap ─┐
  *   │ ┌ card: gold gradient, r13, 16 pad, 8 gap, warm glow ─────────┐  │
- *   │ │ YOUR PRACTICE                 Heading S 24/28 navy           │  │
- *   │ │ <practice title>              Heading S 24/28 navy           │  │
+ *   │ │ TWO MINUTE PRACTICE           Heading S 24/28 navy           │  │
+ *   │ │ <action label>                Heading S 24/28 navy, underline│  │
  *   │ │ <steps, one line each>        Body S Italic 16/24 navy       │  │
  *   │ │                         family icon at 10% behind            │  │
  *   │ └──────────────────────────────────────────────────────────────┘  │
- *   │ Was this helpful? Yes · Not really (optional)                     │
  *   │ DONE                                                              │
  *   └───────────────────────────────────────────────────────────────────┘
  *
  * Presentational: the screen owns the recommendation and the completion.
- * Done is a voluntary confirmation, never a timer gate (§12), so there is no
- * countdown. Close (×, Android back) leaves without completing. Helpful is
- * optional and sent with the completion. While saving, Done, Helpful and
- * Close are disabled (Close is dimmed, so the lock is visible); after a failed save Helpful stays locked, because the retry
- * resends the request the user first confirmed.
+ * Done is a voluntary confirmation, never a timer gate, so there is no
+ * countdown. DONE is the only visible control (no ×, no helpful question).
+ * Leaving without completing is invisible, as in Figma: a tap on the scrim
+ * outside the card, the VoiceOver escape gesture, or Android back. While the
+ * completion saves every way out is blocked (back is still consumed).
  *
- * Figma differences (handoff wins): the header makes no "two minute" claim
- * (§12 durations are estimates), the title is the practice title, and Close
- * and Helpful have no Figma frame yet.
+ * Step text is shown verbatim (e.g. "Inhale 4 -- Hold 4"); screen readers
+ * hear "--" as a comma.
  */
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   BackHandler,
   Pressable,
@@ -49,7 +47,6 @@ import {
   palette,
   radius,
   spacing,
-  textShadow,
 } from '@theme';
 
 import { MIRROR_MOMENT } from '../copy/strings';
@@ -60,22 +57,36 @@ import { loopIconXml } from './loopIcons';
 export interface PracticeOverlayProps {
   family: LoopFamily;
   practice: PracticeV11;
-  helpful: boolean | null;
-  onHelpful: (value: boolean | null) => void;
+  /** The option the user chose (its action_label); the overlay's title. */
+  actionLabel: string | null;
   saving: boolean;
   /** The last completion attempt failed; Done retries it. */
   failed: boolean;
   onDone: () => void;
+  /** Leave without completing (scrim, escape gesture, Android back). */
   onClose: () => void;
 }
 
-/** "About 90 seconds" / "About 1 minute" — catalog estimates (§12). */
-export function durationLabel(sec: number): string {
-  if (sec > 0 && sec % 60 === 0) {
-    const min = sec / 60;
-    return `About ${min} minute${min === 1 ? '' : 's'}`;
-  }
-  return `About ${sec} seconds`;
+/**
+ * The overlay title: the chosen option's action label in title case
+ * (every word capitalised), or the catalog title if the label is missing.
+ */
+export function practiceTitle(
+  actionLabel: string | null,
+  catalogTitle: string,
+): string {
+  const label = actionLabel?.trim() ?? '';
+  if (label === '') return catalogTitle;
+  return label
+    .toLowerCase()
+    .split(/\s+/)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+/** Screen readers read Figma's "--" separator as a pause (a comma). */
+export function stepAccessibilityLabel(step: string): string {
+  return step.replace(/\s*--\s*/g, ', ');
 }
 
 const CARD_GRADIENT = [palette.gold.glow, palette.gold.amber];
@@ -83,51 +94,49 @@ const CARD_GRADIENT = [palette.gold.glow, palette.gold.amber];
 const PracticeOverlay: React.FC<PracticeOverlayProps> = ({
   family,
   practice,
-  helpful,
-  onHelpful,
+  actionLabel,
   saving,
   failed,
   onDone,
   onClose,
 }) => {
+  const cancel = useCallback(() => {
+    if (!saving) onClose();
+  }, [onClose, saving]);
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
+      cancel();
       return true;
     });
     return () => sub.remove();
-  }, [onClose]);
+  }, [cancel]);
 
   return (
-    <View style={styles.scrim} accessibilityViewIsModal testID="rr-practice">
+    <View
+      style={styles.scrim}
+      accessibilityViewIsModal
+      onAccessibilityEscape={cancel}
+      testID="rr-practice"
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Behind the card: a tap outside it leaves the practice. Hidden
+            from screen readers, which use the escape gesture instead. */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={cancel}
+          accessible={false}
+          importantForAccessibility="no"
+          testID="rr-practice-scrim"
+        />
         <View style={styles.frame}>
-          <Pressable
-            onPress={() => {
-              if (!saving) onClose();
-            }}
-            disabled={saving}
-            accessibilityRole="button"
-            accessibilityLabel={MIRROR_MOMENT.closePractice}
-            accessibilityState={{ disabled: saving }}
-            hitSlop={12}
-            style={[styles.close, saving && styles.closeDisabled]}
-            testID="rr-practice-close"
-          >
-            <Text style={styles.closeGlyph} allowFontScaling={false}>
-              ×
-            </Text>
-          </Pressable>
-
-          <PracticeCard family={family} practice={practice} />
-
-          <HelpfulControl
-            value={helpful}
-            disabled={saving || failed}
-            onChange={onHelpful}
+          <PracticeCard
+            family={family}
+            practice={practice}
+            title={practiceTitle(actionLabel, practice.title)}
           />
 
           {failed && !saving && (
@@ -155,9 +164,16 @@ export default PracticeOverlay;
 
 // ---------------------------------------------------------------------------
 
-const PracticeCard: React.FC<{ family: LoopFamily; practice: PracticeV11 }> = ({
+interface PracticeCardProps {
+  family: LoopFamily;
+  practice: PracticeV11;
+  title: string;
+}
+
+const PracticeCard: React.FC<PracticeCardProps> = ({
   family,
   practice,
+  title,
 }) => (
   <View style={styles.cardGlow}>
     <View style={styles.card}>
@@ -180,16 +196,24 @@ const PracticeCard: React.FC<{ family: LoopFamily; practice: PracticeV11 }> = ({
           height={ICON_SIZE}
         />
       </View>
-      <Text style={styles.heading} accessibilityRole="header">
+      {/* One line as in Figma; on a 375pt phone it shrinks slightly. */}
+      <Text
+        style={styles.heading}
+        accessibilityRole="header"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={HEADER_MIN_SCALE}
+      >
         {MIRROR_MOMENT.practiceHeader}
       </Text>
-      <Text style={styles.heading}>{practice.title}</Text>
-      <Text style={styles.duration}>
-        {durationLabel(practice.duration_sec)}
-      </Text>
+      <Text style={[styles.heading, styles.title]}>{title}</Text>
       <View style={styles.steps}>
         {practice.steps.map((step, i) => (
-          <Text key={`${i}-${step}`} style={styles.step}>
+          <Text
+            key={`${i}-${step}`}
+            style={styles.step}
+            accessibilityLabel={stepAccessibilityLabel(step)}
+          >
             {step}
           </Text>
         ))}
@@ -198,58 +222,13 @@ const PracticeCard: React.FC<{ family: LoopFamily; practice: PracticeV11 }> = ({
   </View>
 );
 
-interface HelpfulControlProps {
-  value: boolean | null;
-  disabled: boolean;
-  onChange: (value: boolean | null) => void;
-}
-
-/** Optional; tapping the chosen answer again clears it (null). */
-const HelpfulControl: React.FC<HelpfulControlProps> = ({
-  value,
-  disabled,
-  onChange,
-}) => {
-  const option = (label: string, v: boolean) => {
-    const selected = value === v;
-    return (
-      <Pressable
-        onPress={() => {
-          if (!disabled) onChange(selected ? null : v);
-        }}
-        disabled={disabled}
-        accessibilityRole="radio"
-        accessibilityLabel={label}
-        accessibilityState={{ selected, disabled }}
-        testID={`rr-practice-helpful-${v ? 'yes' : 'no'}`}
-        style={[styles.chip, selected && styles.chipSelected]}
-      >
-        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={styles.helpful} accessibilityRole="radiogroup">
-      <Text style={styles.helpfulQuestion}>
-        {MIRROR_MOMENT.helpfulQuestion}
-      </Text>
-      <View style={styles.helpfulRow}>
-        {option(MIRROR_MOMENT.helpfulYes, true)}
-        {option(MIRROR_MOMENT.helpfulNo, false)}
-      </View>
-    </View>
-  );
-};
-
 // ---------------------------------------------------------------------------
 
 const FRAME_WIDTH = moderateScale(329);
 const ICON_SIZE = moderateScale(120);
 const ICON_OPACITY = 0.1;
-/** Close is locked while a completion is saving (it cannot be abandoned). */
-const CLOSE_DISABLED_OPACITY = 0.4;
+/** The one-line header may shrink a little on narrow phones, never to a few points (pitfall P9). */
+const HEADER_MIN_SCALE = 0.85;
 
 const styles = StyleSheet.create({
   scrim: {
@@ -275,21 +254,6 @@ const styles = StyleSheet.create({
     padding: spacing.s,
     gap: spacing.m,
     alignItems: 'center',
-  },
-  close: {
-    alignSelf: 'flex-end',
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: -spacing.xs,
-  },
-  closeDisabled: { opacity: CLOSE_DISABLED_OPACITY },
-  closeGlyph: {
-    color: palette.gold.DEFAULT,
-    fontSize: fontSize.xl,
-    lineHeight: fontSize['2xl'],
-    fontFamily: fontFamily.body,
   },
   // Figma 7128:8862: drop shadow #f2e2b1 @ 30%, blur 15.
   cardGlow: {
@@ -321,14 +285,9 @@ const styles = StyleSheet.create({
     color: palette.navy.DEFAULT,
     textAlign: 'center',
   },
-  duration: {
-    fontFamily: fontFamily.bodyItalic,
-    fontStyle: 'italic',
-    fontSize: fontSize.xs,
-    lineHeight: lineHeight.s,
-    color: palette.navy.DEFAULT,
-    textAlign: 'center',
-  },
+  // Figma 7128:8864 / 8874 underline the title (7128:8883 does not; the
+  // main frame wins).
+  title: { textDecorationLine: 'underline' },
   steps: { alignSelf: 'stretch', gap: 0 },
   step: {
     fontFamily: fontFamily.bodyItalic,
@@ -337,38 +296,6 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.m,
     color: palette.navy.DEFAULT,
     textAlign: 'center',
-  },
-  helpful: { alignItems: 'center', gap: spacing.xs },
-  helpfulQuestion: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.xs,
-    lineHeight: lineHeight.s,
-    color: palette.gold.subtlest,
-    textAlign: 'center',
-  },
-  helpfulRow: { flexDirection: 'row', gap: spacing.s },
-  chip: {
-    paddingVertical: spacing.xxs,
-    paddingHorizontal: spacing.s,
-    borderRadius: radius.s,
-    borderWidth: borderWidth.thin,
-    borderColor: palette.navy.light,
-  },
-  chipSelected: {
-    borderColor: palette.gold.DEFAULT,
-    backgroundColor: palette.surface.active,
-  },
-  chipText: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.xs,
-    lineHeight: lineHeight.s,
-    color: palette.navy.light,
-  },
-  chipTextSelected: {
-    color: palette.gold.DEFAULT,
-    textShadowColor: textShadow.warmGlow.color,
-    textShadowOffset: textShadow.warmGlow.offset,
-    textShadowRadius: textShadow.warmGlow.radius,
   },
   error: {
     fontFamily: fontFamily.body,
