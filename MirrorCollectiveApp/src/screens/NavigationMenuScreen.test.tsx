@@ -91,6 +91,28 @@ describe('MirrorSideMenu — Reflection Room server flag', () => {
   });
 });
 
+describe('MirrorSideMenu — Mirror Pledge', () => {
+  // Pledge is Coming Soon until V2 ships. The V1 flow (MirrorPledgeIntro,
+  // EchoLedger, ...) was removed, so the entry must keep pointing here.
+  it('sends Pledge to the Coming Soon screen', () => {
+    mockSubscription = { features: { reflection_room_enabled: true } };
+    const onNavigate = jest.fn();
+
+    const { getByText } = render(
+      <MirrorSideMenu
+        isOpen
+        userName="Sarah Collins"
+        onClose={jest.fn()}
+        onNavigate={onNavigate}
+        onLogout={jest.fn()}
+      />,
+    );
+    fireEvent.press(getByText('Pledge'));
+
+    expect(onNavigate).toHaveBeenCalledWith('TheMirrorPledge');
+  });
+});
+
 describe('MirrorSideMenu — logout', () => {
   const baseProps = {
     isOpen: true,
