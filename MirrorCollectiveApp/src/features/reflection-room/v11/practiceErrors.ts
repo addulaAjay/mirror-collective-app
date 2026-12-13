@@ -11,7 +11,9 @@
  *  - recommendation_not_found (on Done): the recommendation expired. Close
  *    the practice, refresh and let the user choose again, as for
  *    recommendation_mismatch; never open a different practice unasked.
- *  - completion_not_found (feedback): nothing to attach the vote to; drop it.
+ *  - completion_not_found: only the feedback route returns it, and the app
+ *    no longer calls that route (Figma has no helpful question). Still a
+ *    known code, so a stray one decodes instead of becoming `unknown`.
  *  - idempotency_*: the app sent a bad key. A programming error: log it and
  *    show the generic line; the next attempt starts with a new key.
  */

@@ -8,10 +8,11 @@
 
 | State | Figma link | Reference | App capture | Compare |
 | --- | --- | --- | --- | --- |
-| unselected | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 | ![](reflection-room-mirror-moment/unselected-figma.png) | ![](reflection-room-mirror-moment/unselected-rn.png) | [compare](reflection-room-mirror-moment/unselected-compare.png) |
-| selected (Soften Grief) | 7128:7808 (no selected frame) | ![](reflection-room-mirror-moment/selected-figma.png) | ![](reflection-room-mirror-moment/selected-rn.png) | [compare](reflection-room-mirror-moment/selected-compare.png) |
+| unselected (A2: no CONTINUE) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7869-4467 | ![](reflection-room-mirror-moment/unselected-figma.png) | ![](reflection-room-mirror-moment/unselected-rn.png) | [compare](reflection-room-mirror-moment/unselected-compare.png) |
+| selected (Ease Pressure, A2) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-7808 (CONTINUE shown; no option drawn selected) | ![](reflection-room-mirror-moment/selected-figma.png) | ![](reflection-room-mirror-moment/selected-rn.png) | [compare](reflection-room-mirror-moment/selected-compare.png) |
 | cooldown (Ease Pressure, `cooldown_active`) | 7128:7808 (no cooldown frame) | ![](reflection-room-mirror-moment/cooldown-figma.png) | ![](reflection-room-mirror-moment/cooldown-rn.png) | [compare](reflection-room-mirror-moment/cooldown-compare.png) |
-| overlay (grief practice, re-captured 2026-12-09) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8861 (card only) | ![](reflection-room-mirror-moment/overlay-figma.png) | ![](reflection-room-mirror-moment/overlay-rn.png) | [compare](reflection-room-mirror-moment/overlay-compare.png) |
+| overlay, 4-6 breath (Ease Pressure, A2) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8861 (card only) | ![](reflection-room-mirror-moment/overlay-figma.png) | ![](reflection-room-mirror-moment/overlay-rn.png) | [compare](reflection-room-mirror-moment/overlay-compare.png) |
+| overlay, box breath (Ease Overwhelm, A2) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8871 (card only) | ![](reflection-room-mirror-moment/overlay-box-figma.png) | ![](reflection-room-mirror-moment/overlay-box-rn.png) | [compare](reflection-room-mirror-moment/overlay-box-compare.png) |
 | completion | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8153 | ![](reflection-room-mirror-moment/completion-figma.png) | ![](reflection-room-mirror-moment/completion-rn.png) | [compare](reflection-room-mirror-moment/completion-compare.png) |
 | loading | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9225 | ![](reflection-room-mirror-moment/loading-figma.png) | ![](reflection-room-mirror-moment/loading-rn.png) | [compare](reflection-room-mirror-moment/loading-compare.png) |
 | error (first fetch failed) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-8894 | ![](reflection-room-mirror-moment/error-figma.png) | ![](reflection-room-mirror-moment/error-rn.png) | [compare](reflection-room-mirror-moment/error-compare.png) |
@@ -26,12 +27,12 @@ Selected and cooldown have no Figma frame, so they are compared against the opti
 From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. The handoff wins where Figma differs.
 
 - **Data:** the shared rr-1.1 snapshot store (`useRRSnapshot({ refreshOnMount: true })`), state rules from `snapshotView(state, 3)`, so the options are the same top three families, in the same order, as Echo Signature. One or two families render one or two options (no placeholders). Each label is the snapshot's `action_label` (§10).
-- **Select, then Continue:** options are radios; CONTINUE is disabled until one is chosen and while a request runs. Continue sends `recommendPractice({ snapshot_id, loop_family, trend_state, source_screen: 'mirror_moment' })` for the snapshot the user saw.
+- **Select, then Continue:** options are radios; CONTINUE (with the divider above it) is hidden until one is chosen (Figma 7869:4467, since A2), then shown enabled, and dimmed only while a request runs. If it appears below the fold (iPhone SE) the screen scrolls just far enough to show it. Continue sends `recommendPractice({ snapshot_id, loop_family, trend_state, source_screen: 'mirror_moment' })` for the snapshot the user saw.
 - **Idempotency (recommend):** one key per attempt (`RecommendAttemptKeys`): a retry of the same snapshot + family reuses it; another family, a new snapshot, Close or a finished practice starts a new attempt.
 - **Unavailable reasons (§11, §14):** `cooldown_active` → "This practice is resting until {today/tomorrow/weekday} at {h:mm AM/PM}. You can choose another shift." in device local time; `no_eligible_practice` → "There's no practice for this pattern right now…"; `stale_snapshot` → refreshes the shared snapshot, keeps the selection if that family is still shown, "Your patterns just updated. Choose again, then tap Continue."; anything else → "We couldn't load that practice. Tap Continue to try again." The options stay visible in every case; choosing another option clears the message. A recommendation for a different family is rejected (never substitute a family).
-- **Practice overlay (§9, §12):** an in-screen modal (Close and Android back return to Mirror Moment with the selection kept, no completion). Shows "YOUR PRACTICE", the practice title, an estimate ("About 90 seconds"), every step, optional "Was this helpful?" Yes / Not really (tap again to clear), DONE. No countdown or timed wait; Done is voluntary.
-- **Completion (§13, §14):** one `completion_event_id` per practice run (`PracticeCompletion`), created when the practice opens. The request body is frozen on the first Done, so retries are identical. A second tap while saving joins the in-flight request; after acceptance taps send nothing. 15s timeout → "We couldn't save your practice. Tap Done to try again."; the retry reuses the same event id, and a late success after the timeout is kept so the retry sends nothing. Success is shown only after the server accepted it.
-- **After acceptance:** the shared snapshot is refreshed (a failed refresh keeps the last snapshot and never resubmits; the app never changes a score), then Practice Complete opens: "Practice saved. One small step taken.", BACK TO REFLECTION ROOM → `ReflectionRoomCore`, BACK HOME → `TalkToMirror` (same as the header Home). The old "View Updated Echo Map" CTA and "You shifted it" copy are gone (§14: no improvement claims).
+- **Practice overlay (Figma 7128:8861, since A2):** an in-screen modal. Shows "TWO MINUTE PRACTICE", the chosen option's action label in title case (underlined, as in 7128:8861 / 8871), every step verbatim (screen readers hear "--" as a comma), and DONE, the only visible control. No duration line, no ×, no helpful question. Leaving without completing is invisible: a tap on the scrim outside the card, the VoiceOver escape gesture, or Android back; each returns to Mirror Moment with the selection kept and nothing completed, and all are blocked while a completion saves. The overlay covers the header, so Home is not reachable while it is open. No countdown or timed wait; Done is voluntary.
+- **Completion (§13, §14):** `helpful` is always null (no helpful question; the app no longer PATCHes feedback). One `completion_event_id` per practice run (`PracticeCompletion`), created when the practice opens. The request body is frozen on the first Done, so retries are identical. A second tap while saving joins the in-flight request; after acceptance taps send nothing. 15s timeout → "We couldn't save your practice. Tap Done to try again."; the retry reuses the same event id, and a late success after the timeout is kept so the retry sends nothing. Success is shown only after the server accepted it.
+- **After acceptance:** the shared snapshot is refreshed (a failed refresh keeps the last snapshot and never resubmits; the app never changes a score), then Practice Complete opens (Figma 7128:8153, since A2): "Nice. You noticed it. You shifted it." / "The more you notice, the easier it gets to choose differently." and one GO TO REFLECTION ROOM → `ReflectionRoomCore`. Home stays in the header; the BACK HOME link is gone.
 - **Empty / stale / no active / pending / errors:** same rules and copy as Signature and Map (no calm claims, Open Mirror Chat, pending re-polled, refresh failure keeps the options with "We couldn't refresh your Mirror Moment.").
 - **Accessibility:** options announce label + selected; while the practice or info overlay is open the screen content is hidden from VoiceOver/TalkBack and the overlay is `accessibilityViewIsModal`.
 
@@ -47,18 +48,18 @@ From handoff V1.1 §9–§14, §16 and `docs/reflection-room-v1_1/PLAN.md` §2. 
 | Option | 240×52, r16, 0.5 Border/Subtle, translucent gradient, glow 16 @25%, Heading S 24/28 | 7128:8148 | `MomentActionButton` · `glassGradient.echoPrimary` | matches | ✓ |
 | Option selected | — | none | 1pt `gold.DEFAULT` border, `gold.glow` 60% | distinct from unselected | designer list |
 | Divider | 227, 0.5 white | 7128:8151 | `scale(227)` · hairline `gold.subtlest` | matches | ✓ |
-| CONTINUE | Component 5, Heading S 24/28 | 7128:8152 | `Button primary L` | matches; 50% when disabled | ✓ |
+| CONTINUE | Component 5, Heading S 24/28; absent with nothing selected | 7128:8152 / 7869:4467 | `Button primary L` | hidden until a choice, then enabled (A2) | ✓ |
 | Outcome line | — | none | Body XS 14/18 paragraph-2 | shown under the options | designer list |
 | Overlay frame | 329, Surface-Overlay + blur 60, 1pt #c59d5f, r16, 12 pad, 16 gap | 7128:8861 | `modalColors.card` · `gold.dark` · `radius.m` | matches; opaque fill stands in for the blur | ✓ accepted |
 | Overlay card | gold gradient #f0d4a8→#e2ae5a, r13, 16 pad, 8 gap, glow 15 @30% | 7128:8862 | `gold.glow` → `gold.amber` | matches | ✓ |
-| Overlay type | Heading S 24/28 navy ×2 · steps Body S Italic 16/24 navy | 7128:8863–8866 | `navy.DEFAULT` · `bodyItalic` + italic | matches | ✓ |
+| Overlay type | "TWO MINUTE PRACTICE" + action label, Heading S 24/28 navy (label underlined) · steps Body S Italic 16/24 navy | 7128:8863–8866, 8873–8876 | `navy.DEFAULT` · `bodyItalic` + italic | matches (A2); on SE the header auto-fits to one line (min 0.85) | ✓ |
 | Overlay icon | family icon at 10% | 7128:8867 | `loopIconXml` · 0.1 | matches | ✓ |
 | DONE | Component 5 98×52 | 7128:8870 | `Button primary L` | matches | ✓ |
-| Close / Helpful | — | none | gold ×, Body XS chips | shown | designer list |
+| Close / Helpful | none | 7128:8861 | — | removed (A2); invisible cancels only | ✓ |
 | Completion title | arrow + Heading M one line | 7128:8483 | `adjustsFontSizeToFit` | matches | ✓ |
-| Completion body | Body S 16/24 | 7128:8489 | handoff copy | handoff copy (Figma has old copy) | ✓ by design |
-| Completion CTA | Component 9 full width, Heading S 24 | 7128:8490 | `Button primary L` stretch, label 20 | handoff label is longer than Figma's, so 20pt to fit one line | ✓ accepted |
-| Back Home | — | none | `Button link L` | shown | designer list |
+| Completion body | Body S 16/24, two lines of copy | 7128:8489 | `MIRROR_MOMENT.completeBody` | Figma copy verbatim (A2) | ✓ |
+| Completion CTA | Component 9 332 wide (hugs), Heading S 24 | 7128:8490 | `Button primary L`, centred, label 24 | matches (A2); one line on SE too | ✓ |
+| Back Home | none | 7128:8153 | — | removed (A2); Home in the header | ✓ |
 | Loading | header, tuning icons, "Please wait." | 7128:9225 | `MomentLoadingBlock` · `TuningIcons` | matches (title row kept) | ✓ |
 | Error | RESULTS NOT AVAILABLE / body / TRY AGAIN | 7128:8894 | `MomentStateBlock` · `Button` | matches | ✓ |
 
@@ -119,14 +120,13 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 - **Selected option** and **Continue disabled** states: no frames.
 - **Cooldown, no eligible practice, stale snapshot, recommend failed** messages: no frames; the app shows one Body XS line under the options.
-- **Practice overlay:** Close (×) and the optional **Helpful** control have no frame; the header changed from "TWO MINUTE PRACTICE" to "YOUR PRACTICE" (§12: durations are estimates) and the second line is the practice title, not the action label; an "About N seconds" estimate line was added.
-- **Completion:** copy "Practice saved. One small step taken." and two CTAs (BACK TO REFLECTION ROOM, BACK HOME) instead of "GO TO REFLECTION ROOM" with the old copy.
+- **Practice overlay title underline:** 7128:8861 and 8871 underline the action label; 7128:8880 does not. The app follows the main frame (underlined). Design: confirm.
 - **Save failed** line in the overlay: no frame.
 
 ## Known gaps / reviewer notes (for the PR body)
 
 - **Older app builds lose the V1 Mirror Moment / practice route** (`ReflectionRoomPracticeOverlay` screen removed; the overlay is now in-screen). Acceptable: Reflection Room has no real users yet.
-- **Copy needing Product sign-off:** overlay header "YOUR PRACTICE", the four outcome messages, Helpful wording. Info pages 1 and 3 follow Figma since A1 (Product, 2026-12-13). Risk for sign-off: page 3 says a Mirror Moment "updates your Reflection Room", but patterns still change only from chat.
+- **Copy needing Product sign-off:** the four outcome messages. Risks of following Figma (A2): "TWO MINUTE PRACTICE" on 45–90s practices; "You shifted it" though patterns change only from chat; no visible way out of a practice except DONE; no helpful votes, so practice ranking stops personalising. Info pages 1 and 3 follow Figma since A1 (Product, 2026-12-13). Risk for sign-off: page 3 says a Mirror Moment "updates your Reflection Room", but patterns still change only from chat.
 - **§14 Private Mode** is not applicable / deferred (no Private Mode in the app; PLAN §9). The V1 overlay's never-enabled Reveal gate was removed with it.
 - **Backend dependency:** recommend/complete are exercised against the mock client; the real B7 endpoints must return `cooldown_active` with `next_eligible_at`, `no_eligible_practice`, `stale_snapshot` in the error envelope the client already parses.
 
@@ -151,7 +151,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 | Loading spinner | 7128:9225 + 7128:9561 | `MomentLoadingBlock` uses the shared `TuningIcons` (reduced-motion aware) | loading |
 | PRACTICE COMPLETE title collapsed to ~5pt after the top-pad change | 7128:8483 | `RR_HEADER_GAP` rounded; `minimumFontScale` 0.7 on the auto-fit title (pitfall P9) | completion (16 Pro and SE) |
 
-Kept (accepted difference, recorded before): loading/error keep the Back · MIRROR MOMENT · info row so every state has Back; Figma has no title row there. Practice Complete body/CTA follow the handoff (§14 no improvement claims): Figma still shows "You noticed it. You shifted it." and "GO TO REFLECTION ROOM".
+Kept (accepted difference, recorded before): loading/error keep the Back · MIRROR MOMENT · info row so every state has Back; Figma has no title row there. (Practice Complete followed the handoff copy until A2; it now follows Figma, see the A2 section.)
 SE (3rd gen) default text: options, completion title (one line) and hub fit.
 
 
@@ -161,11 +161,11 @@ Background rows: **Figma outdated — owner decision: flat dark like Login.**
 
 | State | Capture | Result |
 | --- | --- | --- |
-| options | ![](reflection-room-mirror-moment/se-unselected-rn.png) | 3 options fit; CONTINUE below the fold |
-| options, scrolled | ![](reflection-room-mirror-moment/se-continue-rn.png) | CONTINUE (disabled) reachable |
-| selected | ![](reflection-room-mirror-moment/se-selected-rn.png) | CONTINUE enabled, reachable |
-| practice overlay | ![](reflection-room-mirror-moment/se-overlay-rn.png) | card, helpful row and DONE all on screen; no clipping |
-| Practice Complete | ![](reflection-room-mirror-moment/se-completion-rn.png) | title one line, both buttons on screen |
+| options (A2 re-capture) | ![](reflection-room-mirror-moment/se-unselected-rn.png) | 3 options fit; no CONTINUE until a choice |
+| options, scrolled (before A2) | ![](reflection-room-mirror-moment/se-continue-rn.png) | superseded: CONTINUE no longer shows disabled |
+| selected (A2 re-capture) | ![](reflection-room-mirror-moment/se-selected-rn.png) | CONTINUE enabled and scrolled into view |
+| practice overlay (A2 re-capture) | ![](reflection-room-mirror-moment/se-overlay-rn.png) | card and DONE on screen; header one line; no clipping |
+| Practice Complete (A2 re-capture) | ![](reflection-room-mirror-moment/se-completion-rn.png) | title one line, GO TO REFLECTION ROOM one line at 24pt |
 | info 1 (A1) | ![](reflection-room-mirror-moment/se-moment-info1-rn.png) | Figma copy and line breaks fit the card, no clipping |
 | info 3 (A1) | ![](reflection-room-mirror-moment/se-moment-info3-rn.png) | fits, back arrow visible |
 
@@ -181,4 +181,18 @@ Background rows: **Figma outdated — owner decision: flat dark like Login.**
 ## Figma copy pass (A1, feat/rr-figma-copy, 2026-12-13)
 
 Product ruled that Figma takes precedence (a-3, a-4). `MIRROR_MOMENT.infoOverlay1` / `infoOverlay3` now carry the 7128:8835 / 7128:8853 copy verbatim. `moment-info1` / `moment-info3` were re-captured on the iPhone 16 Pro and `se-moment-info1` / `se-moment-info3` on the SE, using the mock client. The text and line breaks match the Figma renders line for line. The compare % is high only because the Figma reference is a card crop and the capture is the full screen. The other differences were already accepted: the GlassCard fill, and a 16pt paragraph gap. The practice overlay and Practice Complete copy is unchanged here and moves to Figma in A2.
+
+## Figma practice flow (A2, feat/rr-figma-practice-flow, 2026-12-13)
+
+Product ruled that Figma takes precedence (FIGMA_VS_HANDOFF #9, #11, #12, #13, #14). Captured on the iPhone 16 Pro (iOS 18.2) and iPhone SE 3rd gen (default text) with the rr-1.1 mock client (`six_families`), opened with the QA-TEMP entry presets (`select:` / `open:`), all reverted before commit. New Figma renders: `unselected-figma` (now 7869:4467) and `overlay-box-figma` (7128:8871).
+
+| State | Figma | 16 Pro | SE | Result |
+| --- | --- | --- | --- | --- |
+| nothing selected | 7869:4467 | ![](reflection-room-mirror-moment/unselected-rn.png) | ![](reflection-room-mirror-moment/se-unselected-rn.png) | no divider or CONTINUE; options as before. 6.5% mismatch = status bar offset + data-driven option order |
+| selected | 7128:7808 | ![](reflection-room-mirror-moment/selected-rn.png) | ![](reflection-room-mirror-moment/se-selected-rn.png) | divider + CONTINUE enabled. On the 16 Pro it fits without scrolling; on the SE it would land below the fold, so the screen scrolls it into view (title row scrolls off, CONTINUE fully visible) |
+| overlay, 4-6 breath | 7128:8861 | ![](reflection-room-mirror-moment/overlay-rn.png) | ![](reflection-room-mirror-moment/se-overlay-rn.png) | TWO MINUTE PRACTICE / Ease Pressure (underlined) / three steps / DONE; no ×, no helpful row, no duration. The SE first wrapped the header to two lines; fixed with a bounded one-line auto-fit (min scale 0.85) |
+| overlay, box breath | 7128:8871 | ![](reflection-room-mirror-moment/overlay-box-rn.png) | ![](reflection-room-mirror-moment/se-overlay-box-rn.png) | Ease Overwhelm; "Inhale 4 -- Hold 4 / Exhale 4 -- Hold 4 / Repeat twice" verbatim |
+| Practice Complete | 7128:8153 | ![](reflection-room-mirror-moment/completion-rn.png) | ![](reflection-room-mirror-moment/se-completion-rn.png) | Figma body; one GO TO REFLECTION ROOM at 24pt, one line on both devices; no BACK HOME |
+
+The overlay compare % (~93%) is not meaningful: the reference is the 341×274 card crop and the capture is the full screen; the card was compared by eye. The invisible cancels (scrim tap, VoiceOver escape, Android back, all blocked while saving) are not visible in a capture; they are pinned by `PracticeOverlay.test.tsx` and `ReflectionRoomMirrorMomentScreen.test.tsx`. CONTINUE scroll-into-view is pinned by the screen test (scrolls on an SE-sized viewport, not on a 16 Pro-sized one).
 

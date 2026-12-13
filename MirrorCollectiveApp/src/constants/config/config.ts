@@ -48,8 +48,6 @@ export const API_CONFIG = {
       SNAPSHOT: '/api/echo/snapshot',
       RECOMMEND_PRACTICE: '/api/echo/recommend-practice',
       PRACTICE_COMPLETE: '/api/practice/complete',
-      // rr-1.1 (handoff V1.1 §13)
-      PRACTICE_FEEDBACK: '/api/practice/completions/{completion_id}/feedback',
       // User flags (reduced_motion, private_mode, no_breathwork), §14.
       PREFERENCES: '/api/me/preferences',
       PRIVATE_MODE_REVEAL: '/api/me/private-mode/reveal',

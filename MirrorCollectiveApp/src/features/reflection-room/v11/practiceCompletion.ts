@@ -19,13 +19,14 @@
  *    a bounded number of times (practiceErrors.ts).
  *
  * Success is only ever reported after the server accepted the completion.
- * sendFeedback drops a vote for a completion the server no longer has.
+ * The overlay has no helpful question (Figma 7128:8861), so `helpful` is
+ * always null; the app no longer PATCHes feedback.
  */
 
 import { uuidV4 } from '@utils/uuid';
 
 import { RRApiErrorV11, type RRClientV11 } from './client';
-import { isCode, withWriteRetry, type Sleep } from './practiceErrors';
+import { withWriteRetry, type Sleep } from './practiceErrors';
 import type {
   CompletePracticeRequestV11,
   CompletePracticeResponseV11,
@@ -89,11 +90,11 @@ export class PracticeCompletion {
     return this.result;
   }
 
-  submit(helpful: boolean | null): Promise<CompletePracticeResponseV11> {
+  submit(): Promise<CompletePracticeResponseV11> {
     if (this.result) return Promise.resolve(this.result);
     if (this.inFlight) return this.inFlight;
 
-    const request = this.request ?? this.freeze(helpful);
+    const request = this.request ?? this.freeze();
     const call = withWriteRetry(() => this.client.completePractice(request), {
       sleep: this.sleep,
     }).then(res => {
@@ -112,34 +113,16 @@ export class PracticeCompletion {
     return attempt;
   }
 
-  private freeze(helpful: boolean | null): CompletePracticeRequestV11 {
+  private freeze(): CompletePracticeRequestV11 {
     const request: CompletePracticeRequestV11 = Object.freeze({
       completion_event_id: this.eventId,
       recommendation_id: this.run.recommendation_id,
       snapshot_id: this.run.snapshot_id,
       practice_id: this.run.practice_id,
       source_screen: 'mirror_moment',
-      helpful,
+      helpful: null,
     });
     this.request = request;
     return request;
-  }
-}
-
-/**
- * PATCH the helpful vote. completion_not_found means there is nothing to
- * attach it to (the completion is gone); the vote is optional, so it is
- * dropped with a log instead of surfacing an error. Anything else rethrows.
- */
-export async function sendFeedback(
-  client: RRClientV11,
-  completionId: string,
-  helpful: boolean | null,
-): Promise<void> {
-  try {
-    await client.setFeedback(completionId, helpful);
-  } catch (err) {
-    if (!isCode(err, 'completion_not_found')) throw err;
-    console.warn('[rr-1.1] feedback dropped: completion_not_found');
   }
 }

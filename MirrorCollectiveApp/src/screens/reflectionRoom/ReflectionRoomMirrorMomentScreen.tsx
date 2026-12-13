@@ -1,7 +1,8 @@
 // @visual-qa reflection-room-mirror-moment
 /**
  * Reflection Room — Mirror Moment (rr-1.1). Dev-Master:
- *  - options  7128:7808 — title row, info, wave, subhead, 3 options, CONTINUE
+ *  - options  7869:4467 (nothing selected, no CONTINUE) and 7128:7808
+ *             (selected: divider + CONTINUE)
  *  - error    7128:8894 — RESULTS NOT AVAILABLE + TRY AGAIN
  *  - loading  7128:9225
  *  - practice 7128:8861 — the shared practice overlay
@@ -10,8 +11,10 @@
  * three families, in the same order, as Echo Signature (handoff V1.1 §9,
  * §14). Each option's text is the snapshot's action_label (§10).
  *
- * Select, then Continue (disabled until a choice) fetches that family's
- * practice for the snapshot the user saw (§9, §11). Cooldown, no eligible
+ * Select, then Continue fetches that family's practice for the snapshot the
+ * user saw (§9, §11). CONTINUE is hidden until an option is chosen (Figma
+ * wins, Product 2026-12-13); when it appears below the fold (iPhone SE) the
+ * screen scrolls it into view. Cooldown, no eligible
  * practice, stale snapshot and failures are shown under the options; the
  * family stays visible (§14). Done completes once per practice run and opens
  * Practice Complete (§13). All interaction state lives in useMirrorMoment.
@@ -23,9 +26,10 @@
 
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Image,
+  type LayoutChangeEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -269,8 +273,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
           <PracticeOverlay
             family={moment.phase.recommendation.loop_family}
             practice={moment.phase.recommendation.practice}
-            helpful={moment.phase.helpful}
-            onHelpful={moment.setHelpful}
+            actionLabel={moment.phase.actionLabel}
             saving={moment.phase.saving}
             failed={moment.phase.failed}
             onDone={() => {
@@ -358,10 +361,32 @@ const OptionsState: React.FC<OptionsStateProps> = ({
   onBack,
   onInfo,
 }) => {
+  const scrollRef = useRef<ScrollView>(null);
+  const scroll = useRef({ viewport: 0, offset: 0, choicesY: 0 });
+  /** Scroll just far enough that CONTINUE's bottom edge is on screen. */
+  const revealContinue = useCallback((bottomInChoices: number) => {
+    const { viewport, offset, choicesY } = scroll.current;
+    if (viewport === 0) return;
+    const overflow =
+      choicesY + bottomInChoices + REVEAL_MARGIN - (offset + viewport);
+    if (overflow > 0) {
+      scrollRef.current?.scrollTo({ y: offset + overflow, animated: true });
+    }
+  }, []);
+
   return (
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
+      scrollEventThrottle={SCROLL_THROTTLE_MS}
+      onLayout={e => {
+        scroll.current.viewport = e.nativeEvent.layout.height;
+      }}
+      onScroll={e => {
+        scroll.current.offset = e.nativeEvent.contentOffset.y;
+      }}
+      testID="rr-moment-scroll"
     >
       {/* Figma 7128:8137 — back, centred heading. */}
       <View style={styles.titleRow}>
@@ -409,22 +434,42 @@ const OptionsState: React.FC<OptionsStateProps> = ({
       {masked ? (
         <PrivateModeMask onReveal={onReveal} />
       ) : (
-        <Choices loops={loops} moment={moment} />
+        <Choices
+          loops={loops}
+          moment={moment}
+          onLayout={e => {
+            scroll.current.choicesY = e.nativeEvent.layout.y;
+          }}
+          onContinueShown={revealContinue}
+        />
       )}
     </ScrollView>
   );
 };
 
-/** Figma 7128:8146 — options (16 gap), divider, CONTINUE. */
-const Choices: React.FC<{
+interface ChoicesProps {
   loops: readonly LoopV11[];
   moment: MirrorMoment;
-}> = ({ loops, moment }) => {
+  onLayout: (e: LayoutChangeEvent) => void;
+  /** CONTINUE laid out; its bottom edge within this block. */
+  onContinueShown: (bottom: number) => void;
+}
+
+/**
+ * Figma 7869:4467 — options only (16 gap) until a choice; then 7128:8146 —
+ * options, divider, CONTINUE (enabled; dimmed only while a request runs).
+ */
+const Choices: React.FC<ChoicesProps> = ({
+  loops,
+  moment,
+  onLayout,
+  onContinueShown,
+}) => {
   const { selected, phase } = moment;
   const recommending = phase.kind === 'recommending';
   const message = outcomeMessage(phase, new Date());
   return (
-    <View style={styles.choices}>
+    <View style={styles.choices} onLayout={onLayout} testID="rr-moment-choices">
       <View
         style={styles.options}
         accessibilityRole="radiogroup"
@@ -450,18 +495,30 @@ const Choices: React.FC<{
           {message}
         </Text>
       )}
-      <View style={styles.divider} />
-      <Button
-        variant="primary"
-        size="L"
-        title={MIRROR_MOMENT.continue}
-        accessibilityLabel="Continue"
-        disabled={selected === null || recommending}
-        onPress={() => {
-          moment.continueToPractice().catch(() => undefined);
-        }}
-        testID="rr-moment-continue"
-      />
+      {selected !== null && (
+        <>
+          <View style={styles.divider} />
+          <View
+            onLayout={e => {
+              const { y, height } = e.nativeEvent.layout;
+              onContinueShown(y + height);
+            }}
+            testID="rr-moment-continue-slot"
+          >
+            <Button
+              variant="primary"
+              size="L"
+              title={MIRROR_MOMENT.continue}
+              accessibilityLabel="Continue"
+              disabled={recommending}
+              onPress={() => {
+                moment.continueToPractice().catch(() => undefined);
+              }}
+              testID="rr-moment-continue"
+            />
+          </View>
+        </>
+      )}
     </View>
   );
 };
@@ -471,6 +528,9 @@ const Choices: React.FC<{
 const ICON = 24;
 const CONTENT_WIDTH = scale(345);
 const DIVIDER_WIDTH = scale(227);
+/** Space kept under CONTINUE when it is scrolled into view. */
+const REVEAL_MARGIN = spacing.m;
+const SCROLL_THROTTLE_MS = 16;
 
 const styles = StyleSheet.create({
   bg: { flex: 1 },

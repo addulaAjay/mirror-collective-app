@@ -1,8 +1,8 @@
 /**
- * Practice Complete (handoff V1.1 §9, §14 "Practice completion language"):
- * shown only after the server accepted the completion. It confirms a recorded
- * action and offers Back to Reflection Room and Back Home; it never claims a
- * pattern improved.
+ * Practice Complete, Figma 7128:8153 (Figma wins over the V1.1 handoff for
+ * the Reflection Room, Product 2026-12-13): shown only after the server
+ * accepted the completion. Back + PRACTICE COMPLETE, the Figma body and one
+ * GO TO REFLECTION ROOM button; Home stays in the header.
  */
 
 import { fireEvent, render } from '@testing-library/react-native';
@@ -48,25 +48,36 @@ describe('ReflectionRoomPracticeCompleteScreen (rr-1.1)', () => {
     mockGoBack.mockReset();
   });
 
-  it('confirms the saved practice with the V1.1 copy', () => {
-    const { getByText, queryByText } = render(
-      <ReflectionRoomPracticeCompleteScreen />,
-    );
+  it('shows the Figma 7128:8153 copy', () => {
+    const { getByText } = render(<ReflectionRoomPracticeCompleteScreen />);
     expect(getByText('PRACTICE COMPLETE')).toBeTruthy();
-    expect(getByText('Practice saved. One small step taken.')).toBeTruthy();
-    expect(queryByText(/shifted|improv|Updated Echo Map/i)).toBeNull();
+    expect(
+      getByText(
+        'Nice. You noticed it. You shifted it.\nThe more you notice, the easier it gets to choose differently.',
+      ),
+    ).toBeTruthy();
   });
 
-  it('Back to Reflection Room opens the room', () => {
-    const { getByLabelText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    fireEvent.press(getByLabelText('Back to Reflection Room'));
+  it('GO TO REFLECTION ROOM opens the room', () => {
+    const { getByText } = render(<ReflectionRoomPracticeCompleteScreen />);
+    fireEvent.press(getByText('GO TO REFLECTION ROOM'));
     expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomCore');
   });
 
-  it('Back Home opens Home without touching Reflection Room data', () => {
-    const { getByLabelText } = render(<ReflectionRoomPracticeCompleteScreen />);
-    fireEvent.press(getByLabelText('Back Home'));
-    expect(mockNavigate).toHaveBeenCalledWith('TalkToMirror');
+  it('has one button: no BACK HOME link (Home stays in the header)', () => {
+    const { queryByText, queryByTestId, getByTestId } = render(
+      <ReflectionRoomPracticeCompleteScreen />,
+    );
+    expect(queryByText(/BACK HOME/i)).toBeNull();
+    expect(queryByTestId('rr-complete-home')).toBeNull();
+    expect(getByTestId('logo-header')).toBeTruthy();
+  });
+
+  it('the button label is Heading S 24 (Figma), not shrunk to fit', () => {
+    const { getByText } = render(<ReflectionRoomPracticeCompleteScreen />);
+    const label = getByText('GO TO REFLECTION ROOM');
+    const flat = Object.assign({}, ...[label.props.style].flat(Infinity));
+    expect(flat.fontSize).not.toBe(20);
   });
 
   it('the back arrow returns to Mirror Moment', () => {

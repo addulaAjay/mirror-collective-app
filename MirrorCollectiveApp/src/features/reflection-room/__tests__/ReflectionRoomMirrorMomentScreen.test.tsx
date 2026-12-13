@@ -142,6 +142,8 @@ async function press(testIdOrLabel: { id?: string; label?: string }) {
 
 const options = () => screen.getAllByTestId(/^rr-moment-option-/);
 const continueButton = () => screen.getByTestId('rr-moment-continue');
+const scrim = () => screen.getByTestId('rr-practice-scrim');
+const closePractice = () => press({ id: 'rr-practice-scrim' });
 const selectFamily = (label: string) => press({ label });
 const tapContinue = () => press({ id: 'rr-moment-continue' });
 const tapDone = () => press({ id: 'rr-practice-done' });
@@ -152,6 +154,31 @@ async function openPractice(fake: Fake, label = 'Ease Pressure') {
   await tapContinue();
   expect(fake.recommendPractice).toHaveBeenCalled();
   expect(screen.getByTestId('rr-practice')).toBeTruthy();
+}
+
+/**
+ * The mocked ScrollView is a host string with no ref methods; wrap it in a
+ * class with a scrollTo spy so the screen's ref can call it.
+ */
+function withScrollToSpy(): { scrollTo: jest.Mock; restore: () => void } {
+  const rn = jest.requireMock('react-native') as Record<string, unknown>;
+  const Original = rn.ScrollView as React.ElementType;
+  const scrollTo = jest.fn();
+  class ScrollViewWithScrollTo extends React.Component<
+    React.PropsWithChildren<Record<string, unknown>>
+  > {
+    scrollTo = scrollTo;
+    render() {
+      return <Original {...this.props} />;
+    }
+  }
+  rn.ScrollView = ScrollViewWithScrollTo;
+  return {
+    scrollTo,
+    restore: () => {
+      rn.ScrollView = Original;
+    },
+  };
 }
 
 beforeEach(() => {
@@ -179,21 +206,64 @@ describe('Mirror Moment — selection', () => {
     expect(screen.queryByLabelText('Reclaim Voice')).toBeNull();
   });
 
-  it('keeps Continue disabled until an option is chosen (unselected)', async () => {
+  // Figma 7869:4467 (nothing selected) has no CONTINUE; 7128:7808 shows it.
+  it('hides Continue until an option is chosen (unselected)', async () => {
     const fake = useClient(sixFamilies);
     await renderScreen();
-    expect(continueButton().props.accessibilityState.disabled).toBe(true);
-    await tapContinue();
+    expect(screen.queryByTestId('rr-moment-continue')).toBeNull();
+    expect(screen.queryByText('CONTINUE')).toBeNull();
     expect(fake.recommendPractice).not.toHaveBeenCalled();
   });
 
-  it('marks one option selected and enables Continue (selected)', async () => {
+  it('marks one option selected and shows Continue enabled (selected)', async () => {
     useClient(sixFamilies);
     await renderScreen();
     await selectFamily('Ease Overwhelm');
     const states = options().map(o => o.props.accessibilityState.selected);
     expect(states).toEqual([false, true, false]);
     expect(continueButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('scrolls Continue into view when it appears below the fold (SE)', async () => {
+    const { scrollTo, restore } = withScrollToSpy();
+    useClient(sixFamilies);
+    await renderScreen();
+    const scroll = screen.getByTestId('rr-moment-scroll');
+    fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 329, height: 560 } },
+    });
+    fireEvent(screen.getByTestId('rr-moment-choices'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 440, width: 329, height: 188 } },
+    });
+    await selectFamily('Ease Overwhelm');
+    fireEvent(screen.getByTestId('rr-moment-continue-slot'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 232, width: 155, height: 52 } },
+    });
+    // Continue bottom = 440 + 232 + 52 = 724; visible bottom = 560.
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    const { y, animated } = scrollTo.mock.calls[0][0];
+    expect(animated).toBe(true);
+    expect(y).toBeGreaterThanOrEqual(724 - 560);
+    restore();
+  });
+
+  it('does not scroll when Continue is already on screen (16 Pro)', async () => {
+    const { scrollTo, restore } = withScrollToSpy();
+    useClient(sixFamilies);
+    await renderScreen();
+    const scroll = screen.getByTestId('rr-moment-scroll');
+    fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 353, height: 760 } },
+    });
+    fireEvent(screen.getByTestId('rr-moment-choices'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 440, width: 353, height: 188 } },
+    });
+    await selectFamily('Ease Overwhelm');
+    fireEvent(screen.getByTestId('rr-moment-continue-slot'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 232, width: 155, height: 52 } },
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    restore();
   });
 
   it('puts the options in one shrink-wrapped column so every label shares one width', async () => {
@@ -269,7 +339,7 @@ describe('Mirror Moment — Private Mode while the flags are unknown (§14)', ()
 describe('Mirror Moment — Private Mode during a practice (§14)', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('re-masks on background, and Reveal resumes the same practice with the helpful answer kept', async () => {
+  it('re-masks on background, and Reveal resumes the same practice', async () => {
     const { AppState } = require('react-native');
     let appStateListener: ((s: string) => void) | null = null;
     jest.spyOn(AppState, 'addEventListener').mockImplementation(((
@@ -286,7 +356,6 @@ describe('Mirror Moment — Private Mode during a practice (§14)', () => {
     await selectFamily('Ease Pressure');
     await tapContinue();
     expect(screen.getByTestId('rr-practice')).toBeTruthy();
-    await press({ id: 'rr-practice-helpful-yes' });
 
     await act(async () => appStateListener?.('inactive'));
     expect(screen.queryByTestId('rr-practice')).toBeNull();
@@ -295,11 +364,7 @@ describe('Mirror Moment — Private Mode during a practice (§14)', () => {
     await act(async () => appStateListener?.('active'));
     await press({ label: 'Reveal patterns' });
     expect(screen.getByTestId('rr-practice')).toBeTruthy();
-    expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
-    expect(
-      screen.getByTestId('rr-practice-helpful-yes').props.accessibilityState
-        .selected,
-    ).toBe(true);
+    expect(screen.getByText('Ease Pressure', { exact: true })).toBeTruthy();
     expect(fake.recommendPractice).toHaveBeenCalledTimes(1);
   });
 });
@@ -337,9 +402,10 @@ describe('Mirror Moment — recommendation', () => {
       source_screen: 'mirror_moment',
     });
     expect(typeof key).toBe('string');
-    expect(screen.getByText('Try a 2-min reset')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('rr-practice')).getByText('Ease Pressure'),
+    ).toBeTruthy();
     expect(screen.getByText('Inhale for 4.')).toBeTruthy();
-    expect(screen.queryByText(/two minute/i)).toBeNull();
   });
 
   it('shows cooldown with the next eligible local time and keeps the options', async () => {
@@ -419,19 +485,56 @@ describe('Mirror Moment — recommendation', () => {
 });
 
 describe('Mirror Moment — practice and completion', () => {
-  it('Close leaves without completing and keeps the selection', async () => {
+  it('titles the practice with the chosen option, not the catalog title', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake, 'Ease Overwhelm');
+    expect(screen.getByText('TWO MINUTE PRACTICE')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('rr-practice')).getByText('Ease Overwhelm'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(mockPracticeFor('overwhelm', 'rising').title),
+    ).toBeNull();
+  });
+
+  it('a scrim tap leaves without completing and keeps the selection', async () => {
     const fake = useClient(sixFamilies);
     await openPractice(fake);
-    await press({ id: 'rr-practice-close' });
+    await closePractice();
     expect(screen.queryByTestId('rr-practice')).toBeNull();
     expect(fake.completePractice).not.toHaveBeenCalled();
     expect(options()[2].props.accessibilityState.selected).toBe(true);
   });
 
+  it('the VoiceOver escape gesture leaves without completing', async () => {
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    await act(async () => {
+      fireEvent(screen.getByTestId('rr-practice'), 'accessibilityEscape');
+    });
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(fake.completePractice).not.toHaveBeenCalled();
+  });
+
+  it('Android back leaves the practice, not the screen', async () => {
+    const { BackHandler } = require('react-native');
+    const fake = useClient(sixFamilies);
+    await openPractice(fake);
+    const calls = (BackHandler.addEventListener as jest.Mock).mock.calls;
+    const handler = calls[calls.length - 1][1] as () => boolean;
+    let consumed = false;
+    await act(async () => {
+      consumed = handler();
+    });
+    expect(consumed).toBe(true);
+    expect(screen.queryByTestId('rr-practice')).toBeNull();
+    expect(mockGoBack).not.toHaveBeenCalled();
+    expect(fake.completePractice).not.toHaveBeenCalled();
+  });
+
   it('Done completes once, refreshes the snapshot and opens the completion screen', async () => {
     const fake = useClient(sixFamilies);
     await openPractice(fake);
-    await press({ id: 'rr-practice-helpful-yes' });
     await tapDone();
 
     expect(fake.completePractice).toHaveBeenCalledTimes(1);
@@ -441,7 +544,8 @@ describe('Mirror Moment — practice and completion', () => {
       snapshot_id: 'snap_six_families',
       practice_id: 'breath_4_6',
       source_screen: 'mirror_moment',
-      helpful: true,
+      // No helpful question in Figma: completions carry no vote.
+      helpful: null,
     });
     expect(fake.getSnapshot).toHaveBeenCalledTimes(2);
     expect(mockNavigate).toHaveBeenCalledWith(
@@ -476,34 +580,23 @@ describe('Mirror Moment — practice and completion', () => {
     expect(options()).toHaveLength(3);
   });
 
-  it('after a failed save Helpful is locked: the retry resends the original answer', async () => {
+  it('after a failed save the retry resends the identical request', async () => {
     const fake = useClient(sixFamilies);
     fake.completePractice.mockRejectedValueOnce(
       new RRApiErrorV11('network_error', 'offline'),
     );
     await openPractice(fake);
-    await press({ id: 'rr-practice-helpful-yes' });
     await tapDone();
     expect(screen.getByText(/couldn’t save your practice/)).toBeTruthy();
-
-    await press({ id: 'rr-practice-helpful-no' });
-    expect(
-      screen.getByTestId('rr-practice-helpful-yes').props.accessibilityState
-        .selected,
-    ).toBe(true);
-    expect(
-      screen.getByTestId('rr-practice-helpful-no').props.accessibilityState
-        .selected,
-    ).toBe(false);
 
     await tapDone();
     expect(fake.completePractice).toHaveBeenCalledTimes(2);
     const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);
-    expect(b.helpful).toBe(true);
+    expect(b.helpful).toBeNull();
     expect(b).toEqual(a);
   });
 
-  it('Close is disabled while the completion is saving', async () => {
+  it('every cancel is blocked while the completion is saving', async () => {
     const fake = useClient(sixFamilies);
     let accept!: (v: unknown) => void;
     fake.completePractice.mockReturnValueOnce(
@@ -513,10 +606,12 @@ describe('Mirror Moment — practice and completion', () => {
     );
     await openPractice(fake);
     await tapDone();
-    const close = screen.getByTestId('rr-practice-close');
-    expect(close.props.accessibilityState.disabled).toBe(true);
-    await press({ id: 'rr-practice-close' });
+    await closePractice();
+    await act(async () => {
+      fireEvent(screen.getByTestId('rr-practice'), 'accessibilityEscape');
+    });
     expect(screen.getByTestId('rr-practice')).toBeTruthy();
+    expect(scrim()).toBeTruthy();
     await act(async () => {
       accept({ completion_id: 'cmp_1', completed_at: '2026-12-06T10:00:00Z' });
     });
@@ -586,7 +681,7 @@ describe('Mirror Moment — practice and completion', () => {
       .mockRejectedValueOnce(new RRApiErrorV11('network_error', 'offline'));
     await openPractice(fake);
     await tapDone();
-    await press({ id: 'rr-practice-close' });
+    await closePractice();
     await tapContinue();
     await tapDone();
     const [a, b] = fake.completePractice.mock.calls.map(c => c[0]);

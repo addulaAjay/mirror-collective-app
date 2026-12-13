@@ -1,3 +1,5 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
 import type { QuizAnswers as RRQuizAnswers } from '@features/reflection-room/api/types';
 
 type ArchetypeRouteParams = {
@@ -32,11 +34,7 @@ export type RootStackParamList = {
   ReflectionRoomEchoMap: undefined;
   ReflectionRoomMirrorMoment: undefined;
   ReflectionRoomCore: undefined;
-  /**
-   * `completionId` is not read yet: it is reserved for a later Helpful update
-   * on the Practice Complete screen (PATCH
-   * /practice/completions/{completion_id}/feedback, `RRClientV11.setFeedback`).
-   */
+  /** `completionId` of the accepted completion (not read by the screen). */
   ReflectionRoomPracticeComplete: { completionId: string } | undefined;
   MirrorCodeLibrary: undefined;
   TheMirrorPledge: undefined;
@@ -218,8 +216,6 @@ export type RootStackParamList = {
       }
     | undefined;
 };
-
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 export type ScreenName = keyof RootStackParamList;
 

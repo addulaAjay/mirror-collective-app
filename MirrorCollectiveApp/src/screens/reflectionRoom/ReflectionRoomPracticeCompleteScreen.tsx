@@ -7,11 +7,9 @@
  * (handoff V1.1 §9, §13). Mirror Moment has already asked the shared
  * snapshot store to refresh; the app never changes a score itself.
  *
- * Copy is the handoff's "Practice saved. One small step taken." (§14
- * "Practice completion language"): it confirms a recorded action and never
- * claims a pattern improved. Back to Reflection Room and Back Home remain
- * (§9); the old "View Updated Echo Map" CTA is gone because nothing on the map
- * changes from a practice.
+ * Copy and the single GO TO REFLECTION ROOM button follow Figma verbatim
+ * (Figma wins over the V1.1 handoff, Product 2026-12-13). Home stays in the
+ * header, so there is no separate Back Home link.
  */
 
 import { useNavigation } from '@react-navigation/native';
@@ -48,7 +46,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
-  const { backToReflectionRoom, backHome } = MIRROR_MOMENT.postCompleteCtas;
 
   return (
     <BackgroundWrapper style={styles.bg} scrollable>
@@ -93,26 +90,16 @@ const ReflectionRoomPracticeCompleteScreen: React.FC = () => {
             {MIRROR_MOMENT.completeBody}
           </Text>
 
-          <View style={styles.ctas}>
-            <Button
-              variant="primary"
-              size="L"
-              title={backToReflectionRoom.toUpperCase()}
-              accessibilityLabel={backToReflectionRoom}
-              onPress={() => navigation.navigate('ReflectionRoomCore')}
-              style={styles.roomCta}
-              textStyle={styles.roomCtaText}
-              testID="rr-complete-room"
-            />
-            <Button
-              variant="link"
-              size="L"
-              title={backHome.toUpperCase()}
-              accessibilityLabel={backHome}
-              onPress={() => navigation.navigate('TalkToMirror')}
-              testID="rr-complete-home"
-            />
-          </View>
+          {/* Figma 7128:8490: Component 9, hugs its 24pt label. */}
+          <Button
+            variant="primary"
+            size="L"
+            title={MIRROR_MOMENT.goToReflectionRoom}
+            accessibilityLabel="Go to Reflection Room"
+            onPress={() => navigation.navigate('ReflectionRoomCore')}
+            style={styles.roomCta}
+            testID="rr-complete-room"
+          />
         </ScrollView>
       </SafeAreaView>
     </BackgroundWrapper>
@@ -168,9 +155,5 @@ const styles = StyleSheet.create({
     color: palette.gold.subtlest,
     textAlign: 'center',
   },
-  ctas: { alignItems: 'center', gap: spacing.s },
-  roomCta: { alignSelf: 'stretch' },
-  // The handoff label is longer than Figma's "GO TO REFLECTION ROOM"; Heading
-  // XS (20) keeps it on one line at 345 wide.
-  roomCtaText: { fontSize: fontSize.l },
+  roomCta: { alignSelf: 'center' },
 });
