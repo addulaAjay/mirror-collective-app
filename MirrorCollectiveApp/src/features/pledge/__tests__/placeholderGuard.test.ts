@@ -66,6 +66,9 @@ describe('Mirror Pledge placeholder guard', () => {
       const text = readFileSync(file, 'utf8');
       expect(text).not.toMatch(/net proceeds/i);
       expect(text).not.toMatch(/of\s+your\s+subscription/i);
+      // Product schedule: voting closes on the 15th, results on the 20th,
+      // so results are never tied to the end of the quarter.
+      expect(text).not.toMatch(/closes\s+at\s+end\s+of\s+quarter/i);
       for (const m of text.matchAll(/\d+%\s+of(\s+[a-z]+){1,3}/gi)) {
         expect(m[0].replace(/\s+/g, ' ')).toBe(
           '2% of net subscription revenue',

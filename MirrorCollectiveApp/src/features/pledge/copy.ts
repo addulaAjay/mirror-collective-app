@@ -130,7 +130,7 @@ export const VOTE_COPY = {
   counted: 'Your vote has been counted.',
   thanksBody:
     'Thank you for helping shape where the Mirror Pledge support is dedicated this quarter.',
-  resultsLater: 'Results will be shared once voting closes at end of quarter.',
+  resultsLater: 'Results will be shared after voting closes.',
   /** NEEDS DESIGN: 409 already_voted for a different cause. */
   alreadyVotedFor: (causeName: string) =>
     `Your earlier vote for ${causeName} is the one that counts this quarter.`,
