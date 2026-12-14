@@ -1,7 +1,8 @@
 /**
  * Figma's Pledge frames carry placeholder copy ("XYZ", "(insert winning
  * cause name here)", "$88K"). None of it may ship: names and amounts come
- * from the server. Also pins the money wording to "2% of your subscription".
+ * from the server. Also pins the money wording to "2% of net subscription revenue"
+ * (product decision 2026-12-13) and forbids "net proceeds".
  */
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
@@ -10,16 +11,29 @@ const ROOT = join(__dirname, '..', '..', '..', '..');
 const SCANNED_DIRS = ['src/features/pledge'];
 const SCANNED_FILES = [
   'src/screens/MirrorPledgeHomeScreen.tsx',
+  'src/screens/MirrorPledgeLedgerScreen.tsx',
+  'src/screens/MirrorPledgeCausesScreen.tsx',
+  'src/screens/MirrorPledgeVoteConfirmationScreen.tsx',
+  'src/screens/MirrorPledgeVoteErrorScreen.tsx',
   'src/screens/TheMirrorPledgeCommingsoonScreen.tsx',
   'src/screens/FAQScreen.tsx',
 ];
-const PLACEHOLDERS = [/XYZ/, /\(insert/i, /\$88K/i, /\(selected cause/i];
+const PLACEHOLDERS = [
+  /XYZ/,
+  /\(insert/i,
+  /\$88K/i,
+  /\(selected cause/i,
+  /Mary Kay Ash/i,
+  /Name of Profit/i,
+  /Updated live/i,
+];
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return name === '__tests__' ? [] : walk(p);
-    return [p];
+    // Code Connect files name Figma layers and are never bundled.
+    return name.endsWith('.figma.tsx') ? [] : [p];
   });
 }
 
@@ -47,12 +61,15 @@ describe('Mirror Pledge placeholder guard', () => {
   );
 
   it.each(files.map(f => [relative(ROOT, f), f]))(
-    '%s states money only as "2% of your subscription"',
+    '%s states money only as "2% of net subscription revenue"',
     (_rel, file) => {
       const text = readFileSync(file, 'utf8');
       expect(text).not.toMatch(/net proceeds/i);
-      for (const m of text.matchAll(/\d+%\s+of\s+[a-z]+(\s+[a-z]+)?/gi)) {
-        expect(m[0]).toMatch(/^2% of your subscription/);
+      expect(text).not.toMatch(/of\s+your\s+subscription/i);
+      for (const m of text.matchAll(/\d+%\s+of(\s+[a-z]+){1,3}/gi)) {
+        expect(m[0].replace(/\s+/g, ' ')).toBe(
+          '2% of net subscription revenue',
+        );
       }
     },
   );

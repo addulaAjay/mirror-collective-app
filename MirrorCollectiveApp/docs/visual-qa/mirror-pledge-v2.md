@@ -1,8 +1,11 @@
-# Visual QA — Mirror Pledge V2: Pledge Home + Coming Soon
+# Visual QA — Mirror Pledge V2: Home, Coming Soon, Ledger, All Causes, vote flow
 
 **Slug:** `mirror-pledge-v2`
-**Code:** `src/screens/MirrorPledgeHomeScreen.tsx`, `src/screens/TheMirrorPledgeCommingsoonScreen.tsx`
+**Code (A1):** `src/screens/MirrorPledgeHomeScreen.tsx`, `src/screens/TheMirrorPledgeCommingsoonScreen.tsx`
 (entry routing only: `src/screens/TalkToMirrorScreen.tsx`)
+**Code (A2):** `src/screens/MirrorPledgeLedgerScreen.tsx`, `src/screens/MirrorPledgeCausesScreen.tsx`,
+`src/screens/MirrorPledgeVoteConfirmationScreen.tsx`, `src/screens/MirrorPledgeVoteErrorScreen.tsx`,
+`src/features/pledge/components/*` (A2 section below)
 **Devices:** iPhone 16 Pro simulator (393×852pt) and iPhone SE 3rd gen (375×667pt)
 **Data:** `__DEV__` fixtures synced from the backend's `contracts/pledge-1.0/fixtures/state/` (one per phase)
 
@@ -100,3 +103,164 @@ showed the menu icon, and LogBox was silenced. All were reverted before committi
 - [x] Existing components reused; Code Connect present for each (GlassCard's mapping still has a TODO node)
 - [x] `npx eslint` clean on touched files
 - [x] Behavior section confirmed with design/product (product decisions 2026-12-13; undesigned phases listed above for design)
+
+---
+
+# A2 — Ledger, All Causes, vote confirm, confirmation, error
+
+**Data:** the same `__DEV__` fixtures, served by `MockPledgeClient`, which now also simulates `POST /votes`
+(`voteBehavior`: accept like the server, a contract error, `network_error`, `network_once`).
+
+## Source (Dev-Master-File `xn6MdQV0gGGeedaFtHWWCo`, section V2 `8162:688`)
+
+| State | Fixture / vote answer | Figma link | Reference | 16 Pro | SE |
+| --- | --- | --- | --- | --- | --- |
+| ledger-voting-open | `voting_open_not_voted` | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-700 | ![](mirror-pledge-v2/ledger-voting-open-figma.png) | ![](mirror-pledge-v2/ledger-voting-open-rn.png) | ![](mirror-pledge-v2/ledger-voting-open-se-rn.png) |
+| ledger-voted | `voting_open_voted` | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8182-3562 | ![](mirror-pledge-v2/ledger-voted-figma.png) | ![](mirror-pledge-v2/ledger-voted-rn.png) | ![](mirror-pledge-v2/ledger-voted-se-rn.png) |
+| ledger-no-donation | `upcoming` | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-711 | ![](mirror-pledge-v2/ledger-no-donation-figma.png) | ![](mirror-pledge-v2/ledger-no-donation-rn.png) | ![](mirror-pledge-v2/ledger-no-donation-se-rn.png) |
+| ledger-results | `results_completed_donation` | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-722 | ![](mirror-pledge-v2/ledger-results-figma.png) | ![](mirror-pledge-v2/ledger-results-rn.png) | ![](mirror-pledge-v2/ledger-results-se-rn.png) |
+| ledger-results-pending | `results_pending_donation` | same frame as ledger-results | — | ![](mirror-pledge-v2/ledger-results-pending-rn.png) | ![](mirror-pledge-v2/ledger-results-pending-se-rn.png) |
+| causes-open | `voting_open_not_voted` | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-689 | ![](mirror-pledge-v2/causes-open-figma.png) | ![](mirror-pledge-v2/causes-open-rn.png) | ![](mirror-pledge-v2/causes-open-se-rn.png) |
+| causes-open-end (scrolled) | `voting_open_not_voted` | same frame, bottom | — | ![](mirror-pledge-v2/causes-open-end-rn.png) | ![](mirror-pledge-v2/causes-open-end-se-rn.png) |
+| causes-confirm | `voting_open_not_voted`, Women’s Cancer chosen | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-2417 | ![](mirror-pledge-v2/causes-confirm-figma.png) | ![](mirror-pledge-v2/causes-confirm-rn.png) | ![](mirror-pledge-v2/causes-confirm-se-rn.png) |
+| vote-confirmation | CONFIRM → 201 | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-2034 | ![](mirror-pledge-v2/vote-confirmation-figma.png) | ![](mirror-pledge-v2/vote-confirmation-rn.png) | ![](mirror-pledge-v2/vote-confirmation-se-rn.png) |
+| vote-error | CONFIRM → network error | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=8162-2048 | ![](mirror-pledge-v2/vote-error-figma.png) | ![](mirror-pledge-v2/vote-error-rn.png) | ![](mirror-pledge-v2/vote-error-se-rn.png) |
+
+The overlay reference (8162:2417) is the card component alone, so its compare sheet is only a visual check of the card.
+The confirmation and error captures were reached through the real flow (overlay → CONFIRM → POST → navigation).
+
+### States Figma does not draw (NEEDS DESIGN)
+
+| State | Fixture / vote answer | Closest frame | What it shows | 16 Pro | SE |
+| --- | --- | --- | --- | --- | --- |
+| ledger-no-cycle | `no_cycle` | 711 | "The first Mirror Pledge cycle is coming soon." (no date is known) | ![](mirror-pledge-v2/ledger-no-cycle-rn.png) | ![](mirror-pledge-v2/ledger-no-cycle-se-rn.png) |
+| ledger-voting-closed | `voting_closed` (voted) | 3562 | vote-counted card + "Voting has been closed for this cycle." + BACK | ![](mirror-pledge-v2/ledger-voting-closed-rn.png) | ![](mirror-pledge-v2/ledger-voting-closed-se-rn.png) |
+| ledger-voting-closed-end | same, scrolled | 3562 | BACK reachable on SE | ![](mirror-pledge-v2/ledger-voting-closed-end-rn.png) | ![](mirror-pledge-v2/ledger-voting-closed-end-se-rn.png) |
+| causes-voted | `voting_open_voted` | 689 | read-only list, subtitle "Your vote has been counted for this quarter", "YOUR VOTE" on the voted card | ![](mirror-pledge-v2/causes-voted-rn.png) | ![](mirror-pledge-v2/causes-voted-se-rn.png) |
+| causes-not-eligible | `voting_open_not_eligible` | 689 | read-only, "Voting is open to members with an active subscription." | ![](mirror-pledge-v2/causes-not-eligible-rn.png) | ![](mirror-pledge-v2/causes-not-eligible-se-rn.png) |
+| causes-rejected | CONFIRM → 409 `voting_closed` | 689 | overlay closes; inline gold italic "Voting has closed for this cycle, so this vote could not be counted." and /state is refreshed | ![](mirror-pledge-v2/causes-rejected-rn.png) | ![](mirror-pledge-v2/causes-rejected-se-rn.png) |
+| vote-confirmation-already-voted | CONFIRM → 409 `already_voted` (other cause) | 2034 | adds "Your earlier vote for Mental Health is the one that counts this quarter." | ![](mirror-pledge-v2/vote-confirmation-already-voted-rn.png) | ![](mirror-pledge-v2/vote-confirmation-already-voted-se-rn.png) |
+| vote-error-refused | TRY AGAIN → 409 `voting_closed` | 2048 | specific message replaces the connection line; TRY AGAIN hidden | ![](mirror-pledge-v2/vote-error-refused-rn.png) | ![](mirror-pledge-v2/vote-error-refused-se-rn.png) |
+
+Also undesigned and covered by render tests only: loading spinners, the /state load error on Ledger and All Causes,
+the read-only list for `upcoming` / `voting_closed` / `results`, a voted cause missing from the cycle, results with
+an unknown winner, and the CONFIRM in-flight state (buttons disabled, spinner in CONFIRM).
+
+## Behavior
+
+- Home's CTAs (MAKE AN IMPACT / SEE IMPACT / IMPACT IN MOTION) all open `MirrorPledgeLedger`, which picks its frame
+  from /state (prototype links: 3159→711, 755→700, 1074→3562, 1395→722). The Ledger replaces the A1 placeholder.
+- Ledger variants (`src/features/pledge/ledgerView.ts`): `voting_open` → 700 (not voted) / 3562 (voted);
+  `upcoming` / `no_cycle` → 711; `results` → 722; `voting_closed` → 3562 (voted) or 700 with the closed line.
+- The ring shows `ledger.total_donated_cents` via `formatUsdCompact` (`$0`, `$1.2K`; never `$0K`). Nothing is invented.
+- "Updated live." from 8162:705 is dropped: the total is entered by an operator from finance reports, so it is not
+  live. "Accountable always." stays. `placeholderGuard.test.ts` fails if the phrase returns.
+- 711's "begins in Q4" uses the server's cycle label ("begins in Q1 2027"); "first" only when no earlier donation exists.
+- 722: winner name and partner from the cycle's candidates (fallback `ledger.latest`); DONATION STATUS is "Donation
+  Sent", "Donation Sent · $1.2K" when the completed amount is known, or "Donation Pending" (never an amount while
+  pending). Labels changed from "Completed" / "Pending" on 2026-12-13 (product); the backend values stay
+  `completed` / `pending`.
+- All Causes: VOTE FOR THIS CAUSE only when `phase == voting_open`, `eligible_to_vote` and no `my_vote`. A null
+  description is simply not shown. Icons by `cause_id` (never `candidates[].icon`).
+- Vote: CONFIRM sends `POST /votes` with an `Idempotency-Key` that belongs to the attempt. CONFIRM/BACK and the
+  backdrop are disabled while it is in flight (one POST however many presses). 201 / 200 / 409 `already_voted` →
+  Vote confirmation (with the stored cause named when it differs). 409 `voting_closed` / `voting_not_open`, 403
+  `not_eligible`, 404, 422 → specific inline message + /state refresh, not the connection error. 403
+  `feature_disabled` → Coming Soon. Network / unknown → Error screen; TRY AGAIN re-sends the same attempt (same key),
+  and re-confirming the same cause on All Causes reuses it too.
+- After a successful vote, /state is re-read for the confirmation; Home and Ledger refetch on focus, so both show
+  "vote counted" when the user returns (GO HOME on the confirmation goes to Pledge Home).
+- Ledger 3562 BACK: Figma's prototype links it to All Causes; the app goes back (the screen it came from), since a
+  voter has nothing to do on All Causes. Error TRY AGAIN: the prototype goes to 700; the app retries the submit.
+
+## Spec (acceptance test)
+
+| Element | Property | Figma | Token / component | App | Pass |
+| --- | --- | --- | --- | --- | --- |
+| Background / header | — | starfield, bell | `PledgeScreenLayout` (BackgroundWrapper + LogoHeader) | flat dark, no bell | accepted difference (as A1) |
+| Ledger title | type | Cormorant 28/32 `#f2e1b0`, glow | `fontSize['2xl']`, `lineHeight.xl`, `palette.gold.DEFAULT`, `textShadow.glow` | matches | ✓ |
+| Ring | size / stroke / gradient / glow | 303 (700/711), 200 (3562/722); 7 inside; `#c59d5f→#e5d6b0→#fdfdf9`; glow `#e5d6b0` 12 | `PledgeRing` (react-native-svg), `palette.gold.dark/warm/subtlest` | matches; small ring also scales with height so SE keeps the CTA in view | ✓ |
+| Amount | type | Cormorant SemiBold 112/136 (large), 72/87 (small) white | `fontFamily.headingSemiBold` | matches; `adjustsFontSizeToFit` with a fixed width (P9) | ✓ |
+| Ring caption | type | Inter Italic 16/24 `#a3b3cc`, 198 wide | `palette.navy.light` | matches | ✓ |
+| Ledger body | type | Inter 16/24 `#fdfdf9` | `palette.gold.subtlest` | matches (one fewer sentence, see Behavior) | ✓ |
+| Column gap | — | 37 (700/711/3562), 32 (722) | constants in the screen | matches | ✓ |
+| 3562 status line | type | Inter Italic 18/24 | `fontSize.m` | matches | ✓ |
+| 722 winner line | type | Cormorant 24/28 `#f2e1b0` | `fontSize.xl`, `lineHeight.l` | matches | ✓ |
+| 722 rows | icon / type | 44 icons `#a3b3cc`; label Inter Light 16/24, value Inter Medium 18/24 | `partner-hand-heart-icon.svg`, `donation-status-icon.svg` (Figma SVG export) | matches | ✓ |
+| Cause card | border / radius / padding / gap | 0.25 `#9baac2`, r16, 16/24/20/24, gap 20 | `PledgeCauseCard` | matches; transparent fill like A1's cards | ✓ |
+| Cause name | type | Cormorant 24/28 `#fdfdf9`, uppercase | `textTransform: 'uppercase'` | matches | ✓ |
+| Partner name | decoration | underlined | — | not underlined | accepted: partner links deferred to v1.1, no fake link |
+| Vote button | component | Buttons S, Cormorant 20/26 | `Button primary S` | matches | ✓ |
+| All Causes heading / footer | type | Cormorant 28/32; Inter 16/24; footer Inter 14/20 | tokens | matches | ✓ |
+| Confirm overlay backdrop | blur / scrim | prototype OVERLAY, no backdrop drawn | full-screen `BlurSurface` (amount 10, as `MotifSelectionModal`) + `modalColors.navyDeep60` tint; Reduce Transparency falls back to the RR `modalColors.backdrop` | the screen behind is frosted and dimmed (was a 40% black scrim with the list sharp behind it) | ✓ changed 2026-12-13 (user feedback: "doesn't blur the background") |
+| Confirm overlay | card | 318, blur 60, 0.25 `#9baac2`, r16, 12/16, gap 24 | `GlassCard` like RR `InfoOverlay`: 329 wide, `palette.navy.card`, hairline `palette.navy.light`, r16, padding 24, gap 24, gold glow 15/3 @30% | same surface as the Reflection Room popups | ✓ accepted difference: app popup surface wins over the component-sheet card (user feedback 2026-12-13: "match the other screen designs") |
+| Confirm overlay | type | name Cormorant Medium 20/24; question Inter Italic 16/24; footnote Inter 14/20 | name Heading S 24/28 Paragraph-1 + glow; question Body S Italic Paragraph-2; footnote Body XS Italic Paragraph-1 (RR popup footer) | name one line beside the icon on both devices | ✓ (RR popup typography) |
+| Result card | border / radius / padding / gap / glow | 0.25 `#a3b3cc`, r12, 24/16, gap 21, glow 15 @30% | `PledgeResultCard` | matches | ✓ |
+| Result lead | type | Cormorant Italic 24/30 white | `fontFamily.headingItalic` + `fontStyle` (P6) | matches | ✓ |
+| Error buttons | width | 159 each, gap 16 | `minWidth: scale(159)` | equal width, no wrapping | ✓ fixed (TRY AGAIN wrapped with a fixed width) |
+| SE fit | — | — | ScrollView | 700/711/2034/2048 fit; 3562/722 CTA in view after the height-scaled small ring; All Causes scrolls (as in Figma) | ✓ |
+
+## Component reuse
+
+| Figma instance | RN component | Code Connect | Notes |
+| --- | --- | --- | --- |
+| Component 5 / 6, Buttons | `Button` (`primary`, `L` / `S`) | `Button.figma.tsx` | |
+| Component 7 (cause icons) | `CauseIcon` via `pledgeCauseIcon(cause_id)` | `CauseIcon.figma.tsx` | |
+| Component 8 / Open state | `PledgeCauseCard` (new) | `PledgeCauseCard.figma.tsx` (new, node 8162:2403) | `figma.config.json` now includes `src/features/*/components` |
+| Component 8 / Closed state | `VoteConfirmOverlay` (new) on `GlassCard` + `BlurSurface` | none (overlay of the card) | same parts as RR `InfoOverlay` |
+| Ellipse 768 ring | `PledgeRing` (new) | n/a (drawn) | vector, no raster |
+| Frame 263 result card | `PledgeResultCard` (new) | none | |
+| ✦ | `StarIcon` | none | |
+| Ledger row icons | `src/assets/pledge/svg/partner-hand-heart-icon.svg`, `donation-status-icon.svg` | n/a (assets) | exported as SVG from 8162:730 / 8162:742 |
+
+## Token gaps
+
+Figma-only numbers kept as named constants with comments: column gaps 37/32, ring sizes 303/200 and stroke 7,
+result-card gap 21 and lead line height 30, the 89pt top offset of the result screens, and the 159pt error buttons.
+
+## Pitfalls checked (references/pitfalls.md)
+
+- P1: no box styles on gradients (the ring is an SVG stroke). P2: Button, CauseIcon, StarIcon, BlurSurface,
+  LogoHeader reused. P5: full frames compared, header offset ignored. P6: every italic style sets `fontStyle`.
+  P7: 20s wait after each launch (SE captured later, after the dev "Refreshing…" banner); every capture viewed. P8:
+  content padding inside the ScrollView. P9: the amount has a fixed width. P10: no ScrollView inside a Pressable (the
+  overlay's backdrop Pressable is a sibling behind the card; `VoteConfirmOverlay.test.tsx` pins it).
+
+## How the captures were made
+
+Simulators stayed signed out. Temporary, uncommitted QA-TEMP edits: the unauthenticated navigator started at the
+state's route (Pledge screens registered there), `getPledgeClient()` served a fixed fixture and vote answer, a driver
+opened the overlay / pressed CONFIRM / TRY AGAIN / scrolled to the end on a timer, `LogoHeader` showed the menu icon,
+and LogBox was silenced. All were reverted before committing.
+
+## Checklist (A2)
+
+- [x] Every designed A2 state has a Dev-Master link, `-figma.png` and `-rn.png` on both devices
+- [x] Every Spec row marked pass (or accepted difference noted)
+- [x] Captures reviewed by eye for each state
+- [x] Existing components reused; Code Connect added for the new cause card
+- [x] `npx eslint` clean on touched files
+- [x] Undesigned states listed for design
+
+---
+
+# Follow-up (2026-12-13): popup, money copy, donation status labels
+
+- **Vote confirm popup** now matches the app's other popups (user feedback: "the pop up doesn't seem to blur the
+  background and match the other screen designs"): full-screen `BlurSurface` backdrop + navy tint, `GlassCard` card,
+  RR popup typography and spacing (Spec rows above). Behaviour unchanged: scrim tap / BACK close it unless a vote is
+  in flight; CONFIRM/BACK disabled while submitting; scrim is a sibling behind the card (P10). Dev-Master section
+  8162:688 has no full device frame with the overlay drawn (the prototype OVERLAY action has no destination), so the
+  card component 8162:2417 stays the reference. Recaptured: `causes-confirm` (16 Pro + SE).
+- **Money copy** (product decision): every screen says "2% of net subscription revenue" — Pledge Home intro, Coming
+  Soon, and the FAQ ("Each quarter, 2% of net subscription revenue supports community-selected causes…").
+  `placeholderGuard.test.ts` requires exactly that phrase for every "N% of …" and still forbids "net proceeds" and the
+  old "of your subscription". Recaptured: `coming-soon`, `home-upcoming`, `home-voting-open`, `home-no-cycle`,
+  `home-not-eligible` (16 Pro + SE); the body still fits the SE without scrolling.
+- **Donation status labels**: "Donation Pending" / "Donation Sent" / "Donation Sent · $1.2K". Recaptured:
+  `ledger-results`, `ledger-results-pending` (16 Pro + SE).
+- Captures made with the same QA-TEMP approach (signed-out simulators, `setPledgeMockScenario`, navigator start
+  route, an overlay driver, header menu icon, LogBox silenced), all reverted before committing.
+
+- [x] Every recaptured state viewed on both devices
+- [x] `npx jest`, `tsc`/`eslint` within `ci-baselines.json`

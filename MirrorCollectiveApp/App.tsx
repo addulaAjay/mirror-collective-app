@@ -46,7 +46,11 @@ import MirrorAnimationScreen from '@screens/MirrorAnimationScreen';
 import MirrorChatScreen from '@screens/MirrorChatScreen';
 import MirrorCodeLibraryCommingsoonScreen from '@screens/MirrorCodeLibraryCommingsoonScreen';
 import MirrorEchoCommingsoonScreen from '@screens/MirrorEchoCommingsoonScreen';
+import MirrorPledgeCausesScreen from '@screens/MirrorPledgeCausesScreen';
 import MirrorPledgeHomeScreen from '@screens/MirrorPledgeHomeScreen';
+import MirrorPledgeLedgerScreen from '@screens/MirrorPledgeLedgerScreen';
+import MirrorPledgeVoteConfirmationScreen from '@screens/MirrorPledgeVoteConfirmationScreen';
+import MirrorPledgeVoteErrorScreen from '@screens/MirrorPledgeVoteErrorScreen';
 import MySubscriptionScreen from '@screens/MySubscriptionScreen';
 import ProfileScreen from '@screens/ProfileScreen';
 import QuizQuestionsScreen from '@screens/QuizQuestionsScreen';
@@ -316,12 +320,23 @@ const AuthenticatedNavigator = ({
       name="TheMirrorPledge"
       component={TheMirrorPledgeCommingsoonScreen}
     />
-    {/* Mirror Pledge V2 (flag mirror_pledge_enabled). The Ledger route is a
-        placeholder until A2 ships the Ledger screen. */}
+    {/* Mirror Pledge V2 (flag mirror_pledge_enabled). */}
     <Stack.Screen name="MirrorPledgeHome" component={MirrorPledgeHomeScreen} />
     <Stack.Screen
       name="MirrorPledgeLedger"
-      component={TheMirrorPledgeCommingsoonScreen}
+      component={MirrorPledgeLedgerScreen}
+    />
+    <Stack.Screen
+      name="MirrorPledgeCauses"
+      component={MirrorPledgeCausesScreen}
+    />
+    <Stack.Screen
+      name="MirrorPledgeVoteConfirmation"
+      component={MirrorPledgeVoteConfirmationScreen}
+    />
+    <Stack.Screen
+      name="MirrorPledgeVoteError"
+      component={MirrorPledgeVoteErrorScreen}
     />
     {/* Echo Vault Screens */}
     <Stack.Screen

@@ -223,7 +223,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: 'What is the Mirror Pledge?',
-        a: 'A simple belief in action: when people grow, the world changes. Each quarter, 2% of your subscription supports community-selected causes — turning self-awareness into shared good.',
+        a: 'A simple belief in action: when people grow, the world changes. Each quarter, 2% of net subscription revenue supports community-selected causes — turning self-awareness into shared good.',
       },
       {
         q: 'Is it required?',
