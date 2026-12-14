@@ -59,9 +59,7 @@ describe('MirrorPledgeVoteConfirmationScreen', () => {
     expect(screen.getByText('Your vote has been counted.')).toBeTruthy();
     expect(screen.getByText(VOTE_COPY.thanksBody)).toBeTruthy();
     expect(
-      screen.getByText(
-        'Results will be shared once voting closes at end of quarter.',
-      ),
+      screen.getByText('Results will be shared after voting closes.'),
     ).toBeTruthy();
     fireEvent.press(screen.getByText('GO HOME'));
     expect(mockNavigate).toHaveBeenCalledWith('MirrorPledgeHome');
