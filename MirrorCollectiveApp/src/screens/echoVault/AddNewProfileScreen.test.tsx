@@ -53,6 +53,21 @@ describe('AddNewProfileScreen', () => {
     expect(getByText('Edit Image +')).toBeTruthy();
   });
 
+  // Figma Dev-Master 7767-5632: the email field is labelled "Email Address".
+  it.each([
+    ['edit', { editRecipient }],
+    ['add', undefined],
+  ])('labels the email field "Email Address" in %s mode', (_mode, params) => {
+    const { getByText, queryByText } = render(
+      <AddNewProfileScreen
+        navigation={nav as never}
+        route={{ params } as never}
+      />,
+    );
+    expect(getByText('Email Address')).toBeTruthy();
+    expect(queryByText('Email')).toBeNull();
+  });
+
   it('create mode still renders ADD PROFILE / ADD / Add Image', () => {
     const { getByText } = render(
       <AddNewProfileScreen
