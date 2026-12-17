@@ -340,8 +340,8 @@ export const MIRROR_MOMENT = {
       : `This practice is resting until ${when}. You can choose another shift.`,
   noPractice:
     'There’s no practice for this pattern right now. You can choose another shift.',
-  staleSnapshot: 'Your patterns just updated. Choose again, then tap Continue.',
-  recommendError: 'We couldn’t load that practice. Tap Continue to try again.',
+  staleSnapshot: 'Your patterns just updated. Choose again.',
+  recommendError: 'We couldn’t load that practice. Tap it to try again.',
   // Practice overlay, Dev-Master 7128:8861 verbatim (Figma wins, Product
   // 2026-12-13). The title under it is the chosen option's action label.
   practiceHeader: 'TWO MINUTE PRACTICE',

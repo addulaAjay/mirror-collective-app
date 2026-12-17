@@ -1,8 +1,8 @@
 // @visual-qa reflection-room-mirror-moment
 /**
  * Reflection Room — Mirror Moment (rr-1.1). Dev-Master:
- *  - options  7869:4467 (nothing selected, no CONTINUE) and 7128:7808
- *             (selected: divider + CONTINUE)
+ *  - options  7869:4467 (no practice done yet, no CONTINUE) and 7128:7808
+ *             (after a completed practice: divider + CONTINUE)
  *  - error    7128:8894 — RESULTS NOT AVAILABLE + TRY AGAIN
  *  - loading  7128:9225
  *  - practice 7128:8861 — the shared practice overlay
@@ -16,13 +16,16 @@
  * three families, in the same order, as Echo Signature (handoff V1.1 §9,
  * §14). Each option's text is the snapshot's action_label (§10).
  *
- * Select, then Continue fetches that family's practice for the snapshot the
- * user saw (§9, §11). CONTINUE is hidden until an option is chosen (Figma
- * wins, Product 2026-12-13); when it appears below the fold (iPhone SE) the
- * screen scrolls it into view. Cooldown, no eligible
- * practice, stale snapshot and failures are shown under the options; the
- * family stays visible (§14). Done completes once per practice run and opens
- * Practice Complete (§13). All interaction state lives in useMirrorMoment.
+ * Tapping an option fetches that family's practice for the snapshot the user
+ * saw and opens it (§9, §11; Product 2026-12-17). Done records the completion
+ * once per practice run (§13), closes the practice and stays here, so the
+ * user can run the same or another practice again, without limit. CONTINUE
+ * (divider + button, 7128:7808) is hidden until a practice was completed this
+ * visit, then opens Practice Complete with the latest completion; when it
+ * appears below the fold (iPhone SE) the screen scrolls it into view.
+ * Cooldown (older backends), no eligible practice, stale snapshot and
+ * failures are shown under the options (§14). All interaction state lives in
+ * useMirrorMoment.
  *
  * Private Mode (§14) masks the options and an open practice until Reveal;
  * the practice run is kept, so revealing again resumes it. Offline keeps the
@@ -156,18 +159,17 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
     refresh().catch(() => undefined);
   }, [refresh]);
 
-  const onCompleted = useCallback(
-    (completionId: string) =>
-      navigation.navigate('ReflectionRoomPracticeComplete', { completionId }),
-    [navigation],
-  );
   const moment = useMirrorMoment({
     client: getRRClientV11(),
     store: getSnapshotStore(),
     snapshotId: state.snapshot?.snapshot_id ?? null,
     loops: view.kind === 'cards' ? view.loops : [],
-    onCompleted,
   });
+  const { completionId } = moment;
+  const openComplete = useCallback(() => {
+    if (completionId === null) return;
+    navigation.navigate('ReflectionRoomPracticeComplete', { completionId });
+  }, [completionId, navigation]);
   const [showInfo, setShowInfo] = useState(false);
   const privacy = useRoomPrivacy('mirror_moment');
   const openChat = () => navigation.navigate('MirrorChat');
@@ -206,6 +208,7 @@ const ReflectionRoomMirrorMomentScreen: React.FC = () => {
                 }
                 onBack={() => navigation.goBack()}
                 onInfo={() => setShowInfo(true)}
+                onContinue={openComplete}
               />
             ) : (
               <ScrollView
@@ -313,6 +316,7 @@ interface OptionsStateProps {
   notice: React.ReactNode;
   onBack: () => void;
   onInfo: () => void;
+  onContinue: () => void;
 }
 
 const OptionsState: React.FC<OptionsStateProps> = ({
@@ -323,6 +327,7 @@ const OptionsState: React.FC<OptionsStateProps> = ({
   notice,
   onBack,
   onInfo,
+  onContinue,
 }) => {
   const scrollRef = useRef<ScrollView>(null);
   const scroll = useRef({ viewport: 0, offset: 0, choicesY: 0 });
@@ -404,6 +409,7 @@ const OptionsState: React.FC<OptionsStateProps> = ({
             scroll.current.choicesY = e.nativeEvent.layout.y;
           }}
           onContinueShown={revealContinue}
+          onContinue={onContinue}
         />
       )}
     </ScrollView>
@@ -416,35 +422,36 @@ interface ChoicesProps {
   onLayout: (e: LayoutChangeEvent) => void;
   /** CONTINUE laid out; its bottom edge within this block. */
   onContinueShown: (bottom: number) => void;
+  onContinue: () => void;
 }
 
 /**
- * Figma 7869:4467 — options only (16 gap) until a choice; then 7128:8146 —
- * options, divider, CONTINUE (enabled; dimmed only while a request runs).
+ * Figma 7869:4467 — options only (16 gap) until a practice is completed;
+ * then 7128:8146 — options, divider, CONTINUE (enabled; dimmed only while a
+ * request runs). Each option opens its practice on tap.
  */
 const Choices: React.FC<ChoicesProps> = ({
   loops,
   moment,
   onLayout,
   onContinueShown,
+  onContinue,
 }) => {
-  const { selected, phase } = moment;
+  const { selected, phase, completionId } = moment;
   const recommending = phase.kind === 'recommending';
   const message = outcomeMessage(phase, new Date());
   return (
     <View style={styles.choices} onLayout={onLayout} testID="rr-moment-choices">
-      <View
-        style={styles.options}
-        accessibilityRole="radiogroup"
-        testID="rr-moment-options"
-      >
+      <View style={styles.options} testID="rr-moment-options">
         {loops.map(loop => (
           <MomentActionButton
             key={loop.loop_family}
             label={loop.action_label}
             selected={selected?.loop_family === loop.loop_family}
             disabled={recommending}
-            onPress={() => moment.select(loop.loop_family)}
+            onPress={() => {
+              moment.choose(loop.loop_family).catch(() => undefined);
+            }}
             testID={`rr-moment-option-${loop.loop_family}`}
           />
         ))}
@@ -458,7 +465,7 @@ const Choices: React.FC<ChoicesProps> = ({
           {message}
         </Text>
       )}
-      {selected !== null && (
+      {completionId !== null && (
         <>
           <View style={styles.divider} />
           <View
@@ -474,9 +481,7 @@ const Choices: React.FC<ChoicesProps> = ({
               title={MIRROR_MOMENT.continue}
               accessibilityLabel="Continue"
               disabled={recommending}
-              onPress={() => {
-                moment.continueToPractice().catch(() => undefined);
-              }}
+              onPress={onContinue}
               testID="rr-moment-continue"
             />
           </View>

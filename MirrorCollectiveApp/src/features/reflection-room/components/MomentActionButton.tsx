@@ -4,16 +4,17 @@
  * "Component 9" (7128:8148): 240 wide, Radius/M, 0.5 Border/Subtle,
  * translucent-white gradient, warm glow, Heading S 24/28 gold uppercase.
  *
- * It is a radio option, not an action: tapping selects the family and
- * Continue fetches its practice (§9 "select, then Continue"). The label is the
- * snapshot's action_label (§10); nothing is hard-coded here.
+ * Tapping it opens that family's practice right away (Product 2026-12-17),
+ * so it is announced as a button. The label is the snapshot's action_label
+ * (§10); nothing is hard-coded here.
  *
- * Selected: Figma has no selected frame yet (designer list in the QA report).
- * The selected option gets a 1pt Brand border and the stronger Glow Drop
- * Shadow; unselected keeps Figma's default look.
+ * Selected (the tapped option while its practice loads or its outcome shows):
+ * Figma has no selected frame yet (designer list in the QA report). It gets
+ * a 1pt Brand border and the stronger Glow Drop Shadow; unselected keeps
+ * Figma's default look.
  *
- * Built here rather than with `Button` because `Button` has no radio role or
- * selected state for screen readers (§14 accessibility).
+ * Built here rather than with `Button` because `Button` has no selected
+ * state for screen readers (§14 accessibility) and a different look.
  */
 
 import React from 'react';
@@ -40,6 +41,8 @@ export interface MomentActionButtonProps {
   testID?: string;
 }
 
+const OPENS_PRACTICE_HINT = 'Opens the practice';
+
 const GRADIENT = [
   glassGradient.echoPrimary.start,
   glassGradient.echoPrimary.end,
@@ -59,8 +62,9 @@ const MomentActionButton: React.FC<MomentActionButtonProps> = ({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="radio"
+      accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={OPENS_PRACTICE_HINT}
       accessibilityState={{ selected, disabled }}
       testID={testID}
       style={({ pressed }) => [
