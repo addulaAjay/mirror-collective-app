@@ -214,8 +214,8 @@ export type RootStackParamList = {
   AddNewProfileScreen:
     | {
         mode?: 'recipient' | 'guardian';
-        // When present, the screen is in edit mode: name/email are shown
-        // read-only and only the photo can be changed (picture-only edit).
+        // When present, the screen is in edit mode: name, email and photo
+        // are editable; SAVE PATCHes only the changed fields.
         editRecipient?: {
           recipient_id: string;
           name: string;

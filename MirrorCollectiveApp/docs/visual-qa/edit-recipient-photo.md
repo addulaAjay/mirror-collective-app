@@ -31,3 +31,5 @@ value: the edit overlay scrim `rgba(0,0,0,0.35)` — not a Figma variable
 - Reference render: Figma node `7767-5632` (screenshot attached to the PR).
 - Entry point: tapping a row in `ManageRecipientScreen` opens this screen in
   edit mode.
+
+> **Superseded 2026-12-17:** name and email are now editable too. See [echo-recipient-edit.md](echo-recipient-edit.md).

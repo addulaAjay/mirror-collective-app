@@ -1,0 +1,64 @@
+# Visual QA — Edit Recipient (EDIT PROFILE: name, email, photo)
+
+**Slug:** `echo-recipient-edit`
+**Code:** `src/screens/echoVault/AddNewProfileScreen.tsx` (edit mode)
+**Device:** iPhone 16 Pro simulator (iOS 18.2, 402×874pt) and iPhone SE 3rd gen (375×667pt)
+
+## Source (Dev-Master-File)
+
+| State | Figma link | Reference | App capture |
+| --- | --- | --- | --- |
+| edit-default | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7767-5632 | ![](echo-recipient-edit/edit-default-figma.png) | ![](echo-recipient-edit/edit-default-rn.png) · SE ![](echo-recipient-edit/edit-default-se-rn.png) |
+| edit-changed (name + email edited, SAVE active) | same frame (no separate Figma state) | — | ![](echo-recipient-edit/edit-changed-rn.png) · SE ![](echo-recipient-edit/edit-changed-se-rn.png) |
+
+Captures use QA-only mock data (recipient "James", bundled placeholder avatar);
+no real account. The edit-changed state was seeded with a temporary edit that
+was reverted before commit.
+
+## Behavior
+
+Product decision (2026-12-17, Reflection Room / Echo Vault feedback plan):
+
+- Name, email and photo are all editable. Fields are prefilled from the recipient.
+- Validation matches add: trimmed, non-empty name (≤ 100 chars), valid email format.
+- SAVE is active (glow) when anything changed; pressing it with no change shows "No change".
+- Only changed fields are sent to `PATCH /api/recipients/{id}`; a photo is uploaded only if a new one was picked.
+- Changing the email asks first: "Future echoes for <name> will go to <email>. Echoes already delivered are not affected."
+- Errors: 409 → "You already have a recipient with this email."; 404 → recipient no longer exists; 422 → the field-level message.
+- On success → alert → back to Manage Recipients, which refetches on focus (the server may return a new recipient_id after an email change).
+
+## Spec (acceptance test)
+
+| Element | Property | Figma | Token / component | App | Pass |
+| --- | --- | --- | --- | --- | --- |
+| Name field | prefilled, editable | "James" in input | `TextInputField` (editable default) | prefilled, editable | ✓ |
+| Email field | prefilled, editable | "james@email.com" in input | `TextInputField` | prefilled, editable | ✓ |
+| Input style | border / fill / text | navy input, light text | `TextInputField` (unchanged) | same component | ✓ |
+| Photo circle | existing photo + "Edit Image +" scrim | as Figma | unchanged | unchanged | ✓ |
+| Primary button | label | "ADD" | `Button` primary L | "SAVE" (agreed earlier, see edit-recipient-photo.md) | ✓ accepted |
+| Primary button | active state | — | `active={hasChanges}` | inactive unchanged, glow when edited | ✓ |
+| Email label | text | "Email Address" | shared with Add screen | "Email" (pre-existing, unchanged here) | ✓ accepted |
+
+## Component reuse
+
+| Figma instance | RN component | Code Connect | Notes |
+| --- | --- | --- | --- |
+| Input field | `TextInputField` | `TextInputField.figma.tsx` | only the `editable={!isEdit}` lock was removed |
+| Primary button | `Button` | `Button.figma.tsx` | unchanged |
+
+## Token gaps
+
+None new. (Existing scrim `rgba(0,0,0,0.35)` documented in edit-recipient-photo.md.)
+
+## Pitfalls checked (references/pitfalls.md)
+
+- P2 reuse: existing components reused. P5 full frame: the Figma frame is an Android device (status and nav bars), so the vertical offset vs the iOS capture is chrome, not layout. No styling changed in this PR.
+
+## Checklist
+
+- [x] Every state in scope has a Dev-Master link, `-figma.png` and `-rn.png`
+- [x] Every Spec row marked pass (or accepted platform difference noted)
+- [x] Compare images reviewed by eye for each state
+- [x] Existing components reused; Code Connect present for each
+- [x] `npx eslint` clean on touched files
+- [x] Behavior section confirmed with design/product
