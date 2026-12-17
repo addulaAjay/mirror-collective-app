@@ -27,7 +27,7 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 - **Entry:** a valid motif session (under 24h old, known motif id) opens the hub directly. With no session, an expired one or an unknown motif, the user sees the entry screen with START. First-time users see the Welcome overlays first.
 - **Quiz result:** the session is saved only after the quiz returns successfully. A failed submit shows the motif error state, and RETAKE QUIZ goes back to the quiz entry. A previous session is kept.
 - **Recalibrate:** removed from the hub (owner decision 2026-12-17; Figma 7128:9712 has no Recalibrate). The footer note tells users results reset every 24 hours.
-- **Hub (2026-12-17, Figma 7128:9712):** ECHO SIGNATURE opens Echo Signature, ECHO MAP opens the Map, MIRROR MOMENT opens Mirror Moment. The motif is art only (no tap target, no tap hint). The info icon opens the Welcome to RR pages (Figma prototype overlay 7128:9701, the same `LandingInfoOverlay` as the landing screen). Figma's prototype links ECHO MAP to the Echo Map frame 7128:2411 for both the first two buttons; ECHO SIGNATURE follows its label.
+- **Hub (2026-12-17, Figma 7128:9712):** ECHO SIGNATURE opens Echo Signature, ECHO MAP opens the Map, MIRROR MOMENT opens Mirror Moment. Since feat/rr-hub-motif-tap the motif art also opens Echo Signature, following its Figma prototype link (7128:10043 → 7128:6439). It is a button for screen readers ("Open Echo Signature") and dims to 0.7 opacity while pressed. It looks the same at rest, with no tap hint. The info icon opens the Welcome to RR pages (Figma prototype overlay 7128:9701, the same `LandingInfoOverlay` as the landing screen). Figma's prototype links ECHO MAP to the Echo Map frame 7128:2411 for both the first two buttons; ECHO SIGNATURE follows its label.
 - **Motif room:** shows the motif, its tagline (server `why_text`), the app-local description when the motif has one (`TODAYS_MOTIF.description`, Spiral only until Product supplies the rest) and VIEW ECHO SIGNATURE.
 
 ## Spec (acceptance test)
@@ -39,7 +39,7 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 | Hub title | Heading M 28/32, paragraph-1, glow, 217 wide (two lines) | 8406:4661 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` · width 217 | two lines, matches | ✓ |
 | Hub info icon | opens Welcome to RR overlay | 8406:4663 → 7128:9701 | `LandingInfoOverlay` (after SafeAreaView, full-screen scrim) | opens page 1 (home-info) | ✓ |
 | Hub subtitle | Body S 16/24, paragraph-2 | 7128:10042 | `fontSize.s` · `lineHeight.m` | matches | ✓ |
-| Hub motif | 160×160, art only | 7128:10043 | `SvgXml` 160 in a non-pressable `View` (`accessibilityRole="image"`) | 160, not a button (test) | ✓ |
+| Hub motif | 160×160; prototype link → Echo Signature 7128:6439 | 7128:10043 | `SvgXml` 160 in a `Pressable` (`accessibilityRole="button"`, "Open Echo Signature", opacity 0.7 only while pressed) | 160, unchanged at rest; tap opens Echo Signature (test + device) | ✓ |
 | Hub buttons | Component 5, 245×52, Heading S 24/28, 16 gap: ECHO SIGNATURE · ECHO MAP · MIRROR MOMENT | 7128:10045 | `Button primary L` · `scale(245)` · `spacing.m` | matches, labels not clipped | ✓ |
 | Hub reset note | Inter Italic 16/24, paragraph-2, 40 below the buttons | 7938:2883 | `bodyItalic` · `fontSize.s` · `marginTop: spacing.s` | italic; wraps differently | ✓ font gap |
 | Hub column | 345 wide, gap 28 | 7128:10039 | `scale(345)` · `spacing.xl + spacing.xxs` | matches | ✓ |
@@ -178,3 +178,14 @@ Re-captured after the fix with the mock client: `motif-info-rn.png` (iPhone 16 P
 - [x] Info icon pinned right of the two-line title; opens the Welcome to RR pages.
 - [x] Footer copy exactly as Figma 7938:2883.
 - [x] SE: all three buttons visible above the fold; the footer needs a short scroll.
+
+## Motif opens Echo Signature (feat/rr-hub-motif-tap, 2026-12-17)
+
+Figma's hub motif (7128:10043) has a prototype link to Echo Signature (7128:6439). The motif is now a `Pressable` that navigates to `ReflectionRoomEchoSignature`, the same route as the ECHO SIGNATURE button, which stays. It has `accessibilityRole="button"` and the label "Open Echo Signature". While pressed it dims to 0.7 opacity (`MOTIF_PRESSED_OPACITY`); at rest it has no style, so the hub looks the same as before. Figma has no pressed state for the motif, so the opacity is our choice.
+
+**Device:** iPhone 16 Pro (iOS 18.2), signed out. For the capture, a temporary route edit opened `ReflectionRoomCore` and a temporary header edit showed the menu and home icons, as in earlier captures. Both edits are reverted and no code references remain. No motif session, so the Spiral fallback shows.
+
+- [x] `home-cta-rn.png` re-captured. It matches the previous capture at rest, and `home-cta-compare.png` matches Figma except the known iOS status-bar offset.
+- [x] On the device, tapping the motif (Maestro `tapOn id: rr-hub-motif`) opened the Echo Signature loading screen.
+- [x] Unit tests: tapping the motif navigates to `ReflectionRoomEchoSignature`; it is a button labelled "Open Echo Signature"; it has opacity only while pressed.
+- [x] SE not re-captured: nothing changes at rest, so the SE layout is the same.

@@ -209,12 +209,33 @@ describe('Hub', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(3);
   });
 
-  it('shows the motif as art, not a button', () => {
+  it('opens Echo Signature when the motif is tapped (Figma 7128:10043 → 7128:6439)', () => {
     renderHub();
     const motif = screen.getByTestId('rr-hub-motif');
-    expect(motif.props.onPress).toBeUndefined();
-    expect(motif.props.accessibilityRole).not.toBe('button');
+    expect(motif.props.accessibilityRole).toBe('button');
+    expect(motif.props.accessibilityLabel).toBe('Open Echo Signature');
+    fireEvent.press(motif);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('ReflectionRoomEchoSignature');
+  });
+
+  it('keeps the motif free of a visible tap hint', () => {
+    renderHub();
     expect(screen.queryByText(/Tap on motif/)).toBeNull();
+  });
+
+  it('dims the motif only while pressed', () => {
+    renderHub();
+    const { style } = screen.getByTestId('rr-hub-motif').props;
+    const flat = (pressed: boolean) =>
+      [style({ pressed })]
+        .flat()
+        .reduce(
+          (acc: Record<string, unknown>, s) => ({ ...acc, ...(s || {}) }),
+          {},
+        );
+    expect(flat(false).opacity).toBeUndefined();
+    expect(flat(true).opacity).toBeLessThan(1);
   });
 
   it('has no Recalibrate button', () => {

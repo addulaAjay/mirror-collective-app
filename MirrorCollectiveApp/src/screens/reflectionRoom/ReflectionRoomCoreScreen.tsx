@@ -3,8 +3,10 @@
  * Reflection Room hub — Dev-Master "Reflection Room CTA" (7128:9712).
  *
  * Where a user with a valid motif session lands (handoff V1.1 §9). Three
- * buttons open Echo Signature, Echo Map and Mirror Moment; the motif is art
- * only. The info icon opens the Welcome to RR pages (Figma overlay 7128:9701,
+ * buttons open Echo Signature, Echo Map and Mirror Moment. The motif art
+ * (7128:10043) also opens Echo Signature, as its Figma prototype link does
+ * (→ 7128:6439); it dims slightly while pressed and looks unchanged at rest.
+ * The info icon opens the Welcome to RR pages (Figma overlay 7128:9701,
  * the same pages as the landing screen). No Recalibrate (owner decision
  * 2026-12-17; Figma has none).
  */
@@ -12,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import {
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -52,6 +55,8 @@ const TITLE_WIDTH = 217;
 // Figma 8406:4659: title row 64 high (two 32pt lines); info icon 24 wide.
 const TITLE_ROW_HEIGHT = 64;
 const INFO_ICON_SIZE = 24;
+// Pressed feedback on the motif; no Figma pressed state, kept subtle.
+const MOTIF_PRESSED_OPACITY = 0.7;
 
 function motifSvgFor(motifId: MotifId | undefined): string {
   return (motifId && MOTIF_SVG[motifId]) || MOTIF_SVG.spiral;
@@ -89,18 +94,20 @@ const ReflectionRoomCoreScreen: React.FC = () => {
             </View>
             <Text style={styles.subtitle}>{LANDING.subhead}</Text>
 
-            <View
+            {/* Figma 7128:10043 prototype link → Echo Signature 7128:6439. */}
+            <Pressable
               testID="rr-hub-motif"
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={motif?.motif_name ?? 'Motif'}
+              onPress={() => navigation.navigate('ReflectionRoomEchoSignature')}
+              accessibilityRole="button"
+              accessibilityLabel="Open Echo Signature"
+              style={({ pressed }) => (pressed ? styles.motifPressed : null)}
             >
               <SvgXml
                 xml={motifSvgFor(motif?.motif_id)}
                 width={MOTIF_SIZE}
                 height={MOTIF_SIZE}
               />
-            </View>
+            </Pressable>
 
             <View style={styles.ctas}>
               <Button
@@ -196,6 +203,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text.paragraph2,
     textAlign: 'center',
   },
+  motifPressed: { opacity: MOTIF_PRESSED_OPACITY },
   // Figma 7128:10045 — 245 wide, 16 gap.
   ctas: {
     width: CTA_WIDTH,
