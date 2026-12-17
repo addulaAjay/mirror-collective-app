@@ -51,19 +51,17 @@ export const LANDING_INFO_PAGES: readonly LandingInfoPage[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 12.2 — Reflection Room landing (node 4791-2304, Homescreen RR CTA)
-// CTA labels confirmed via Figma MCP get_screenshot on 2026-05-03:
-//   primary CTA  → "OPEN ECHO MAP"
-//   secondary CTA → "MIRROR MOMENT"
-// (Both Component 4 secondary-style buttons. Body line invites the user to
-//  tap the motif itself to enter Echo Signature.)
+// 12.2 — Reflection Room hub (Dev-Master 7128:9712, "Reflection Room CTA")
+// Three Component 5 buttons; the motif is art only. The info icon opens the
+// Welcome to RR pages (7128:9701). Recalibrate was removed (owner decision
+// 2026-12-17): the footer note tells users they can retake the quiz.
 // ---------------------------------------------------------------------------
 
 export const LANDING = {
   eyebrow: 'REFLECTION ROOM',
   subhead: 'See it. Choose what comes next.',
-  motifTapHint: 'Tap on motif to view your current Echo Signature.',
-  ctaOpenEchoMap: 'OPEN ECHO MAP',
+  ctaEchoSignature: 'ECHO SIGNATURE',
+  ctaEchoMap: 'ECHO MAP',
   ctaMirrorMoment: 'MIRROR MOMENT',
   failHeader: 'RESULTS NOT AVAILABLE',
   failBody: 'We couldn’t load your reflection room right now.',
@@ -71,8 +69,6 @@ export const LANDING = {
   // Figma 7938:2883 (hub footer).
   resetNote:
     'Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state.',
-  // Handoff V1.1 §8 voluntary retake. No Figma frame yet (designer list).
-  recalibrate: 'RECALIBRATE',
 } as const;
 
 // ---------------------------------------------------------------------------

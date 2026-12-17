@@ -1,7 +1,8 @@
 /**
  * V1.1 entry flow (handoff §8–9):
  *  - Landing with a valid motif session opens the hub; without one, shows entry.
- *  - Hub: motif → Echo Signature, CTAs → Map / Moment, Recalibrate → quiz.
+ *  - Hub (Figma 7128:9712): ECHO SIGNATURE / ECHO MAP / MIRROR MOMENT buttons,
+ *    info icon opens the Reflection Room info pages; no Recalibrate.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
@@ -195,29 +196,52 @@ describe('Hub', () => {
     );
   }
 
-  it('routes the motif and both CTAs', () => {
+  it('routes the three buttons', () => {
     renderHub();
-    fireEvent.press(screen.getByTestId('rr-hub-motif'));
+    fireEvent.press(screen.getByText('ECHO SIGNATURE'));
     expect(mockNavigate).toHaveBeenLastCalledWith(
       'ReflectionRoomEchoSignature',
     );
-    fireEvent.press(screen.getByText('OPEN ECHO MAP'));
+    fireEvent.press(screen.getByText('ECHO MAP'));
     expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomEchoMap');
     fireEvent.press(screen.getByText('MIRROR MOMENT'));
     expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomMirrorMoment');
+    expect(mockNavigate).toHaveBeenCalledTimes(3);
   });
 
-  it('Recalibrate opens the quiz without clearing the session', async () => {
-    await saveMotifSession(VALID);
+  it('shows the motif as art, not a button', () => {
     renderHub();
-    fireEvent.press(screen.getByText('RECALIBRATE'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('ReflectionRoomQuiz');
-    const { loadValidMotifSession } = require('../v11/motifSession');
-    expect(await loadValidMotifSession(Date.now())).toEqual(VALID);
+    const motif = screen.getByTestId('rr-hub-motif');
+    expect(motif.props.onPress).toBeUndefined();
+    expect(motif.props.accessibilityRole).not.toBe('button');
+    expect(screen.queryByText(/Tap on motif/)).toBeNull();
+  });
+
+  it('has no Recalibrate button', () => {
+    renderHub();
+    expect(screen.queryByText('RECALIBRATE')).toBeNull();
+    expect(screen.queryByTestId('rr-hub-recalibrate')).toBeNull();
+  });
+
+  it('opens the Reflection Room info pages from the info icon', () => {
+    renderHub();
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false);
+    fireEvent.press(screen.getByLabelText('About Reflection Room'));
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
+    expect(screen.getByText('A quick check-in with yourself.')).toBeTruthy();
+  });
+
+  it('shows the subtitle', () => {
+    renderHub();
+    expect(screen.getByText('See it. Choose what comes next.')).toBeTruthy();
   });
 
   it('shows the 24h reset note', () => {
     renderHub();
-    expect(screen.getByText(/reset every 24 hours/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state.',
+      ),
+    ).toBeTruthy();
   });
 });

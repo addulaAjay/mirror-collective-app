@@ -43,15 +43,21 @@ describe('Reflection Room canonical copy (UI handoff §12)', () => {
   });
 
   describe('§12.2 Landing', () => {
-    it('matches Figma node 4791-2304 verbatim', () => {
+    it('matches the hub, Figma node 7128:9712, verbatim', () => {
       expect(LANDING.eyebrow).toBe('REFLECTION ROOM');
       expect(LANDING.subhead).toBe('See it. Choose what comes next.');
-      expect(LANDING.motifTapHint).toBe(
-        'Tap on motif to view your current Echo Signature.',
-      );
-      expect(LANDING.ctaOpenEchoMap).toBe('OPEN ECHO MAP');
+      expect(LANDING.ctaEchoSignature).toBe('ECHO SIGNATURE');
+      expect(LANDING.ctaEchoMap).toBe('ECHO MAP');
       expect(LANDING.ctaMirrorMoment).toBe('MIRROR MOMENT');
+      expect(LANDING.resetNote).toBe(
+        'Your Reflection Room results will be reset every 24 hours. You can retake the Reflection Room quiz to arrive at a new set of results depending on your emotional state.',
+      );
       expect(LANDING.failHeader).toBe('RESULTS NOT AVAILABLE');
+    });
+
+    it('drops the motif tap hint and Recalibrate (not in Figma)', () => {
+      expect(LANDING).not.toHaveProperty('motifTapHint');
+      expect(LANDING).not.toHaveProperty('recalibrate');
     });
   });
 
