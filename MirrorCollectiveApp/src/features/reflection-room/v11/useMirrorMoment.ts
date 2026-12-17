@@ -1,25 +1,31 @@
 /**
- * Mirror Moment interaction state (handoff V1.1 §9, §11, §13, §14).
+ * Mirror Moment interaction state (handoff V1.1 §9, §11, §13, §14; product
+ * decision 2026-12-17: tap opens the practice, practices repeat freely).
  *
- *  - Selection is a family. It survives snapshot refreshes while that family
- *    is still among the shown loops, and is dropped when it is not.
- *  - Continue sends the selected family, its trend and the snapshot_id the
- *    user saw, with one idempotency key per attempt (RecommendAttemptKeys).
+ *  - Tapping an option (`choose`) fetches that family's practice for the
+ *    snapshot_id the user saw and opens it; there is no separate Continue
+ *    step. One idempotency key per attempt (RecommendAttemptKeys): a retry of
+ *    the same snapshot + family after a failure reuses it; Close, Done or a
+ *    refused key start a new attempt.
  *  - stale_snapshot, family_not_in_snapshot and trend_mismatch refresh the
- *    shared snapshot and ask the user to choose again; cooldown_active /
- *    no_eligible_practice keep the family visible with a message; an
+ *    shared snapshot and ask the user to choose again; cooldown_active (older
+ *    backends) / no_eligible_practice keep the options with a message; an
  *    idempotency error shows the generic line and drops the key; other
- *    failures keep selection and key for a retry. write_in_progress is
- *    retried with the same key inside requestPractice / PracticeCompletion.
+ *    failures keep the key for a retry. write_in_progress is retried with the
+ *    same key inside requestPractice / PracticeCompletion.
  *  - On Done, recommendation_mismatch and recommendation_not_found (expired)
  *    close the practice, refresh and ask the user to choose again. The app
  *    never opens a different practice on its own after the user finished one.
  *  - A practice opens with its own PracticeCompletion (one
  *    completion_event_id per run). The phase keeps the action label of the
- *    option chosen at Continue: the overlay's title (Figma 7128:8861).
- *    Completions carry `helpful: null` (Figma has no helpful question). Done reports success only after the
- *    server accepted it; then the snapshot is refreshed (scores are never
- *    changed by the app) and onCompleted is called exactly once.
+ *    tapped option: the overlay's title (Figma 7128:8861). Completions carry
+ *    `helpful: null` (Figma has no helpful question). Done reports success
+ *    only after the server accepted it; then the practice closes, the
+ *    snapshot is refreshed (scores are never changed by the app) and
+ *    `completionId` holds the latest accepted completion. The user stays on
+ *    Mirror Moment and may run any practice again, any number of times; the
+ *    screen's CONTINUE (shown once `completionId` is set) opens Practice
+ *    Complete. Leaving a practice without Done records nothing.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -53,7 +59,7 @@ export type MomentPhase =
   | {
       kind: 'practice';
       recommendation: RecommendPracticeResponseV11;
-      /** The chosen option's action_label, captured at Continue. */
+      /** The tapped option's action_label. */
       actionLabel: string;
       saving: boolean;
       failed: boolean;
@@ -64,14 +70,16 @@ export interface MirrorMomentDeps {
   store: SnapshotStore;
   snapshotId: string | null;
   loops: readonly LoopV11[];
-  onCompleted: (completionId: string) => void;
 }
 
 export interface MirrorMoment {
+  /** The tapped option while its practice loads or its outcome shows. */
   selected: LoopV11 | null;
   phase: MomentPhase;
-  select: (family: LoopFamily) => void;
-  continueToPractice: () => Promise<void>;
+  /** Latest completion accepted this visit; null until the first Done. */
+  completionId: string | null;
+  /** Fetch and open the practice for a tapped option. */
+  choose: (family: LoopFamily) => Promise<void>;
   done: () => Promise<void>;
   close: () => void;
 }
@@ -79,9 +87,10 @@ export interface MirrorMoment {
 const IDLE: MomentPhase = { kind: 'idle' };
 
 export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
-  const { client, store, snapshotId, loops, onCompleted } = deps;
+  const { client, store, snapshotId, loops } = deps;
   const [family, setFamily] = useState<LoopFamily | null>(null);
   const [phase, setPhase] = useState<MomentPhase>(IDLE);
+  const [completionId, setCompletionId] = useState<string | null>(null);
   const keys = useRef(new RecommendAttemptKeys()).current;
   const completion = useRef<PracticeCompletion | null>(null);
   const busy = useRef(false);
@@ -95,12 +104,7 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
 
   const selected = loops.find(l => l.loop_family === family) ?? null;
 
-  const select = useCallback((next: LoopFamily) => {
-    setFamily(next);
-    setPhase(p => (p.kind === 'unavailable' ? IDLE : p));
-  }, []);
-
-  /** Recommend for the selected family and open it; caller holds `busy`. */
+  /** Recommend for the tapped family and open it; caller holds `busy`. */
   const recommend = useCallback(
     async (loop: LoopV11, shownSnapshotId: string): Promise<void> => {
       setPhase({ kind: 'recommending' });
@@ -149,15 +153,20 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
     [client, keys, store],
   );
 
-  const continueToPractice = useCallback(async () => {
-    if (selected === null || snapshotId === null || busy.current) return;
-    busy.current = true;
-    try {
-      await recommend(selected, snapshotId);
-    } finally {
-      busy.current = false;
-    }
-  }, [recommend, selected, snapshotId]);
+  const choose = useCallback(
+    async (next: LoopFamily) => {
+      const loop = loops.find(l => l.loop_family === next);
+      if (loop === undefined || snapshotId === null || busy.current) return;
+      busy.current = true;
+      setFamily(next);
+      try {
+        await recommend(loop, snapshotId);
+      } finally {
+        busy.current = false;
+      }
+    },
+    [loops, recommend, snapshotId],
+  );
 
   /** Done failed for a reason the frozen request can never fix. */
   const recoverFromCompletionError = useCallback(
@@ -197,7 +206,7 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
       if (!mounted.current) return;
       setFamily(null);
       setPhase(IDLE);
-      onCompleted(accepted.completion_id);
+      setCompletionId(accepted.completion_id);
     } catch (err) {
       busy.current = false;
       if (!mounted.current) return;
@@ -206,20 +215,21 @@ export function useMirrorMoment(deps: MirrorMomentDeps): MirrorMoment {
         p.kind === 'practice' ? { ...p, saving: false, failed: true } : p,
       );
     }
-  }, [keys, onCompleted, phase, recoverFromCompletionError, store]);
+  }, [keys, phase, recoverFromCompletionError, store]);
 
   const close = useCallback(() => {
     if (busy.current && phase.kind === 'practice') return;
     completion.current = null;
     keys.reset();
+    setFamily(null);
     setPhase(IDLE);
   }, [keys, phase.kind]);
 
   return {
     selected,
     phase,
-    select,
-    continueToPractice,
+    completionId,
+    choose,
     done,
     close,
   };
