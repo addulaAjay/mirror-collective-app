@@ -361,7 +361,7 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {/* ── Email ────────────────────────────────────────────────── */}
             <TextInputField
-              label="Email"
+              label="Email Address" // Figma 7767-5632
               placeholder={isGuardian ? 'Enter email' : 'Enter email'}
               value={email}
               onChangeText={setEmail}

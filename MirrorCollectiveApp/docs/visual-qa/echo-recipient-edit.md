@@ -14,6 +14,7 @@
 Captures use QA-only mock data (recipient "James", bundled placeholder avatar);
 no real account. The edit-changed state was seeded with a temporary edit that
 was reverted before commit.
+All four captures were retaken on 2026-12-17 after the email label fix (see below).
 
 ## Behavior
 
@@ -37,7 +38,7 @@ Product decision (2026-12-17, Reflection Room / Echo Vault feedback plan):
 | Photo circle | existing photo + "Edit Image +" scrim | as Figma | unchanged | unchanged | ✓ |
 | Primary button | label | "ADD" | `Button` primary L | "SAVE" (agreed earlier, see edit-recipient-photo.md) | ✓ accepted |
 | Primary button | active state | — | `active={hasChanges}` | inactive unchanged, glow when edited | ✓ |
-| Email label | text | "Email Address" | shared with Add screen | "Email" (pre-existing, unchanged here) | ✓ accepted |
+| Email label | text | "Email Address" | `TextInputField label`, shared with Add screen | "Email Address" in edit and add (fix/echo-recipient-email-label) | ✓ |
 
 ## Component reuse
 
@@ -62,3 +63,15 @@ None new. (Existing scrim `rgba(0,0,0,0.35)` documented in edit-recipient-photo.
 - [x] Existing components reused; Code Connect present for each
 - [x] `npx eslint` clean on touched files
 - [x] Behavior section confirmed with design/product
+
+## Email label fix (fix/echo-recipient-email-label, 2026-12-17)
+
+The report used to accept a mismatch: Figma 7767-5632 labels the field "Email Address" and the app said "Email". The label is now "Email Address". Add and edit modes share the same `TextInputField`, so both changed. No style changed.
+
+Re-captured signed out with mock data (recipient "James", bundled `profile-avatar.png`). A temporary route edit opened edit mode, and a temporary state seed created edit-changed. Both are reverted and no code references remain.
+
+- [x] `edit-default-rn.png` and `edit-changed-rn.png` on iPhone 16 Pro; `edit-default-se-rn.png` and `edit-changed-se-rn.png` on iPhone SE 3rd gen. All show "Email Address", and the label is not clipped on either device.
+- [x] `edit-default-compare.png`: the label text and position match Figma, apart from the known Android/iOS chrome offset.
+- [x] Unit tests: the field is labelled "Email Address", and no longer "Email", in both edit and add mode.
+
+Add mode was not captured: this report covers edit, and add mode has no report state. The add-mode label is covered by the unit test.
