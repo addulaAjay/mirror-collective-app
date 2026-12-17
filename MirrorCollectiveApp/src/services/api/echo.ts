@@ -8,8 +8,8 @@ import {
   createPosterThumbnail,
   unlinkQuietly,
 } from '@utils/media/compress';
+import type { RecipientUpdate } from '@utils/recipientForm';
 import { uuidV4 } from '@utils/uuid';
-
 
 import { BaseApiService } from './base';
 import { ApiErrorHandler } from './errorHandler';
@@ -55,9 +55,7 @@ export type UploadStage =
  * Safer than `as unknown as ApiResponse<T>` because it explicitly
  * narrows on `success === false` and drops the foreign `data` field.
  */
-function forwardFailure<T>(
-  failed: ApiResponse<unknown>,
-): ApiResponse<T> {
+function forwardFailure<T>(failed: ApiResponse<unknown>): ApiResponse<T> {
   return { success: false, error: failed.error };
 }
 
@@ -145,7 +143,7 @@ export interface EchoResponse {
     name: string;
     email: string;
     motif?: string;
-    profile_image_url?: string;   // uploaded photo, shown in vault list
+    profile_image_url?: string; // uploaded photo, shown in vault list
   };
   /** Present on inbox echoes — the user who created and sent the echo. */
   sender?: {
@@ -170,7 +168,6 @@ export interface EchoResponse {
    */
   scheduled_at?: string;
 }
-
 
 export interface UploadUrlResponse {
   upload_url: string;
@@ -216,12 +213,14 @@ export interface CreateGuardianRequest {
   email: string;
 }
 
+export type { RecipientUpdate };
+
 export interface CreateRecipientRequest {
   name: string;
   email: string;
   relationship?: string;
   motif?: string;
-  profile_image_url?: string;   // S3 URL after upload, not a local file:// URI
+  profile_image_url?: string; // S3 URL after upload, not a local file:// URI
 }
 
 // ========== PAGINATION ==========
@@ -303,7 +302,8 @@ function extractItemsArray<T>(raw: any): T[] {
   const r = raw as any;
   if (Array.isArray(r.data)) return r.data as T[];
   if (Array.isArray(r.data?.echoes)) return r.data.echoes as T[];
-  if (Array.isArray(r.data?.received_echoes)) return r.data.received_echoes as T[];
+  if (Array.isArray(r.data?.received_echoes))
+    return r.data.received_echoes as T[];
   if (Array.isArray(r.echoes)) return r.echoes as T[];
   if (Array.isArray(r.received_echoes)) return r.received_echoes as T[];
   return [];
@@ -320,7 +320,6 @@ function extractNextCursor(raw: any): string | null {
 }
 
 export class EchoApiService extends BaseApiService {
-
   /** Generic single-page fetch. Returns the page items + the next cursor. */
   private async fetchPage<T>(
     endpoint: string,
@@ -383,7 +382,7 @@ export class EchoApiService extends BaseApiService {
     );
   }
 
-// ========== ECHOES ==========
+  // ========== ECHOES ==========
 
   /** Fetch ALL echoes for the current user (paginates internally). Preserves
    *  the legacy contract — callers get one flat array. Use `getEchoesPage`
@@ -409,7 +408,7 @@ export class EchoApiService extends BaseApiService {
       `/api/echoes/${id}`,
       'GET',
       null,
-      true
+      true,
     );
     return ApiErrorHandler.handleApiResponse(response, 'Echo retrieved');
   }
@@ -454,7 +453,9 @@ export class EchoApiService extends BaseApiService {
     );
   }
 
-  async createEcho(data: CreateEchoRequest): Promise<ApiResponse<EchoResponse>> {
+  async createEcho(
+    data: CreateEchoRequest,
+  ): Promise<ApiResponse<EchoResponse>> {
     // One UUID per logical createEcho call. The BaseApiService 429
     // retry-with-backoff loop replays with the same headers, so a
     // 429-driven retry hits the server's idempotency cache on
@@ -469,7 +470,10 @@ export class EchoApiService extends BaseApiService {
       true,
       { 'Idempotency-Key': uuidV4() },
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Echo created successfully');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Echo created successfully',
+    );
   }
 
   async updateEcho(
@@ -479,7 +483,12 @@ export class EchoApiService extends BaseApiService {
      * value (backend honours this via `model_dump(exclude_unset=True)`).
      * Omit the field from `data` if you don't want to change it.
      */
-    data: Partial<Omit<CreateEchoRequest, 'release_date' | 'recipient_id' | 'letter_to_recipient'>> & {
+    data: Partial<
+      Omit<
+        CreateEchoRequest,
+        'release_date' | 'recipient_id' | 'letter_to_recipient'
+      >
+    > & {
       media_url?: string;
       release_date?: string | null;
       recipient_id?: string | null;
@@ -490,9 +499,12 @@ export class EchoApiService extends BaseApiService {
       `/api/echoes/${id}`,
       'PATCH',
       data,
-      true
+      true,
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Echo updated successfully');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Echo updated successfully',
+    );
   }
 
   // ── Send-later helpers ─────────────────────────────────────────────────────
@@ -547,7 +559,10 @@ export class EchoApiService extends BaseApiService {
       true,
       { 'Idempotency-Key': uuidV4() },
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Echo released successfully');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Echo released successfully',
+    );
   }
 
   /**
@@ -564,19 +579,24 @@ export class EchoApiService extends BaseApiService {
    */
   async releaseEchoGroup(
     groupId: string,
-  ): Promise<ApiResponse<{ group_id: string; released: string[]; released_count: number }>> {
+  ): Promise<
+    ApiResponse<{
+      group_id: string;
+      released: string[];
+      released_count: number;
+    }>
+  > {
     const response = await this.makeRequest<{
       group_id: string;
       released: string[];
       released_count: number;
-    }>(
-      `/api/echoes/group/${groupId}/release`,
-      'PATCH',
-      null,
-      true,
-      { 'Idempotency-Key': uuidV4() },
+    }>(`/api/echoes/group/${groupId}/release`, 'PATCH', null, true, {
+      'Idempotency-Key': uuidV4(),
+    });
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Echo released successfully',
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Echo released successfully');
   }
 
   async deleteEcho(id: string): Promise<ApiResponse<void>> {
@@ -584,7 +604,7 @@ export class EchoApiService extends BaseApiService {
       `/api/echoes/${id}`,
       'DELETE',
       null,
-      true
+      true,
     );
     return ApiErrorHandler.handleApiResponse(response, 'Echo deleted');
   }
@@ -611,7 +631,7 @@ export class EchoApiService extends BaseApiService {
       '/api/echoes/upload-url',
       'POST',
       {
-        file_type:   fileType,
+        file_type: fileType,
         upload_type: uploadType,
         ...(echoId ? { echo_id: echoId } : {}),
       },
@@ -670,10 +690,14 @@ export class EchoApiService extends BaseApiService {
     } catch (error: unknown) {
       // ReactNativeBlobUtil throws on network failure / cancellation;
       // surface a consistent message to the caller.
-      if (error instanceof Error && error.message.startsWith('Media upload failed')) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith('Media upload failed')
+      ) {
         throw error;
       }
-      const message = error instanceof Error ? error.message : 'Unknown upload error';
+      const message =
+        error instanceof Error ? error.message : 'Unknown upload error';
       console.error('Native upload error:', message);
       throw new Error(`Cannot upload media file: ${message}`);
     }
@@ -787,9 +811,9 @@ export class EchoApiService extends BaseApiService {
     attachmentId: string,
   ): Promise<ApiResponse<EchoResponse>> {
     const response = await this.makeRequest<EchoResponse>(
-      `/api/echoes/${encodeURIComponent(echoId)}/attachments/${encodeURIComponent(
-        attachmentId,
-      )}`,
+      `/api/echoes/${encodeURIComponent(
+        echoId,
+      )}/attachments/${encodeURIComponent(attachmentId)}`,
       'DELETE',
       undefined,
       true,
@@ -848,7 +872,10 @@ export class EchoApiService extends BaseApiService {
       // Video: best-effort poster so the attachment carries a thumbnail.
       let thumbKey: string | undefined;
       if (contentType.startsWith('video/')) {
-        const posterKey = await this._uploadAttachmentPoster(echoId, workingUri);
+        const posterKey = await this._uploadAttachmentPoster(
+          echoId,
+          workingUri,
+        );
         thumbKey = posterKey ?? undefined;
       }
 
@@ -919,7 +946,10 @@ export class EchoApiService extends BaseApiService {
       true,
       { 'Idempotency-Key': uuidV4() },
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Multipart upload initiated');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Multipart upload initiated',
+    );
   }
 
   async getMultipartPartUrls(
@@ -965,7 +995,10 @@ export class EchoApiService extends BaseApiService {
       { 'Idempotency-Key': idempotencyKey },
       { timeoutMs: COMPLETE_MULTIPART_TIMEOUT_MS },
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Multipart upload completed');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Multipart upload completed',
+    );
   }
 
   async abortMultipart(
@@ -979,7 +1012,10 @@ export class EchoApiService extends BaseApiService {
       { upload_id: uploadId, key },
       true,
     );
-    return ApiErrorHandler.handleApiResponse(response, 'Multipart upload aborted');
+    return ApiErrorHandler.handleApiResponse(
+      response,
+      'Multipart upload aborted',
+    );
   }
 
   /**
@@ -1235,10 +1271,7 @@ export class EchoApiService extends BaseApiService {
 
       const presigned = await this.getUploadUrl('image/jpeg', echoId, 'echo');
       if (!presigned.success || !presigned.data) {
-        console.warn(
-          'Poster upload-url failed:',
-          presigned.error ?? 'unknown',
-        );
+        console.warn('Poster upload-url failed:', presigned.error ?? 'unknown');
         return;
       }
       const { upload_url, key } = presigned.data;
@@ -1261,7 +1294,10 @@ export class EchoApiService extends BaseApiService {
   // ========== GUARDIANS ==========
 
   async getGuardians(): Promise<ApiResponse<Guardian[]>> {
-    return this.fetchAllPages<Guardian>('/api/guardians', 'Guardians retrieved');
+    return this.fetchAllPages<Guardian>(
+      '/api/guardians',
+      'Guardians retrieved',
+    );
   }
 
   async getGuardiansPage(
@@ -1279,7 +1315,9 @@ export class EchoApiService extends BaseApiService {
    * as createEcho / releaseEcho: a 429-driven retry within one logical
    * attempt must not produce duplicate emails. Fresh UUID per call.
    */
-  async addGuardian(data: CreateGuardianRequest): Promise<ApiResponse<Guardian>> {
+  async addGuardian(
+    data: CreateGuardianRequest,
+  ): Promise<ApiResponse<Guardian>> {
     const response = await this.makeRequest<Guardian>(
       '/api/guardians',
       'POST',
@@ -1295,7 +1333,7 @@ export class EchoApiService extends BaseApiService {
       `/api/guardians/${id}`,
       'DELETE',
       null,
-      true
+      true,
     );
     return ApiErrorHandler.handleApiResponse(response, 'Guardian removed');
   }
@@ -1323,7 +1361,9 @@ export class EchoApiService extends BaseApiService {
    * Add a recipient. Sends an invitation email — same idempotency rationale
    * as createEcho / addGuardian. Fresh UUID per call.
    */
-  async addRecipient(data: CreateRecipientRequest): Promise<ApiResponse<Recipient>> {
+  async addRecipient(
+    data: CreateRecipientRequest,
+  ): Promise<ApiResponse<Recipient>> {
     const response = await this.makeRequest<Recipient>(
       '/api/recipients',
       'POST',
@@ -1339,29 +1379,51 @@ export class EchoApiService extends BaseApiService {
       `/api/recipients/${id}`,
       'DELETE',
       null,
-      true
+      true,
     );
     return ApiErrorHandler.handleApiResponse(response, 'Recipient removed');
   }
 
   /**
-   * Update a recipient's profile picture only. `profileImageUrl` is the
-   * canonical S3 URL returned by the upload-url flow (getUploadUrl + uploadMedia).
-   * Name/email are immutable via this endpoint by design.
+   * Update a recipient. Send only the fields that changed — any subset of
+   * name / email / profile_image_url (the canonical S3 URL from the
+   * getUploadUrl + uploadMedia flow). Undefined fields are dropped.
+   *
+   * An email change re-routes every undelivered echo to the new address. If
+   * the recipient already has delivered echoes the server may return a NEW
+   * `recipient_id`; callers must use the id in the response and reload the
+   * recipient list rather than patching local state by the old id.
    */
+  async updateRecipient(
+    id: string,
+    changes: RecipientUpdate,
+  ): Promise<ApiResponse<Recipient>> {
+    const body = Object.fromEntries(
+      Object.entries(changes).filter(([, v]) => v !== undefined && v !== null),
+    );
+    if (Object.keys(body).length === 0) {
+      return {
+        success: false,
+        message: 'Nothing to update',
+        error: 'ValidationError',
+      };
+    }
+    const response = await this.makeRequest<Recipient>(
+      `/api/recipients/${id}`,
+      'PATCH',
+      body,
+      true,
+    );
+    return ApiErrorHandler.handleApiResponse(response, 'Recipient updated');
+  }
+
+  /** Picture-only update. Kept for callers that change just the photo. */
   async updateRecipientPhoto(
     id: string,
     profileImageUrl: string,
   ): Promise<ApiResponse<Recipient>> {
-    const response = await this.makeRequest<Recipient>(
-      `/api/recipients/${id}`,
-      'PATCH',
-      { profile_image_url: profileImageUrl },
-      true,
-    );
-    return ApiErrorHandler.handleApiResponse(response, 'Recipient photo updated');
+    return this.updateRecipient(id, { profile_image_url: profileImageUrl });
   }
 }
 
 export const echoApiService = new EchoApiService();
-

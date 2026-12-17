@@ -1,3 +1,4 @@
+// @visual-qa echo-recipient-edit
 /**
  * Add New Profile Screen
  * Figma: Design-Master-File → Add Profile (780:1147)
@@ -18,6 +19,13 @@
  *   4. uploadMedia(upload_url, localUri) → PUT to S3
  *   5. Public media_url stored as profile_image_url on recipient via addRecipient
  *   6. EchoVaultLibraryScreen reads recipient.profile_image_url → shows in EchoAvatar
+ *
+ * Edit mode (route.params.editRecipient): name, email and photo are editable.
+ * SAVE sends only the changed fields to PATCH /api/recipients/{id}; a new photo
+ * is uploaded only if one was picked. An email change is confirmed first —
+ * every undelivered echo goes to the new address. On success we go back and
+ * ManageRecipientScreen refetches on focus (the server may return a new
+ * recipient_id after an email change, so local state is never patched).
  */
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -58,6 +66,14 @@ import {
 } from '@theme';
 import type { RootStackParamList } from '@types';
 import { pickProfilePhoto } from '@utils/media/pickProfilePhoto';
+import {
+  RECIPIENT_NAME_MAX_LENGTH,
+  buildRecipientUpdate,
+  hasIdentityChanges,
+  isEmailChanged,
+  recipientSaveErrorMessage,
+  validateRecipientFields,
+} from '@utils/recipientForm';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddNewProfileScreen'>;
 
@@ -96,9 +112,18 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
     if (photo) setPhotoUri(photo.uri);
   };
 
+  const hasChanges =
+    isEdit &&
+    (!!photoUri ||
+      hasIdentityChanges(
+        { name: editRecipient.name, email: editRecipient.email },
+        { name, email },
+      ));
+
   const handleAdd = async () => {
-    if (!name.trim() || !email.trim()) {
-      Alert.alert('Required', 'Please enter a name and email address.');
+    const problem = validateRecipientFields(name, email);
+    if (problem) {
+      Alert.alert('Required', problem);
       return;
     }
     try {
@@ -109,36 +134,50 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
       // the same pipeline as echo audio/video, no separate endpoint needed.
       let profileImageUrl: string | undefined;
       if (photoUri) {
-        const urlRes = await echoApiService.getUploadUrl('image/jpeg', undefined, 'profile');
+        const urlRes = await echoApiService.getUploadUrl(
+          'image/jpeg',
+          undefined,
+          'profile',
+        );
         if (!urlRes.success || !urlRes.data) {
           throw new Error(urlRes.error ?? 'Could not get image upload URL');
         }
-        await echoApiService.uploadMedia(urlRes.data.upload_url, photoUri, 'image/jpeg');
-        profileImageUrl = urlRes.data.media_url;   // public S3 URL stored on the profile
+        await echoApiService.uploadMedia(
+          urlRes.data.upload_url,
+          photoUri,
+          'image/jpeg',
+        );
+        profileImageUrl = urlRes.data.media_url; // public S3 URL stored on the profile
       }
 
       const response = isGuardian
         ? await echoApiService.addGuardian({
-            name,
-            email,
+            name: name.trim(),
+            email: email.trim(),
             ...(profileImageUrl ? { profile_image_url: profileImageUrl } : {}),
           })
         : await echoApiService.addRecipient({
-            name,
-            email,
+            name: name.trim(),
+            email: email.trim(),
             ...(profileImageUrl ? { profile_image_url: profileImageUrl } : {}),
           });
 
       if (response.success) {
-        Alert.alert('Success', `${isGuardian ? 'Guardian' : 'Recipient'} added successfully`, [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
+        Alert.alert(
+          'Success',
+          `${isGuardian ? 'Guardian' : 'Recipient'} added successfully`,
+          [{ text: 'OK', onPress: () => navigation.goBack() }],
+        );
       } else if (!authEvents.isSubscriptionRedirectInFlight()) {
         // Suppressed when the API layer just signalled a lapsed subscription:
         // App.tsx is already pushing the paywall, and presenting an alert
         // mid-transition is a hard crash on iOS. The paywall explains the
         // situation better than this alert would. See the 2026-10-11 incident.
-        Alert.alert('Error', response.error || `Failed to add ${isGuardian ? 'guardian' : 'recipient'}`);
+        Alert.alert(
+          'Error',
+          response.error ||
+            `Failed to add ${isGuardian ? 'guardian' : 'recipient'}`,
+        );
       }
     } catch (err: any) {
       if (!authEvents.isSubscriptionRedirectInFlight()) {
@@ -149,41 +188,45 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  // Edit mode: only the picture changes. Upload the newly-picked photo, then
-  // PATCH the recipient (name/email are immutable server-side).
-  const handleSave = async () => {
+  // Edit mode: upload a newly picked photo (if any), then PATCH only the
+  // fields that changed.
+  const saveEdit = async () => {
     if (!editRecipient) return;
-    if (!photoUri) {
-      Alert.alert('No change', 'Pick a new photo to update.');
-      return;
-    }
     try {
       setLoading(true);
-      const urlRes = await echoApiService.getUploadUrl(
-        'image/jpeg',
-        undefined,
-        'profile',
-      );
-      if (!urlRes.success || !urlRes.data) {
-        throw new Error(urlRes.error ?? 'Could not get image upload URL');
+      let profileImageUrl: string | undefined;
+      if (photoUri) {
+        const urlRes = await echoApiService.getUploadUrl(
+          'image/jpeg',
+          undefined,
+          'profile',
+        );
+        if (!urlRes.success || !urlRes.data) {
+          throw new Error(urlRes.error ?? 'Could not get image upload URL');
+        }
+        await echoApiService.uploadMedia(
+          urlRes.data.upload_url,
+          photoUri,
+          'image/jpeg',
+        );
+        profileImageUrl = urlRes.data.media_url;
       }
-      await echoApiService.uploadMedia(
-        urlRes.data.upload_url,
-        photoUri,
-        'image/jpeg',
+      const changes = buildRecipientUpdate(
+        { name: editRecipient.name, email: editRecipient.email },
+        { name, email, profileImageUrl },
       );
-      const response = await echoApiService.updateRecipientPhoto(
+      const response = await echoApiService.updateRecipient(
         editRecipient.recipient_id,
-        urlRes.data.media_url,
+        changes,
       );
       if (response.success) {
-        Alert.alert('Success', 'Photo updated', [
+        Alert.alert('Success', 'Recipient updated', [
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else if (!authEvents.isSubscriptionRedirectInFlight()) {
         // Same paywall race as handleAdd — this path hits the entitlement
-        // guard too, via getUploadUrl or updateRecipientPhoto.
-        Alert.alert('Error', response.error || 'Failed to update photo');
+        // guard too, via getUploadUrl or updateRecipient.
+        Alert.alert('Error', recipientSaveErrorMessage(response));
       }
     } catch (err: any) {
       if (!authEvents.isSubscriptionRedirectInFlight()) {
@@ -192,6 +235,37 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSave = () => {
+    if (!editRecipient) return;
+    if (!hasChanges) {
+      Alert.alert('No change', 'Edit the name, email or photo to update.');
+      return;
+    }
+    const problem = validateRecipientFields(name, email);
+    if (problem) {
+      Alert.alert('Required', problem);
+      return;
+    }
+    if (isEmailChanged(editRecipient.email, email)) {
+      Alert.alert(
+        'Change email?',
+        `Future echoes for ${name.trim()} will go to ${email.trim()}. ` +
+          'Echoes already delivered are not affected.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Change email',
+            onPress: () => {
+              saveEdit();
+            },
+          },
+        ],
+      );
+      return;
+    }
+    saveEdit();
   };
 
   return (
@@ -226,8 +300,8 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
                 {isEdit
                   ? 'EDIT PROFILE'
                   : isGuardian
-                    ? 'ADD GUARDIAN'
-                    : 'ADD PROFILE'}
+                  ? 'ADD GUARDIAN'
+                  : 'ADD PROFILE'}
               </Text>
               <View style={styles.headerSpacer} />
             </View>
@@ -278,20 +352,19 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
               placeholder={isGuardian ? 'Enter name' : 'Enter name'}
               value={name}
               onChangeText={setName}
-              editable={!isEdit}
               autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              maxLength={RECIPIENT_NAME_MAX_LENGTH}
               placeholderAlign="left"
             />
 
             {/* ── Email ────────────────────────────────────────────────── */}
             <TextInputField
               label="Email"
-              placeholder={
-                isGuardian ? 'Enter email' : 'Enter email'
-              }
+              placeholder={isGuardian ? 'Enter email' : 'Enter email'}
               value={email}
               onChangeText={setEmail}
-              editable={!isEdit}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -311,9 +384,7 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
                 size="L"
                 title={isEdit ? 'SAVE' : 'ADD'}
                 onPress={isEdit ? handleSave : handleAdd}
-                active={
-                  isEdit ? !!photoUri : !!(name.trim() && email.trim())
-                }
+                active={isEdit ? hasChanges : !!(name.trim() && email.trim())}
               />
             )}
           </View>
@@ -344,49 +415,49 @@ const styles = StyleSheet.create<{
   photoOverlay: ViewStyle;
   addImageText: TextStyle;
 }>({
-  bg:   { flex: 1 },
+  bg: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
-  kav:  { flex: 1, width: '100%' },
+  kav: { flex: 1, width: '100%' },
 
   scrollContent: {
     flexGrow: 1,
     paddingBottom: verticalScale(spacing.xxxl),
   },
   content: {
-    paddingHorizontal: scale(spacing.xl),        // 24px
-    paddingTop:        verticalScale(spacing.l),
-    gap:               verticalScale(spacing.xl), // 24px between sections
-    alignItems:        'center',
+    paddingHorizontal: scale(spacing.xl), // 24px
+    paddingTop: verticalScale(spacing.l),
+    gap: verticalScale(spacing.xl), // 24px between sections
+    alignItems: 'center',
   },
 
   // ── Header ─────────────────────────────────────────────────────────────────
   headerRow: {
-    flexDirection:  'row',
-    alignItems:     'center',
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    width:          '100%',
+    width: '100%',
   },
   backBtn: {
-    width:          scale(44),
-    height:         scale(44),
+    width: scale(44),
+    height: scale(44),
     justifyContent: 'center',
-    alignItems:     'flex-start',
+    alignItems: 'flex-start',
   },
   backArrowImg: {
-    width:     scale(20),
-    height:    scale(20),
+    width: scale(20),
+    height: scale(20),
     tintColor: palette.gold.DEFAULT,
   },
   // Heading M: Cormorant Regular 28/32, #f2e1b0, glow
   screenTitle: {
-    fontFamily:       fontFamily.heading,
-    fontSize:         moderateScale(fontSize['2xl']),
-    fontWeight:       fontWeight.regular,
-    lineHeight:       moderateScale(32),
-    color:            palette.gold.DEFAULT,
-    textAlign:        'center',
-    flex:             1,
-    textShadowColor:  'rgba(240,212,168,0.3)',
+    fontFamily: fontFamily.heading,
+    fontSize: moderateScale(fontSize['2xl']),
+    fontWeight: fontWeight.regular,
+    lineHeight: moderateScale(32),
+    color: palette.gold.DEFAULT,
+    textAlign: 'center',
+    flex: 1,
+    textShadowColor: 'rgba(240,212,168,0.3)',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
@@ -397,55 +468,55 @@ const styles = StyleSheet.create<{
   subtitle: {
     fontFamily: fontFamily.body,
     fontWeight: fontWeight.regular,
-    fontSize:   moderateScale(fontSize.s),
+    fontSize: moderateScale(fontSize.s),
     lineHeight: moderateScale(24),
-    color:      palette.gold.subtlest,
-    textAlign:  'center',
-    width:      '100%',
+    color: palette.gold.subtlest,
+    textAlign: 'center',
+    width: '100%',
   },
 
   // ── Photo circle ────────────────────────────────────────────────────────────
   // Figma: 186×186, gold border 0.5px, glow shadow 0 0 25px rgba(229,214,176,0.3)
   photoCircle: {
-    width:           CIRCLE,
-    height:          CIRCLE,
-    borderRadius:    CIRCLE / 2,
-    borderWidth:     borderWidth.thin,              // 0.5px
-    borderColor:     palette.gold.warm,             // gold warm
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    borderWidth: borderWidth.thin, // 0.5px
+    borderColor: palette.gold.warm, // gold warm
     backgroundColor: 'rgba(229,214,176,0.04)',
-    alignItems:      'center',
-    justifyContent:  'center',
-    overflow:        'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
     // Glow
-    boxShadow:       '0px 0px 25px 0px rgba(229,214,176,0.3)',
-    shadowColor:     palette.gold.warm,
-    shadowOffset:    { width: 0, height: 0 },
-    shadowOpacity:   0.3,
-    shadowRadius:    25,
-    elevation:       8,
+    boxShadow: '0px 0px 25px 0px rgba(229,214,176,0.3)',
+    shadowColor: palette.gold.warm,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 25,
+    elevation: 8,
   },
   photoImg: {
-    width:        '100%',
-    height:       '100%',
+    width: '100%',
+    height: '100%',
     borderRadius: CIRCLE / 2,
   },
   // Edit mode: darkened scrim + "Edit Image +" over the existing photo.
   photoOverlay: {
     ...StyleSheet.absoluteFillObject,
-    alignItems:      'center',
-    justifyContent:  'center',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.35)',
-    borderRadius:    CIRCLE / 2,
+    borderRadius: CIRCLE / 2,
   },
   // "Add Image +" — Heading XS: Cormorant Regular 20/24, gold
   addImageText: {
     fontFamily: fontFamily.heading,
-    fontSize:   moderateScale(fontSize.l),          // 20px
+    fontSize: moderateScale(fontSize.l), // 20px
     fontWeight: fontWeight.regular,
     lineHeight: moderateScale(24),
-    color:      palette.gold.DEFAULT,
-    textAlign:  'center',
-    textShadowColor:  textShadow.warmGlow.color,
+    color: palette.gold.DEFAULT,
+    textAlign: 'center',
+    textShadowColor: textShadow.warmGlow.color,
     textShadowOffset: textShadow.warmGlow.offset,
     textShadowRadius: textShadow.warmGlow.radius,
   },

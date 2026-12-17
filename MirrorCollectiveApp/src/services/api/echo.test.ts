@@ -12,7 +12,7 @@ jest.mock('@services/tokenManager', () => ({
 
 jest.mock('./errorHandler', () => ({
   ApiErrorHandler: {
-    handleApiResponse: jest.fn((response) => response),
+    handleApiResponse: jest.fn(response => response),
     handleSystemError: jest.fn(() => ({
       success: false,
       error: 'System error occurred',
@@ -22,7 +22,10 @@ jest.mock('./errorHandler', () => ({
 }));
 
 // Mock react-native-blob-util — uploadMedia streams via the native module.
-type UploadTask = Promise<{ respInfo: { status: number }; text: () => string }> & {
+type UploadTask = Promise<{
+  respInfo: { status: number };
+  text: () => string;
+}> & {
   uploadProgress: jest.Mock;
 };
 const mockUploadProgress = jest.fn();
@@ -76,7 +79,7 @@ describe('EchoApiService', () => {
 
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/echoes'),
-        expect.objectContaining({ method: 'GET' })
+        expect.objectContaining({ method: 'GET' }),
       );
     });
   });
@@ -109,7 +112,7 @@ describe('EchoApiService', () => {
 
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/echoes/inbox'),
-        expect.objectContaining({ method: 'GET' })
+        expect.objectContaining({ method: 'GET' }),
       );
     });
 
@@ -123,7 +126,7 @@ describe('EchoApiService', () => {
 
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/echoes/inbox'),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
 
@@ -154,7 +157,7 @@ describe('EchoApiService', () => {
           headers: expect.objectContaining({
             Authorization: expect.stringContaining('Bearer'),
           }),
-        })
+        }),
       );
     });
   });
@@ -430,7 +433,11 @@ describe('EchoApiService', () => {
         json: async () => ({ success: true, data: { echo_id: 'e-1' } }),
       });
 
-      await echoApiService.finalizeMedia('e-1', 'echoes/u-1/e-1.mp4', 'video/mp4');
+      await echoApiService.finalizeMedia(
+        'e-1',
+        'echoes/u-1/e-1.mp4',
+        'video/mp4',
+      );
 
       const call = (global.fetch as jest.Mock).mock.calls[0];
       const headers = headersFromCall(call);
@@ -533,6 +540,58 @@ describe('EchoApiService', () => {
       expect(String(reqUrl)).toContain('/api/recipients/r-1');
       expect(init.method).toBe('PATCH');
       expect(JSON.parse(init.body)).toEqual({ profile_image_url: url });
+    });
+  });
+
+  describe('updateRecipient', () => {
+    it('PATCHes /api/recipients/{id} with only the given fields', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            recipient_id: 'r-1',
+            name: 'Jamie',
+            email: 'jamie@email.com',
+          },
+        }),
+      });
+
+      const result = await echoApiService.updateRecipient('r-1', {
+        name: 'Jamie',
+        email: 'jamie@email.com',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.name).toBe('Jamie');
+      const [reqUrl, init] = (global.fetch as jest.Mock).mock.calls[0];
+      expect(String(reqUrl)).toContain('/api/recipients/r-1');
+      expect(init.method).toBe('PATCH');
+      expect(JSON.parse(init.body)).toEqual({
+        name: 'Jamie',
+        email: 'jamie@email.com',
+      });
+    });
+
+    it('drops undefined fields from the body', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { recipient_id: 'r-1' } }),
+      });
+
+      await echoApiService.updateRecipient('r-1', {
+        name: undefined,
+        email: 'x@y.co',
+      });
+
+      const [, init] = (global.fetch as jest.Mock).mock.calls[0];
+      expect(JSON.parse(init.body)).toEqual({ email: 'x@y.co' });
+    });
+
+    it('does not call the server with an empty update', async () => {
+      const result = await echoApiService.updateRecipient('r-1', {});
+      expect(result.success).toBe(false);
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 
@@ -915,7 +974,7 @@ describe('EchoApiService', () => {
         compress: jest.Mock;
       };
       mockStat.mockReset();
-      mockStat.mockResolvedValue(null);  // small file — skip compression
+      mockStat.mockResolvedValue(null); // small file — skip compression
       Video.compress.mockImplementation(async (uri: string) => uri);
 
       mockFetch.mockReturnValue(
