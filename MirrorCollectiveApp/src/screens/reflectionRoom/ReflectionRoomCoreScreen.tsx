@@ -2,15 +2,22 @@
 /**
  * Reflection Room hub — Dev-Master "Reflection Room CTA" (7128:9712).
  *
- * Where a user with a valid motif session lands (handoff V1.1 §9). The motif
- * opens Echo Signature; the two CTAs open Echo Map and Mirror Moment.
- * Recalibrate is the §8 voluntary retake: it opens the quiz, and the current
- * session stays until the retake succeeds.
+ * Where a user with a valid motif session lands (handoff V1.1 §9). Three
+ * buttons open Echo Signature, Echo Map and Mirror Moment; the motif is art
+ * only. The info icon opens the Welcome to RR pages (Figma overlay 7128:9701,
+ * the same pages as the landing screen). No Recalibrate (owner decision
+ * 2026-12-17; Figma has none).
  */
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
@@ -18,7 +25,9 @@ import { MOTIF_SVG } from '@assets/motifs-icons/MotifIconAssets';
 import BackgroundWrapper from '@components/BackgroundWrapper';
 import Button from '@components/Button';
 import LogoHeader from '@components/LogoHeader';
+import LandingInfoOverlay from '@features/reflection-room/components/LandingInfoOverlay';
 import { RR_HEADER_GAP } from '@features/reflection-room/components/layout';
+import RRInfoIcon from '@features/reflection-room/components/RRInfoIcon';
 import { LANDING } from '@features/reflection-room/copy/strings';
 import { useJourney } from '@features/reflection-room/state/JourneyContext';
 import type { MotifId } from '@features/reflection-room/types/ids';
@@ -38,6 +47,11 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 const MOTIF_SIZE = 160; // Figma 7128:10043
 const CONTENT_WIDTH = scale(345);
 const CTA_WIDTH = scale(245);
+// Figma 8406:4661: the title is 217 wide, which wraps it to two lines.
+const TITLE_WIDTH = 217;
+// Figma 8406:4659: title row 64 high (two 32pt lines); info icon 24 wide.
+const TITLE_ROW_HEIGHT = 64;
+const INFO_ICON_SIZE = 24;
 
 function motifSvgFor(motifId: MotifId | undefined): string {
   return (motifId && MOTIF_SVG[motifId]) || MOTIF_SVG.spiral;
@@ -46,6 +60,7 @@ function motifSvgFor(motifId: MotifId | undefined): string {
 const ReflectionRoomCoreScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { motif } = useJourney();
+  const [showInfo, setShowInfo] = useState(false);
 
   return (
     <BackgroundWrapper style={styles.bg} scrollable>
@@ -56,33 +71,52 @@ const ReflectionRoomCoreScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
-            <Text style={styles.title} accessibilityRole="header">
-              {LANDING.eyebrow}
-            </Text>
+            {/* Figma 8406:4659: title centred, info icon pinned right. */}
+            <View style={styles.titleRow}>
+              <Text style={styles.title} accessibilityRole="header">
+                {LANDING.eyebrow}
+              </Text>
+              <View style={styles.infoWrapper}>
+                <TouchableOpacity
+                  onPress={() => setShowInfo(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="About Reflection Room"
+                  testID="rr-hub-info"
+                >
+                  <RRInfoIcon />
+                </TouchableOpacity>
+              </View>
+            </View>
             <Text style={styles.subtitle}>{LANDING.subhead}</Text>
 
-            <Pressable
-              onPress={() => navigation.navigate('ReflectionRoomEchoSignature')}
-              accessibilityRole="button"
-              accessibilityLabel={`${
-                motif?.motif_name ?? 'Motif'
-              }. View Echo Signature`}
+            <View
               testID="rr-hub-motif"
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={motif?.motif_name ?? 'Motif'}
             >
               <SvgXml
                 xml={motifSvgFor(motif?.motif_id)}
                 width={MOTIF_SIZE}
                 height={MOTIF_SIZE}
               />
-            </Pressable>
-
-            <Text style={styles.tapHint}>{LANDING.motifTapHint}</Text>
+            </View>
 
             <View style={styles.ctas}>
               <Button
                 variant="primary"
                 size="L"
-                title={LANDING.ctaOpenEchoMap}
+                title={LANDING.ctaEchoSignature}
+                onPress={() =>
+                  navigation.navigate('ReflectionRoomEchoSignature')
+                }
+                style={styles.cta}
+                testID="rr-hub-echo-signature"
+              />
+              <Button
+                variant="primary"
+                size="L"
+                title={LANDING.ctaEchoMap}
                 onPress={() => navigation.navigate('ReflectionRoomEchoMap')}
                 style={styles.cta}
                 testID="rr-hub-echo-map"
@@ -100,18 +134,14 @@ const ReflectionRoomCoreScreen: React.FC = () => {
             </View>
 
             <Text style={styles.resetNote}>{LANDING.resetNote}</Text>
-
-            <Button
-              variant="link"
-              size="S"
-              title={LANDING.recalibrate}
-              accessibilityLabel="Recalibrate: retake the Reflection Room quiz"
-              onPress={() => navigation.navigate('ReflectionRoomQuiz')}
-              testID="rr-hub-recalibrate"
-            />
           </View>
         </ScrollView>
       </SafeAreaView>
+      {/* After the SafeAreaView so the scrim covers the whole screen. */}
+      <LandingInfoOverlay
+        visible={showInfo}
+        onClose={() => setShowInfo(false)}
+      />
     </BackgroundWrapper>
   );
 };
@@ -132,7 +162,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xl + spacing.xxs, // Figma 28 (no single token)
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    minHeight: TITLE_ROW_HEIGHT,
+  },
+  // Figma 8406:4662: 24 wide, 8 top padding (on the title's first line).
+  infoWrapper: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: INFO_ICON_SIZE,
+    paddingVertical: spacing.xs,
+    alignItems: 'center',
+  },
   title: {
+    width: TITLE_WIDTH,
     fontFamily: fontFamily.heading,
     fontSize: fontSize['2xl'],
     lineHeight: lineHeight.xl,
@@ -148,15 +195,6 @@ const styles = StyleSheet.create({
     lineHeight: lineHeight.m,
     color: theme.colors.text.paragraph2,
     textAlign: 'center',
-  },
-  tapHint: {
-    fontFamily: fontFamily.bodyItalic,
-    fontStyle: 'italic',
-    fontSize: fontSize.m,
-    lineHeight: lineHeight.m,
-    color: theme.colors.text.paragraph1,
-    textAlign: 'center',
-    width: scale(325),
   },
   // Figma 7128:10045 — 245 wide, 16 gap.
   ctas: {

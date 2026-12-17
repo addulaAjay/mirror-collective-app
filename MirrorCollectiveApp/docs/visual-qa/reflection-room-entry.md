@@ -14,6 +14,7 @@
 | motif | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-5771 | ![](reflection-room-entry/motif-figma.png) | ![](reflection-room-entry/motif-rn.png) | [compare](reflection-room-entry/motif-compare.png) |
 | motif-error | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-6104 | ![](reflection-room-entry/motif-error-figma.png) | ![](reflection-room-entry/motif-error-rn.png) | [compare](reflection-room-entry/motif-error-compare.png) |
 | home-cta (hub) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9712 | ![](reflection-room-entry/home-cta-figma.png) | ![](reflection-room-entry/home-cta-rn.png) | [compare](reflection-room-entry/home-cta-compare.png) |
+| home-info (hub info icon open) | https://www.figma.com/design/xn6MdQV0gGGeedaFtHWWCo/Dev-Master-File?node-id=7128-9701 (prototype overlay from the hub info icon 8406:4663) | — (same pages as the landing overlay, see reflection-room-launch) | ![](reflection-room-entry/home-info-rn.png) | — |
 
 The tuning state was captured with 60s of mock latency so the load screen is still showing. Its arch icons animate in; the Figma frame shows the first animation frame. F9: the stagger now starts only once the user's reduced-motion flag (`GET /me/preferences`) and the OS Reduce Motion setting are both known; with either on, the icons appear at once, fully visible (tuning-reduced-motion, captured 6s after launch with the flag on).
 
@@ -25,8 +26,8 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 
 - **Entry:** a valid motif session (under 24h old, known motif id) opens the hub directly. With no session, an expired one or an unknown motif, the user sees the entry screen with START. First-time users see the Welcome overlays first.
 - **Quiz result:** the session is saved only after the quiz returns successfully. A failed submit shows the motif error state, and RETAKE QUIZ goes back to the quiz entry. A previous session is kept.
-- **Recalibrate** (hub): a voluntary retake. It opens the quiz without clearing the current session, which is replaced only when the retake succeeds. There is no manual motif override.
-- **Hub:** tapping the motif opens Echo Signature, OPEN ECHO MAP opens the Map, and MIRROR MOMENT opens Mirror Moment.
+- **Recalibrate:** removed from the hub (owner decision 2026-12-17; Figma 7128:9712 has no Recalibrate). The footer note tells users results reset every 24 hours.
+- **Hub (2026-12-17, Figma 7128:9712):** ECHO SIGNATURE opens Echo Signature, ECHO MAP opens the Map, MIRROR MOMENT opens Mirror Moment. The motif is art only (no tap target, no tap hint). The info icon opens the Welcome to RR pages (Figma prototype overlay 7128:9701, the same `LandingInfoOverlay` as the landing screen). Figma's prototype links ECHO MAP to the Echo Map frame 7128:2411 for both the first two buttons; ECHO SIGNATURE follows its label.
 - **Motif room:** shows the motif, its tagline (server `why_text`), the app-local description when the motif has one (`TODAYS_MOTIF.description`, Spiral only until Product supplies the rest) and VIEW ECHO SIGNATURE.
 
 ## Spec (acceptance test)
@@ -34,14 +35,15 @@ From handoff V1.1 §8–9 and the product decisions recorded in `docs/reflection
 | Element | Property | Figma | Token / component | App | Pass |
 | --- | --- | --- | --- | --- | --- |
 | Header (all) | menu · logo · home | 7128:1707 | `LogoHeader showHomeButton` | home icon on hub, motif, error | ✓ |
-| Hub title | Heading M 28/32, paragraph-1, glow | 7128:9712 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` | matches | ✓ |
-| Hub subtitle | Body S 16/24, paragraph-2 | | `fontSize.s` · `lineHeight.m` | matches | ✓ |
-| Hub motif | 160×160, tappable → Signature | 7128:10043 | `SvgXml` 160 in `Pressable` | 160, routes (test) | ✓ |
-| Hub tap hint | Inter Italic 18/24, paragraph-1, w325 | | `bodyItalic` + `fontStyle: 'italic'` · `scale(325)` | italic; wraps one word later | ✓ font gap |
-| Hub CTAs | Component 5, 245 wide, 16 gap | 7128:10045 | `Button primary L` · `scale(245)` · `spacing.m` | matches | ✓ |
-| Hub reset note | Inter Italic 16/24, paragraph-2 | 7938:2883 | `bodyItalic` · `fontSize.s` | italic; wraps differently | ✓ font gap |
+| Hub title row | 345×64, title centred, info icon pinned right (24 wide, 8 top pad) | 8406:4659 / 8406:4662 | `minHeight 64` · absolute `infoWrapper` · `spacing.xs` · `RRInfoIcon` | matches (same pattern as landing) | ✓ |
+| Hub title | Heading M 28/32, paragraph-1, glow, 217 wide (two lines) | 8406:4661 | `fontSize['2xl']` · `lineHeight.xl` · `textShadow.glow` · width 217 | two lines, matches | ✓ |
+| Hub info icon | opens Welcome to RR overlay | 8406:4663 → 7128:9701 | `LandingInfoOverlay` (after SafeAreaView, full-screen scrim) | opens page 1 (home-info) | ✓ |
+| Hub subtitle | Body S 16/24, paragraph-2 | 7128:10042 | `fontSize.s` · `lineHeight.m` | matches | ✓ |
+| Hub motif | 160×160, art only | 7128:10043 | `SvgXml` 160 in a non-pressable `View` (`accessibilityRole="image"`) | 160, not a button (test) | ✓ |
+| Hub buttons | Component 5, 245×52, Heading S 24/28, 16 gap: ECHO SIGNATURE · ECHO MAP · MIRROR MOMENT | 7128:10045 | `Button primary L` · `scale(245)` · `spacing.m` | matches, labels not clipped | ✓ |
+| Hub reset note | Inter Italic 16/24, paragraph-2, 40 below the buttons | 7938:2883 | `bodyItalic` · `fontSize.s` · `marginTop: spacing.s` | italic; wraps differently | ✓ font gap |
 | Hub column | 345 wide, gap 28 | 7128:10039 | `scale(345)` · `spacing.xl + spacing.xxs` | matches | ✓ |
-| Recalibrate | (no Figma frame) | — | `Button variant="link" size="S"` | below reset note | designer list |
+| Hub on iPhone SE | — | — | `ScrollView` | title, motif and all three buttons visible without scrolling; the footer note needs a short scroll (se-home-cta-rn, se-home-cta-scrolled-rn) | ✓ |
 | Motif title row | spacer · Heading L 32/40 · info 24 | 7959:2278 | `fontSize['3xl']` · `lineHeight.xxl` | matches | ✓ |
 | Motif name | Heading XL 40/52, glow 16 #F0D4A8 | 7128:6079 | 40/52 const · `textShadow.glowStrong` | matches | ✓ |
 | Motif glyph | 240×240 | 7128:6080 | `GLYPH_SIZE` | 240 | ✓ |
@@ -97,7 +99,7 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 ## For the designer
 
-1. Recalibrate on the hub has no frame. It's implemented as a link-style button under the reset note.
+1. Recalibrate was removed from the hub (owner decision 2026-12-17). The footer note says users can retake the quiz, but the hub has no retake route; a retake is possible once the 24h session expires.
 2. Today's Motif: the tagline is the server `why_text` (Figma taglines after backend B1); the second paragraph is app-local and exists for Spiral only. Product to supply it for the other 10 motifs.
 3. Mirror Moment card labels in Figma (e.g. "EASE PRESSURE" on Pressure / steady) differ from the handoff table ("Reclaim Balance"). The app follows the handoff.
 
@@ -128,8 +130,8 @@ Shared `InfoOverlay` card, verified on the iPhone 16 Pro simulator against PROD 
 
 | State | Capture | Result |
 | --- | --- | --- |
-| hub | ![](reflection-room-entry/se-home-cta-rn.png) | fits to MIRROR MOMENT; reset note + RECALIBRATE below the fold |
-| hub, scrolled | ![](reflection-room-entry/se-home-recalibrate-rn.png) | RECALIBRATE reachable by scroll |
+| hub | ![](reflection-room-entry/se-home-cta-rn.png) | fits to MIRROR MOMENT; reset note below the fold |
+| hub, scrolled | ![](reflection-room-entry/se-home-cta-scrolled-rn.png) | footer note reachable by scroll (Recalibrate removed 2026-12-17) |
 | Today's Motif | ![](reflection-room-entry/se-motif-rn.png) | tagline + Spiral description fit with no clipping; since A1 VIEW ECHO SIGNATURE sits below the fold |
 | Today's Motif, scrolled | ![](reflection-room-entry/se-motif-cta-rn.png) | VIEW ECHO SIGNATURE reachable by scroll |
 | Today's Motif info | ![](reflection-room-entry/se-motif-info-rn.png) | no clipping (re-captured 2026-12-13 after the scroll fix: fits, no scroll needed) |
@@ -160,3 +162,19 @@ The Today's Motif error's 180pt drop (7128:6408) moved to the shared `RR_STATE_T
 The shared `InfoOverlay` wrapped its card `ScrollView` in the tap-to-dismiss scrim `Pressable`, which took the touch responder, so long pages could not be scrolled. On the SE the Echo Map "WHAT IS INTENSITY?" footer was unreachable (pitfall P10). The scrim is now a sibling `Pressable` behind the card, and the card slot is a plain `View`. No style values changed. Full write-up and SE captures: [Echo Map report](reflection-room-echo-map.md#info-overlay-scroll-fix-fixrr-info-overlay-scroll-2026-12-13).
 
 Re-captured after the fix with the mock client: `motif-info-rn.png` (iPhone 16 Pro) has the card unchanged versus the previous capture, and `se-motif-info-rn.png` (SE) fits without scrolling.
+
+## Hub matches Figma (feat/rr-hub-figma-buttons, 2026-12-17)
+
+**Devices:** iPhone 16 Pro (iOS 18.2) and iPhone SE 3rd gen (iOS 18.2) simulators, QA-TEMP route helper to open `ReflectionRoomCore` signed out (all reverted; `grep -r QA-TEMP` finds nothing). No motif session in QA, so the Spiral fallback motif shows.
+
+| State | 16 Pro | SE |
+| --- | --- | --- |
+| hub | ![](reflection-room-entry/home-cta-rn.png) | ![](reflection-room-entry/se-home-cta-rn.png) |
+| hub scrolled to footer | — (fits) | ![](reflection-room-entry/se-home-cta-scrolled-rn.png) |
+| info overlay open | ![](reflection-room-entry/home-info-rn.png) | ![](reflection-room-entry/se-home-info-rn.png) |
+
+- [x] Figma render refreshed (`home-cta-figma.png`, 7128:9712) and compared side by side (`home-cta-compare.png`).
+- [x] ECHO SIGNATURE / ECHO MAP / MIRROR MOMENT buttons, motif not tappable, tap hint and RECALIBRATE removed.
+- [x] Info icon pinned right of the two-line title; opens the Welcome to RR pages.
+- [x] Footer copy exactly as Figma 7938:2883.
+- [x] SE: all three buttons visible above the fold; the footer needs a short scroll.
