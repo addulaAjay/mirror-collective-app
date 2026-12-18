@@ -75,3 +75,16 @@ Re-captured signed out with mock data (recipient "James", bundled `profile-avata
 - [x] Unit tests: the field is labelled "Email Address", and no longer "Email", in both edit and add mode.
 
 Add mode was not captured: this report covers edit, and add mode has no report state. The add-mode label is covered by the unit test.
+
+## Keyboard clearance (fix/recipient-form-keyboard, 2026-12-17)
+
+Found in the live prod pass: while typing the name, the keyboard covered the
+email field and ADD/SAVE, so the next field couldn't be tapped without
+dismissing the keyboard first. Not a Figma change (Figma shows no keyboard).
+
+- `KeyboardAwareScrollView` `bottomOffset` 16 → `RECIPIENT_FORM_KEYBOARD_CLEARANCE`
+  (`verticalScale(260)`): the scroll keeps room for the email field and the
+  button under the focused name field. No effect while the keyboard is hidden.
+- Verified on the simulator with the name field focused:
+  - iPhone 16 Pro: [keyboard-name-focused-16pro-rn.png](echo-recipient-edit/keyboard-name-focused-16pro-rn.png): Email Address and ADD fully visible.
+  - iPhone SE: [keyboard-name-focused-se-rn.png](echo-recipient-edit/keyboard-name-focused-se-rn.png): Email Address and ADD fully visible (200 left ADD half covered; raised to 260).
