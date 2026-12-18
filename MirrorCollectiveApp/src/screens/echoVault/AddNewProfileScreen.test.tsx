@@ -252,3 +252,22 @@ describe('AddNewProfileScreen', () => {
     });
   });
 });
+
+// While typing the name, the email field and ADD/SAVE must stay above the
+// keyboard: the scroll view keeps that much room under the focused field.
+describe('AddNewProfileScreen keyboard clearance', () => {
+  it('keeps room under the focused field for the rest of the form', () => {
+    const { UNSAFE_getByType } = render(
+      <AddNewProfileScreen navigation={nav as never} route={{} as never} />,
+    );
+    const scroll = UNSAFE_getByType('KeyboardAwareScrollView' as never);
+    const { RECIPIENT_FORM_KEYBOARD_CLEARANCE } = jest.requireActual(
+      './AddNewProfileScreen',
+    );
+    const { verticalScale } = jest.requireActual('@theme');
+    expect(RECIPIENT_FORM_KEYBOARD_CLEARANCE).toBeGreaterThanOrEqual(
+      verticalScale(180),
+    );
+    expect(scroll.props.bottomOffset).toBe(RECIPIENT_FORM_KEYBOARD_CLEARANCE);
+  });
+});
