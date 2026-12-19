@@ -75,6 +75,13 @@ import {
   validateRecipientFields,
 } from '@utils/recipientForm';
 
+/**
+ * Room kept between the focused field and the keyboard. Large enough that,
+ * while typing the name, the email field and the ADD/SAVE button stay visible
+ * (email label + field + two section gaps + button, plus margin; checked on iPhone SE).
+ */
+export const RECIPIENT_FORM_KEYBOARD_CLEARANCE = verticalScale(260);
+
 type Props = NativeStackScreenProps<RootStackParamList, 'AddNewProfileScreen'>;
 
 // ── Back arrow ────────────────────────────────────────────────────────────────
@@ -283,7 +290,7 @@ const AddNewProfileScreen: React.FC<Props> = ({ navigation, route }) => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          bottomOffset={16}
+          bottomOffset={RECIPIENT_FORM_KEYBOARD_CLEARANCE}
         >
           <View style={styles.content}>
             {/* ── Header row ──────────────────────────────────────────── */}
